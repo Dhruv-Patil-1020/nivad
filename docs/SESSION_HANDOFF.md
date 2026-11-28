@@ -4,53 +4,65 @@ Copied from `playbook/SESSION_HANDOFF.md` in Stage 0. A new session resumes from
 
 ## Current state
 
-- **Updated:** 2026-11-28 22:21 IST by session: build
-- **Current stage:** 0, status PASS
-- **Last passing gate:** G0 (E1, E2, E3, E4, E5)
-- **Last commit:** `chore: stage 0 environment and project memory` (this file is in that commit; hash from `git log -1 --format=%H`)
+- **Updated:** 2026-11-28 23:49 IST by session: build
+- **Current stage:** 1, status PASS
+- **Last passing gate:** G1 (F1, F2, F3, F4, F5, F6) and C2–C6
+- **Last commit:** `feat: stage 1 foundation, tokens, home, docker` once that commit exists. This file is in it. Hash from `git log -1 --format=%H`.
 - **Branch:** `main`
 - **Remote:** none yet, visibility not published
 
 ## Evidence for the last gate
 
+Stage 1 commands were run on 2026-11-28 about 23:35–23:47 IST. Quotes are the command output.
+
 | Criterion | Command / test | Result (exact numbers) |
 |---|---|---|
-| E1 | `node -v`; `npm -v`; `docker --version`; `docker compose version`; `docker info`; `gh --version`; `gh auth status`; `ffmpeg -version \| head -1`; `ls "/Applications/Google Chrome.app"`; Chrome `--version` | `v26.8.2`; `12.1.0`; `Docker version 29.8.1, build 4a63305`; `Docker Compose version v5.5.1`; daemon running, Server Version `29.8.1` (Containers: 3, Running: 0); `gh version 2.103.2 (2026-10-23)`; active account `Dhruv-Patil-1020`; `ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers`; `Contents`; `Google Chrome 158.0.8127.37` |
-| E2 | `curl -sI https://registry.npmjs.org \| head -1`; `npm view` version, licence, engines | `HTTP/2 200`. Every listed package matches `playbook/TOOL_AND_LICENCE_AUDIT.md`. Difference record: `docs/DECISIONS.md` D15 (no version or licence change). Peers accept Vite 8.4.0, React 19.3.1, Vitest 5.1.2 |
-| E3 | `git init -b main`; `git check-ignore -v playbook/00_START_HERE.md assets-incoming docs/PROJECT_BRIEF.md` | Repo created on `main`. Output: `.gitignore:6:playbook/	playbook/00_START_HERE.md` and `.gitignore:7:assets-incoming/	assets-incoming`. No line for `docs/PROJECT_BRIEF.md`. `git check-ignore -q -- .env.example` exit 1 |
-| E4 | `ls -1 docs` | Eight memory files plus `AUDIO_TEST_LOG.md` and `MARATHI_STRINGS.md` |
-| E5 | `pwd`; `git status --porcelain --ignored=matching` | `/Users/dhruvpatil/Projects/nivad`. Untracked: `.gitignore`, `docs/`. Ignored: `assets-incoming/`, `playbook/`. Playbook not edited |
+| F1 | `npm run typecheck`; `npm test`; `npm run build`; `npm run dev`; `npx playwright test --project=default` | typecheck exit 0. Vitest `Test Files 4 passed (4)`, `Tests 8 passed (8)`. Build `vite v8.4.0` `✓ built in 282ms`. Dev `Local: http://localhost:5173/`. Playwright `✓ 1 [default] › tests/e2e/home.spec.ts:3:1 › home screen @smoke (346ms)`, `1 passed (4.3s)`. |
+| F2 | `src/styles/tokens.css`; built CSS; computed style | Tokens are in `tokens.css`. `@theme inline` is in `src/styles/global.css`. Built CSS has `--color-bg:#fbf7f0`. Body background `rgb(251, 247, 240)`. |
+| F3 | Request log on dev and on port 3000 | Fonts loaded from this origin only (`@fontsource-variable/noto-sans-devanagari` woff2). No `fonts.googleapis.com` or `fonts.gstatic.com`. Computed family `"Noto Sans Devanagari Variable", system-ui, sans-serif`. `document.fonts` status `loaded`. |
+| F4 | Vitest Home and App tests; screenshots | Heading "निवड", start button, four nav buttons, footer disclaimer. Other views use `EmptyState`. `ErrorBanner` test checks `role="alert"`. Screenshots: `docs/screenshots/stage1-home-dev.png`, `docs/screenshots/stage1-home-docker.png`. |
+| F5 / C2–C5 | `ls docker-compose.yml`; `docker compose config`; `curl`; `docker compose exec` netstat; Playwright `--project=docker`; `bash scripts/verify-compose.sh` | Compose file is at the repo root. Config publishes `3000` to target `3000`. Curl HTML has `lang="mr"` and `id="root"`. netstat: `0.0.0.0:3000` LISTEN. Playwright docker: `✓ 1 [docker] › tests/e2e/home.spec.ts:3:1 › home screen @smoke (566ms)`, `1 passed (2.0s)`. verify-compose exit 0, container `Up 10 seconds (healthy)`, then down. `e2e smoke skipped` (E2E unset). |
+| C6 | `git clone /Users/dhruvpatil/Projects/nivad /tmp/nivad-fresh`; `E2E=0 bash scripts/verify-compose.sh` | No `.env` (`NO_ENV_OK`). `.env.example` is the comment plus `NIVAD_PORT=3000`. verify-compose exit 0. `nivad-fresh-nivad-1` `Up 10 seconds (healthy)`, `0.0.0.0:3000->3000/tcp`, then down. |
+| lines | `node scripts/count-lines.mjs` | `meaningful lines: 605`. C8 stays todo: the README does not yet record that number. |
+| secrets | `bash scripts/check-secrets.sh` | `check-secrets: ok` |
 
 ## Tests actually run this stage
 
-- Vitest: n/a (no app yet)
-- Playwright: n/a (no app yet)
-- typecheck: n/a (no app yet)
-- Inspect commands run 2026-11-28 22:09–22:21 IST: `pwd`, `ls -la`, `ls playbook`, `git status` (not a repository yet), `node -v`, `npm -v`, `docker --version`, `docker compose version`, `docker info`, `gh --version`, `gh auth status`, `ffmpeg -version | head -1`, `uv --version` → `uv 0.12.13 (0ebbd9274 2026-09-10 aarch64-apple-darwin)`, `python3.13 --version` → `Python 3.13.18`, `ls "/Applications/Google Chrome.app"`, Chrome `--version`, `curl -sI https://registry.npmjs.org | head -1`, the `npm view` loop and peer-dependency queries, `ls`/`find` of `assets-incoming` (directory absent, no images)
+- Vitest: 8/8 passed (4 files), Vitest 5.1.2
+- Playwright `--project=default`: 1/1 passed (`home screen @smoke`)
+- Playwright `--project=docker`: 1/1 passed (`home screen @smoke`)
+- typecheck: exit 0
+- `npm install`: added 133 packages, 0 vulnerabilities, no peer-conflict failure. No `--force` or `--legacy-peer-deps`.
+- Docker: daemon up, Server Version `29.8.1`. `bash scripts/verify-compose.sh` exit 0. Fresh clone `/tmp/nivad-fresh` had no `.env`; `E2E=0 bash scripts/verify-compose.sh` there also exit 0 (`Up 10 seconds (healthy)`).
+- `bash scripts/check-secrets.sh` after the first commit: `check-secrets: ok`. `node scripts/count-lines.mjs`: `meaningful lines: 605`.
+- Visual, installed Chrome via Playwright, 2026-11-28 23:42 IST: both screenshots. Body `rgb(251, 247, 240)`, start button 72px by 656px, background `rgb(11, 93, 90)`, white label. After Tab the active element was that button. Center-column pixels show a dark 3px ring (about `rgb(97, 96, 95)`) on the cream ground just outside the button, in both PNGs. At 320 CSS px, `scrollWidth` equals `innerWidth` (320). Console errors: none.
 - Manual checks done by Dhruv: none this stage
 
 ## Known defects (not fixed)
 
 | ID | Description | Severity | Workaround | Planned fix |
 |---|---|---|---|---|
-| — | none known | — | — | — |
+| — | none known in the Stage 1 UI | — | — | — |
+
+Chrome’s `getComputedStyle` outline color on the focused button did not match the painted pixels (it reported a near-white value while the PNG center column is a dark ring). The screenshots are the evidence for the ring. Not treated as an app defect.
 
 ## Decisions made this stage
 
-- D1–D14, the blueprint stack, adopted unchanged, because the registry re-check matched the audit (also in `docs/DECISIONS.md`)
-- D15, no package version or licence change, because `npm view` on 2026-11-28 matched `playbook/TOOL_AND_LICENCE_AUDIT.md`
+- No package version or licence change. Installed versions match D15.
+- Vite config uses `defineConfig` from `vite` plus `/// <reference types="vitest/config" />`, which is what the Vitest 5 config page says for an existing Vite config.
+- Commit message follows the stage prompt (`feat: stage 1 foundation, tokens, home, docker`), not the acceptance line `chore: foundation`.
+- Home status line is the static string for `voice-caregiver-confirm`. Start and the four nav buttons open an empty screen.
 
 ## Next tasks (in order)
 
-1. Stage 1 foundation (F1–F6): app shell, tokens, Home, Docker on port 3000. Start only after G0 is PASS.
+1. Stage 2 inventory (I1–I7). G1 is PASS.
 2. Family review of `docs/MARATHI_STRINGS.md` (parallel; every row is still "no").
 3. Object photos into `assets-incoming/` (parallel).
 
 ## Waiting on Dhruv
 
-- 8–12 object photos in `assets-incoming/`. At inspect the directory did not exist (`ls: assets-incoming: No such file or directory`). It is created and empty; `find` listed no files.
+- 8–12 object photos in `assets-incoming/`. The directory exists and is empty.
 - Review of `docs/MARATHI_STRINGS.md`. All rows are Reviewed: no.
-- Docker Desktop is already running (`docker info` Server 29.8.1). Nothing to start for the daemon.
 
 ## Do not touch
 

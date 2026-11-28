@@ -1,0 +1,6 @@
+services:
+  nivad:
+    build: .
+    ports:
+      - "${NIVAD_PORT:-3000}:3000"
+    restart: unless-stopped

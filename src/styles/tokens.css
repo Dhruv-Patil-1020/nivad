@@ -1,0 +1,56 @@
+/*
+ * Design tokens from the design system, sections 2–4.
+ * Spacing stays on Tailwind's default 4px scale. There is no elevation.
+ */
+:root {
+  --color-bg: #fbf7f0;
+  --color-surface: #ffffff;
+  --color-surface-sunk: #f2ece2;
+  --color-ink: #1c1b19;
+  --color-ink-muted: #55524c;
+  --color-line: #d9d1c4;
+  --color-control-border: #7d7466;
+  --color-primary: #0b5d5a;
+  --color-primary-soft: #dcefec;
+  --color-listen: #7a3c00;
+  --color-listen-soft: #fff1e0;
+  --color-possible: #1f3a93;
+  --color-confirm: #145c2e;
+  --color-confirm-soft: #e3f3e7;
+  --color-danger: #a1251b;
+  --color-danger-soft: #fbe7e4;
+  --color-focus: #0b5d5a;
+
+  --font-sans: "Noto Sans Devanagari Variable", system-ui, sans-serif;
+
+  --text-display: clamp(2.75rem, 7vw, 4.5rem);
+  --text-title: clamp(2rem, 4.5vw, 3rem);
+  --text-heading: 1.5rem;
+  --text-body-lg: 1.25rem;
+  --text-body: 1.125rem;
+  --text-caption: 1rem;
+
+  --leading-body: 1.45;
+  --leading-display: 1.25;
+
+  --weight-display: 700;
+  --weight-title: 650;
+  --weight-heading: 650;
+  --weight-body-lg: 450;
+  --weight-body: 450;
+  --weight-caption: 500;
+  --weight-button: 600;
+
+  --radius-control: 12px;
+  --radius-stage: 20px;
+  --radius-pill: 999px;
+  --radius-person: 16px;
+
+  --motion-fade: 150ms;
+  --motion-outline: 200ms;
+  --motion-pulse: 1.2s;
+
+  --focus-width: 3px;
+  --focus-offset: 3px;
+  --focus-width-contrast: 4px;
+}
