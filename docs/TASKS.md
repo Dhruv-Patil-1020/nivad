@@ -4,7 +4,7 @@ Status on each line is one of: todo, doing, done, cut.
 
 - [x] Stage 0 — Environment and project memory (E1, E2, E3, E4, E5) — done
 - [x] Stage 1 — Foundation (F1, F2, F3, F4, F5, F6) — done
-- [ ] Stage 2 — Inventory (I1, I2, I3, I4, I5, I6, I7) — todo
+- [x] Stage 2 — Inventory (I1, I2, I3, I4, I5, I6, I7) — done
 - [ ] Stage 3 — Scanning state machine and touch flow (S1, S2, S3, S4, S5, S6, S7, S8, S9) — todo
 - [ ] Stage 4 — Microphone switch (A1, A2, A3, A4, A5, A6, A7) — todo
 - [ ] Stage 5 — Marathi audio (M1, M2, M3, M4, M5, M6) — todo

@@ -1,0 +1,74 @@
+import { Camera, Image as ImageIcon } from 'lucide-react';
+import { useState } from 'react';
+import { FileTrigger } from 'react-aria-components';
+import { useBlobUrl } from '../../hooks/useBlobUrl';
+import { mr } from '../../domain/strings.mr';
+import { resizeToJpeg } from '../../storage/images';
+import { resolvePublicPath } from '../publicUrl';
+import { BigButton } from './BigButton';
+
+type PhotoPickerProps = {
+  photo?: Blob;
+  seedPhotoUrl?: string;
+  onPhoto: (photo: Blob) => void;
+  onError: (message: string) => void;
+  onPending: (pending: boolean) => void;
+};
+
+export function PhotoPicker({ photo, seedPhotoUrl, onPhoto, onError, onPending }: PhotoPickerProps) {
+  const blobUrl = useBlobUrl(photo);
+  const preview = blobUrl ?? (seedPhotoUrl ? resolvePublicPath(seedPhotoUrl) : undefined);
+  const [pending, setPending] = useState(false);
+
+  async function accept(files: FileList | null) {
+    const file = files?.[0];
+    if (!file) return;
+    setPending(true);
+    onPending(true);
+    try {
+      onPhoto(await resizeToJpeg(file));
+    } catch {
+      onError(mr['err.photo']);
+    } finally {
+      setPending(false);
+      onPending(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex aspect-square max-h-64 w-full items-center justify-center overflow-hidden rounded-person bg-surface-sunk">
+        {preview ? (
+          <img src={preview} alt={mr['editor.preview']} className="h-full w-full object-contain" />
+        ) : (
+          <ImageIcon aria-hidden="true" size={64} className="text-ink-muted" />
+        )}
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <FileTrigger
+          acceptedFileTypes={['image/*']}
+          defaultCamera="environment"
+          onSelect={(files) => {
+            void accept(files);
+          }}
+        >
+          <BigButton variant="secondary" size="caregiver-sm" icon={Camera} isDisabled={pending}>
+            {mr['editor.camera']}
+          </BigButton>
+        </FileTrigger>
+        <FileTrigger
+          acceptedFileTypes={['image/*']}
+          onSelect={(files) => {
+            void accept(files);
+          }}
+        >
+          <BigButton variant="secondary" size="caregiver-sm" icon={ImageIcon} isDisabled={pending}>
+            {mr['editor.gallery']}
+          </BigButton>
+        </FileTrigger>
+      </div>
+      <p className="text-caption text-ink-muted">{mr['editor.photo-hint']}</p>
+      <p className="text-caption text-ink-muted">{mr['editor.no-faces']}</p>
+    </div>
+  );
+}

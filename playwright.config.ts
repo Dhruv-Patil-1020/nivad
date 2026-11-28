@@ -17,6 +17,10 @@ export default defineConfig({
       name: 'default',
       use: {
         baseURL: 'http://localhost:4173',
+        permissions: ['microphone'],
+        launchOptions: {
+          args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+        },
       },
     },
     {

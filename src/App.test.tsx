@@ -4,19 +4,36 @@ import { describe, expect, it } from 'vitest';
 import { App } from './App';
 
 describe('App navigation', () => {
-  it.each(['वस्तू', 'इतिहास', 'सेटिंग्ज', 'थेट विचारा'])(
-    'opens %s on an empty screen',
-    async (name) => {
-      const user = userEvent.setup();
-      render(<App />);
+  it.each(['इतिहास', 'थेट विचारा'])('opens %s on an empty screen', async (name) => {
+    const user = userEvent.setup();
+    render(<App />);
 
-      await user.click(screen.getByRole('button', { name }));
+    await user.click(screen.getByRole('button', { name }));
 
-      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'मागे' })).toBeInTheDocument();
-      expect(screen.getByText('संवादासाठी मदत · उपचार नाही')).toBeInTheDocument();
-    },
-  );
+    expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'मागे' })).toBeInTheDocument();
+    expect(screen.getByText('संवादासाठी मदत · उपचार नाही')).toBeInTheDocument();
+  });
+
+  it('opens the inventory', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'वस्तू' }));
+
+    expect(await screen.findByRole('button', { name: '+ नवीन वस्तू' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'वापरायची वस्तू' })).toBeInTheDocument();
+  });
+
+  it('opens settings with the demo reset', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'सेटिंग्ज' }));
+
+    expect(screen.getByRole('heading', { level: 2, name: 'सेटिंग्ज' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'डेमो डेटा पुन्हा भरा' })).toBeInTheDocument();
+  });
 
   it('opens communicate from the start button and can return home', async () => {
     const user = userEvent.setup();

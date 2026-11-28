@@ -1,27 +1,59 @@
-import { useReducer } from 'react';
+import { useEffect, useReducer } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { mr } from './domain/strings.mr';
+import { ensureSeed } from './storage/items';
 import { AppShell } from './ui/components/AppShell';
 import { BigButton } from './ui/components/BigButton';
 import { EmptyState } from './ui/components/EmptyState';
+import { initialNav, navigationReducer, viewTitle, type View } from './ui/navigation';
 import { Home } from './ui/screens/Home';
-import { initialView, navigationReducer, viewTitle, type View } from './ui/navigation';
+import { Inventory } from './ui/screens/Inventory';
+import { ItemEditor } from './ui/screens/ItemEditor';
+import { SettingsScreen } from './ui/screens/Settings';
 
 export function App() {
-  const [view, dispatch] = useReducer(navigationReducer, initialView);
-  const go = (next: View) => {
-    dispatch({ type: 'go', view: next });
+  const [nav, dispatch] = useReducer(navigationReducer, initialNav);
+  const go = (view: View) => {
+    dispatch({ type: 'go', view });
   };
 
-  if (view === 'home') {
+  useEffect(() => {
+    void ensureSeed();
+  }, []);
+
+  if (nav.view === 'home') {
     return <Home onNavigate={go} />;
   }
 
+  if (nav.view === 'inventory') {
+    return (
+      <Inventory
+        onBack={() => go('home')}
+        onAdd={() => dispatch({ type: 'new-item' })}
+        onEdit={(itemId) => dispatch({ type: 'edit-item', itemId })}
+      />
+    );
+  }
+
+  if (nav.view === 'editor') {
+    return (
+      <ItemEditor
+        itemId={nav.editingId}
+        onCancel={() => go('inventory')}
+        onSaved={() => go('inventory')}
+      />
+    );
+  }
+
+  if (nav.view === 'settings') {
+    return <SettingsScreen onBack={() => go('home')} />;
+  }
+
   return (
-    <AppShell personName={mr['person.default']} announcement={viewTitle[view]}>
+    <AppShell personName={mr['person.default']} announcement={viewTitle[nav.view]}>
       <div className="py-8">
         <EmptyState
-          title={viewTitle[view]}
+          title={viewTitle[nav.view]}
           action={
             <BigButton variant="secondary" size="caregiver" icon={ArrowLeft} onPress={() => go('home')}>
               {mr['nav.back']}

@@ -48,13 +48,13 @@ Status values used here: `pass`, `todo`.
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
-| I1 | Add item: photo via camera/gallery (`FileTrigger`, `defaultCamera="environment"`), label, category, optional recording; save persists in IndexedDB. | todo | — |
-| I2 | Edit and delete (with confirm dialog) work; deleting removes Blobs. | todo | — |
-| I3 | Data survives reload (Playwright `inventory.spec.ts`: add → reload → item still listed with photo). | todo | — |
-| I4 | Photos resized to ≤ 1024 px long edge, JPEG ~0.85, EXIF dropped by re-encoding. | todo | — |
-| I5 | Seed inventory loads on first run only (not duplicated on reload); "reset demo data" exists in Settings. | todo | — |
-| I6 | Unit tests for `storage/items.ts` with fake-indexeddb pass. | todo | — |
-| I7 | Recording works in Chrome (webm/opus) and records MIME; playback works after reload. | todo | — |
+| I1 | Add item: photo via camera/gallery (`FileTrigger`, `defaultCamera="environment"`), label, category, optional recording; save persists in IndexedDB. | pass | `npx playwright test --project=default` (2026-11-29 00:40 IST): `✓ 2 [default] › tests/e2e/inventory.spec.ts:47:1 › add, reload, edit, and delete an item with a photo (1.1s)`. The test requires `input[type="file"][capture="environment"]` with `accept="image/*"`, sets `tests/fixtures/images/test-object.jpg` on the gallery input (no `capture`), fills "छत्री", chooses वापरायची वस्तू, and saves. The recording test in the same run saves a family clip. |
+| I2 | Edit and delete (with confirm dialog) work; deleting removes Blobs. | pass | Same Playwright run: the photo test renames छत्री to मोठी छत्री, opens काढून टाका, confirms inside the dialog, then `मोठी छत्री` count is 0 and काठी is still listed. Vitest `src/storage/items.test.ts` adds a photo blob and a recording blob, deletes the row, and expects `db.items.toArray()` to be `[]`. |
+| I3 | Data survives reload (Playwright `inventory.spec.ts`: add → reload → item still listed with photo). | pass | Same photo test: after save it reloads, opens वस्तू again, and polls the छत्री `<img>` until `naturalWidth > 0`. That test passed in the 4-passed run. |
+| I4 | Photos resized to ≤ 1024 px long edge, JPEG ~0.85, EXIF dropped by re-encoding. | pass | Vitest `src/storage/images.test.ts`: `fitWithin(2000, 1200, 1024)` is 1024×614; the canvas mock records `type: 'image/jpeg'` and `quality: 0.85`. Playwright `a wide photo is stored as a jpeg no wider than 1024 and without the source comment` passed (395ms). The fixture contains the bytes `NIVAD_EXIF_SHOULD_DROP`; the stored blob is asserted as jpeg, 1024 by 614, and those bytes are absent. |
+| I5 | Seed inventory loads on first run only (not duplicated on reload); "reset demo data" exists in Settings. | pass | Vitest `items.test.ts`: `ensureSeed` twice, then twice in parallel, length stays `seedSpecs.length` (19). Deleting काठी and calling `ensureSeed` again does not bring it back. `resetDemoData` restores काठी, drops the added भाकरी, and keeps personName `आई`. App test opens सेटिंग्ज and finds the button डेमो डेटा पुन्हा भरा. |
+| I6 | Unit tests for `storage/items.ts` with fake-indexeddb pass. | pass | `npm test` (Vitest 5.1.2, 2026-11-29 00:38 IST): `Test Files  10 passed (10)`, `Tests  25 passed (25)`. `src/test/setup.ts` imports `fake-indexeddb/auto`. `src/storage/items.test.ts` is in that run. |
+| I7 | Recording works in Chrome (webm/opus) and records MIME; playback works after reload. | pass | Playwright default project uses installed Chrome (`channel: 'chrome'`) with `--use-fake-device-for-media-stream`, `--use-fake-ui-for-media-stream`, and microphone permission. `✓ 4 [default] › tests/e2e/inventory.spec.ts:130:1 › a family recording plays after reload in Chrome (1.5s)`. The test records, requires the caregiver detail to match `/audio\/webm/i`, reloads, opens वस्तू, and asserts the stored `recordingMime` contains `audio/webm` and `opus`, `recordingBytes > 0`, then a `playing` event on a `blob:` URL. |
 
 ### G3: Scanning state machine and touch flow (Stage 3)
 

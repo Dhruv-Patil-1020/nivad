@@ -1,5 +1,6 @@
 import { History, ListChecks, Package, Play, Settings } from 'lucide-react';
 import { mr } from '../../domain/strings.mr';
+import { useSettings } from '../../hooks/useSettings';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import type { View } from '../navigation';
@@ -9,8 +10,9 @@ type HomeProps = {
 };
 
 export function Home({ onNavigate }: HomeProps) {
+  const settings = useSettings();
   return (
-    <AppShell personName={mr['person.default']}>
+    <AppShell personName={settings.personName}>
       <div className="flex flex-col gap-6 py-8">
         <BigButton
           variant="primary"

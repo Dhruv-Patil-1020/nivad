@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { categories, somethingElseOption } from './categories';
+import { buildSeedItems, seedPhotoUrlFor, seedSpecs } from './seed';
+
+describe('seed inventory', () => {
+  it('keeps something-else out of the stored categories', () => {
+    expect(categories.map((category) => category.id)).toEqual(['use', 'food', 'body', 'person']);
+    expect(somethingElseOption.id).toBe('else');
+    expect(categories.map((category) => category.resultClipKey)).toEqual([
+      'clip.want',
+      'clip.want',
+      'clip.say',
+      'clip.call',
+    ]);
+  });
+
+  it('sets a demo photo url only when that file exists', () => {
+    expect(seedPhotoUrlFor('stick.jpg', new Set(['stick.jpg']))).toBe('demo/stick.jpg');
+    expect(seedPhotoUrlFor('stick.jpg', new Set())).toBeUndefined();
+    expect(seedPhotoUrlFor(undefined, new Set(['stick.jpg']))).toBeUndefined();
+
+    const withStick = buildSeedItems(1, new Set(['stick.jpg']));
+    expect(withStick).toHaveLength(seedSpecs.length);
+    expect(withStick.find((item) => item.id === 'seed.use.stick')?.seedPhotoUrl).toBe('demo/stick.jpg');
+    expect(withStick.find((item) => item.id === 'seed.person.son')?.seedPhotoUrl).toBeUndefined();
+    expect(withStick.find((item) => item.id === 'seed.use.specs')?.seedPhotoUrl).toBeUndefined();
+    expect(withStick.every((item) => item.seedClipKey === item.id)).toBe(true);
+  });
+
+  it('builds every seed item without reading a clip file', () => {
+    const items = buildSeedItems(5);
+    expect(items).toHaveLength(19);
+    expect(items.find((item) => item.labelMr === 'काठी')?.icon).toBe('Package');
+    expect(items.find((item) => item.labelMr === 'मुलगा')?.labelEn).toBe('son');
+    expect(items.filter((item) => item.categoryId === 'body')).toHaveLength(6);
+  });
+});

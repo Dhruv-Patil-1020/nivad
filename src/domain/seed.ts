@@ -1,0 +1,79 @@
+import { categories } from './categories';
+import type { MarathiKey } from './strings.mr';
+import { mr } from './strings.mr';
+import type { CategoryId, Item } from './types';
+
+export type SeedSpec = {
+  key: MarathiKey;
+  categoryId: CategoryId;
+  labelEn: string;
+  icon: string;
+  photoFile?: string;
+  defaultOrder: number;
+};
+
+export const seedSpecs: readonly SeedSpec[] = [
+  { key: 'seed.use.stick', categoryId: 'use', labelEn: 'walking stick', icon: 'Package', photoFile: 'stick.jpg', defaultOrder: 0 },
+  { key: 'seed.use.specs', categoryId: 'use', labelEn: 'spectacles', icon: 'Glasses', photoFile: 'specs.jpg', defaultOrder: 1 },
+  { key: 'seed.use.remote', categoryId: 'use', labelEn: 'TV remote', icon: 'Tv', photoFile: 'remote.jpg', defaultOrder: 2 },
+  { key: 'seed.use.phone', categoryId: 'use', labelEn: 'phone', icon: 'Smartphone', photoFile: 'phone.jpg', defaultOrder: 3 },
+  { key: 'seed.use.radio', categoryId: 'use', labelEn: 'radio', icon: 'Radio', photoFile: 'radio.jpg', defaultOrder: 4 },
+  { key: 'seed.food.water', categoryId: 'food', labelEn: 'water', icon: 'GlassWater', photoFile: 'water.jpg', defaultOrder: 0 },
+  { key: 'seed.food.tea', categoryId: 'food', labelEn: 'tea', icon: 'Coffee', photoFile: 'tea.jpg', defaultOrder: 1 },
+  { key: 'seed.food.meal', categoryId: 'food', labelEn: 'meal', icon: 'Utensils', photoFile: 'meal.jpg', defaultOrder: 2 },
+  { key: 'seed.food.fruit', categoryId: 'food', labelEn: 'fruit', icon: 'Apple', photoFile: 'fruit.jpg', defaultOrder: 3 },
+  { key: 'seed.body.hurts', categoryId: 'body', labelEn: 'it hurts', icon: 'Bandage', defaultOrder: 0 },
+  { key: 'seed.body.turn', categoryId: 'body', labelEn: 'turn over', icon: 'RotateCcw', defaultOrder: 1 },
+  { key: 'seed.body.bathroom', categoryId: 'body', labelEn: 'bathroom', icon: 'Bath', defaultOrder: 2 },
+  { key: 'seed.body.cold', categoryId: 'body', labelEn: 'feeling cold', icon: 'Snowflake', defaultOrder: 3 },
+  { key: 'seed.body.hot', categoryId: 'body', labelEn: 'feeling hot', icon: 'Sun', defaultOrder: 4 },
+  { key: 'seed.body.sleep', categoryId: 'body', labelEn: 'want to sleep', icon: 'Moon', defaultOrder: 5 },
+  { key: 'seed.person.son', categoryId: 'person', labelEn: 'son', icon: 'User', defaultOrder: 0 },
+  { key: 'seed.person.daughter-in-law', categoryId: 'person', labelEn: 'daughter-in-law', icon: 'User', defaultOrder: 1 },
+  { key: 'seed.person.grandson', categoryId: 'person', labelEn: 'grandson', icon: 'User', defaultOrder: 2 },
+  { key: 'seed.person.doctor', categoryId: 'person', labelEn: 'doctor', icon: 'User', defaultOrder: 3 },
+];
+
+const demoPhotoModules = import.meta.glob('../../public/demo/*.jpg', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+
+export function existingDemoPhotoNames(): Set<string> {
+  return new Set(
+    Object.keys(demoPhotoModules).map((path) => path.slice(path.lastIndexOf('/') + 1)),
+  );
+}
+
+/** Relative path stored on the item. Callers resolve it with the app base URL. */
+export function seedPhotoUrlFor(file: string | undefined, existing: ReadonlySet<string>): string | undefined {
+  if (!file || !existing.has(file)) return undefined;
+  return `demo/${file}`;
+}
+
+/**
+ * Demo items. `seedClipKey` is only a name; missing mp3 files are not fetched.
+ * Person items never get a photo (no faces in the repo).
+ */
+export function buildSeedItems(now: number, demoPhotos: ReadonlySet<string> = existingDemoPhotoNames()): Item[] {
+  return seedSpecs.map((spec) => {
+    const item: Item = {
+      id: spec.key,
+      categoryId: spec.categoryId,
+      labelMr: mr[spec.key],
+      labelEn: spec.labelEn,
+      icon: spec.icon,
+      seedClipKey: spec.key,
+      defaultOrder: spec.defaultOrder,
+      archived: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const seedPhotoUrl = seedPhotoUrlFor(spec.photoFile, demoPhotos);
+    if (seedPhotoUrl) item.seedPhotoUrl = seedPhotoUrl;
+    return item;
+  });
+}
+
+export const seedCategoryOrder = categories.map((category) => category.id);

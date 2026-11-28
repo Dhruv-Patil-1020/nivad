@@ -53,13 +53,36 @@ Every row is prefilled from the blueprint §6 and §9 and from the design system
 | footer | संवादासाठी मदत · उपचार नाही | A communication aid · not treatment | Home footer | no | no |
 | disclaimer.readme | Nivad संवादासाठी मदत आहे; उपचार नाही. | Nivad is a communication aid, not treatment. | README disclaimer | no | no |
 | editor.photo | फोटो | Photo | Item editor | no | no |
+| editor.camera | फोटो काढा | Take a photo | Camera file trigger | no | no |
 | editor.gallery | गॅलरीमधून | From the gallery | Photo picker | no | no |
 | editor.photo-hint | वस्तू फोटोच्या मध्यभागी, साध्या पार्श्वभूमीवर, उजेडात | Object in the centre, on a plain background, in good light | Hint under the photo buttons | no | no |
+| editor.no-faces | माणसाचा चेहरा काढू नका. | Do not photograph a person's face. | Hint under the photo buttons | no | no |
+| editor.preview | फोटो पूर्वावलोकन | Photo preview | Chosen photo alt text | no | no |
 | editor.name | नाव | Name | Item editor | no | no |
+| editor.name-mr | नाव (मराठीत) | Name (in Marathi) | Item form label | no | no |
+| editor.name-en | English (optional, not spoken) | English helper label, shown in English and not spoken | Item form | no | no |
+| editor.name-required | नाव लिहा. | Write the name. | Required label error | no | no |
 | editor.speak | बोला | Speak | Name field, only if speech recognition exists | no | no |
 | editor.category | प्रकार | Category | Item editor | no | no |
 | editor.voice | आवाज | Voice | Item editor | no | no |
+| editor.record | रेकॉर्ड करा | Record | Voice recorder | no | no |
+| editor.record-limit | जास्तीत जास्त ५ सेकंद | At most 5 seconds | Voice recorder | no | no |
+| editor.play | ऐका | Listen | Play a recording in the editor | no | no |
+| editor.rerecord | पुन्हा रेकॉर्ड करा | Record again | Voice recorder | no | no |
+| editor.mime | फाईल प्रकार | File type | Caregiver MIME detail | no | no |
+| editor.save | जतन करा | Save | Item editor and settings | no | no |
+| editor.cancel | रद्द करा | Cancel | Editor and confirm dialogs | no | no |
+| editor.delete | काढून टाका | Remove | Delete button and confirm | no | no |
+| editor.delete-title | ही वस्तू काढून टाकायची? | Remove this item? | Delete confirm dialog | no | no |
+| editor.delete-body | फोटो आणि आवाजही जातील. | The photo and the recording go too. | Delete confirm dialog | no | no |
+| editor.missing | ही वस्तू सापडली नाही. | This item was not found. | Item editor | no | no |
 | inventory.empty | पहिली वस्तू जोडा | Add the first item | Inventory empty state | no | no |
+| inventory.play | आवाज ऐका | Play the voice | Inventory speaker button | no | no |
+| inventory.edit | बदला | Edit | Inventory row | no | no |
+| settings.person | व्यक्तीचं नाव | The person's name | Settings | no | no |
+| settings.reset-demo | डेमो डेटा पुन्हा भरा | Fill the demo data again | Settings | no | no |
+| settings.reset-title | डेमो डेटा पुन्हा भरायचा? | Fill the demo data again? | Settings confirm dialog | no | no |
+| settings.reset-body | तुम्ही जोडलेल्या वस्तू जातील. बियाण्याच्या वस्तू परत येतील. | Items you added will go away. The seed items come back. | Settings confirm dialog | no | no |
 | cal.quiet | ३ सेकंद शांत राहा | Stay quiet for 3 seconds | Calibration step 1 | no | no |
 | cal.say-ha | ‘हा’ म्हणा | Say "हा" | Calibration step 2 (design wording) | no | no |
 | cal.say-ha-plain | हा म्हणा | Say हा | Calibration step 2 (blueprint wording) | no | no |
@@ -71,7 +94,8 @@ Every row is prefilled from the blueprint §6 and §9 and from the design system
 | settings.result-label | निकालाचं वाक्य | Result sentence | Settings label for `resultLine` | no | no |
 | meter.label | आवाजाची पातळी | Sound level | Microphone meter accessible name | no | no |
 | err.mic-denied | मायक्रोफोन वापरायची परवानगी नाही. स्पर्शाने निवडा. | There is no permission to use the microphone. Choose by touch. | `error`, permission denied | no | no |
-| err.mic-missing | मायक्रोफोन सापडला नाही. | No microphone was found. | `error`, no device or device busy | no | no |
+| err.mic-missing | मायक्रोफोन सापडला नाही. | No microphone was found. | `error`, no device | no | no |
+| err.mic-busy | मायक्रोफोन वापरता येत नाही. | The microphone could not be used. | Recording, device busy or unreadable (`NotReadableError`) | no | no |
 | err.clip | या वस्तूचा आवाज वाजला नाही. | This item's sound did not play. | Caregiver notice when a clip fails; the flow continues | no | no |
 | err.no-voice | या वस्तूचा आवाज नाही — रेकॉर्ड करा. | This item has no voice — please record it. | Visual-only fallback; caregiver prompt | no | no |
 | badge.no-voice | आवाज नाही | No voice | Inventory badge when an item has no recording | no | no |

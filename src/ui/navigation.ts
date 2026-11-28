@@ -14,17 +14,28 @@ export const views = [
 
 export type View = (typeof views)[number];
 
-export type NavEvent = {
-  type: 'go';
+export type NavState = {
   view: View;
+  editingId: string | null;
 };
+
+export type NavEvent =
+  | { type: 'go'; view: View }
+  | { type: 'edit-item'; itemId: string }
+  | { type: 'new-item' };
 
 export const initialView: View = 'home';
 
-export function navigationReducer(state: View, event: NavEvent): View {
+export const initialNav: NavState = { view: 'home', editingId: null };
+
+export function navigationReducer(state: NavState, event: NavEvent): NavState {
   switch (event.type) {
     case 'go':
-      return event.view;
+      return { view: event.view, editingId: null };
+    case 'edit-item':
+      return { view: 'editor', editingId: event.itemId };
+    case 'new-item':
+      return { view: 'editor', editingId: null };
     default:
       return state;
   }

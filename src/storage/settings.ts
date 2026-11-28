@@ -1,0 +1,30 @@
+import { mr } from '../domain/strings.mr';
+import type { Settings } from '../domain/types';
+import { db, omitUndefined, rememberWrite } from './db';
+
+export const defaultSettings: Settings = {
+  id: 'settings',
+  personName: mr['person.default'],
+  resultLine: mr['result.line'],
+  responseMode: 'voice-caregiver-confirm',
+  listenMs: 3500,
+  cycles: 2,
+  itemsPerPage: 4,
+  voicePreference: 'family-first',
+};
+
+export async function getSettings(): Promise<Settings> {
+  const row = await db.settings.get('settings');
+  return { ...defaultSettings, ...row, id: 'settings' };
+}
+
+export async function updateSettings(patch: Partial<Omit<Settings, 'id'>>): Promise<Settings> {
+  const next = await db.transaction('rw', db.settings, async () => {
+    const current = await db.settings.get('settings');
+    const merged: Settings = { ...defaultSettings, ...current, ...patch, id: 'settings' };
+    await db.settings.put(omitUndefined(merged));
+    return merged;
+  });
+  rememberWrite();
+  return next;
+}

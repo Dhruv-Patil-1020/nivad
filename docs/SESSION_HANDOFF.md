@@ -4,64 +4,74 @@ Copied from `playbook/SESSION_HANDOFF.md` in Stage 0. A new session resumes from
 
 ## Current state
 
-- **Updated:** 2026-11-28 23:49 IST by session: build
-- **Current stage:** 1, status PASS
-- **Last passing gate:** G1 (F1, F2, F3, F4, F5, F6) and C2–C6
-- **Last commit:** `feat: stage 1 foundation, tokens, home, docker` once that commit exists. This file is in it. Hash from `git log -1 --format=%H`.
-- **Branch:** `main`
+- **Updated:** 2026-11-29 00:40 IST by session: build
+- **Current stage:** 2, status PASS
+- **Last passing gate:** G2 (I1–I7). G1 remains PASS.
+- **Last commit:** `feat: stage 2 personal inventory with photos and family recordings`. This file is in that commit. Hash: `git log -1 --format=%H` on branch `cursor/stage-2-inventory-173a`.
+- **Branch:** `cursor/stage-2-inventory-173a` (stage 2 is not on `main`)
 - **Remote:** none yet, visibility not published
 
 ## Evidence for the last gate
 
-Stage 1 commands were run on 2026-11-28 about 23:35–23:47 IST. Quotes are the command output.
+Commands were run on 2026-11-29 from 00:38 to 00:40 IST, after the last source edit. Quotes are the command output. Vitest is the 00:38 run. Playwright is the 00:40 run.
 
-| Criterion | Command / test | Result (exact numbers) |
+| Criterion | Command / test | Result |
 |---|---|---|
-| F1 | `npm run typecheck`; `npm test`; `npm run build`; `npm run dev`; `npx playwright test --project=default` | typecheck exit 0. Vitest `Test Files 4 passed (4)`, `Tests 8 passed (8)`. Build `vite v8.4.0` `✓ built in 282ms`. Dev `Local: http://localhost:5173/`. Playwright `✓ 1 [default] › tests/e2e/home.spec.ts:3:1 › home screen @smoke (346ms)`, `1 passed (4.3s)`. |
-| F2 | `src/styles/tokens.css`; built CSS; computed style | Tokens are in `tokens.css`. `@theme inline` is in `src/styles/global.css`. Built CSS has `--color-bg:#fbf7f0`. Body background `rgb(251, 247, 240)`. |
-| F3 | Request log on dev and on port 3000 | Fonts loaded from this origin only (`@fontsource-variable/noto-sans-devanagari` woff2). No `fonts.googleapis.com` or `fonts.gstatic.com`. Computed family `"Noto Sans Devanagari Variable", system-ui, sans-serif`. `document.fonts` status `loaded`. |
-| F4 | Vitest Home and App tests; screenshots | Heading "निवड", start button, four nav buttons, footer disclaimer. Other views use `EmptyState`. `ErrorBanner` test checks `role="alert"`. Screenshots: `docs/screenshots/stage1-home-dev.png`, `docs/screenshots/stage1-home-docker.png`. |
-| F5 / C2–C5 | `ls docker-compose.yml`; `docker compose config`; `curl`; `docker compose exec` netstat; Playwright `--project=docker`; `bash scripts/verify-compose.sh` | Compose file is at the repo root. Config publishes `3000` to target `3000`. Curl HTML has `lang="mr"` and `id="root"`. netstat: `0.0.0.0:3000` LISTEN. Playwright docker: `✓ 1 [docker] › tests/e2e/home.spec.ts:3:1 › home screen @smoke (566ms)`, `1 passed (2.0s)`. verify-compose exit 0, container `Up 10 seconds (healthy)`, then down. `e2e smoke skipped` (E2E unset). |
-| C6 | `git clone /Users/dhruvpatil/Projects/nivad /tmp/nivad-fresh`; `E2E=0 bash scripts/verify-compose.sh` | No `.env` (`NO_ENV_OK`). `.env.example` is the comment plus `NIVAD_PORT=3000`. verify-compose exit 0. `nivad-fresh-nivad-1` `Up 10 seconds (healthy)`, `0.0.0.0:3000->3000/tcp`, then down. |
-| lines | `node scripts/count-lines.mjs` | `meaningful lines: 605`. C8 stays todo: the README does not yet record that number. |
-| secrets | `bash scripts/check-secrets.sh` | `check-secrets: ok` |
+| typecheck | `npm run build` runs `tsc --noEmit` first | No typecheck error lines. Build continued. |
+| Vitest | `npm test` | `Test Files  10 passed (10)` and `Tests  25 passed (25)`. Vitest `v5.1.2`. Duration `1.17s`. |
+| Playwright | `npx playwright test --project=default` | `4 passed (5.6s)`. Home smoke, photo add/reload/edit/delete, wide-photo resize, family recording. |
+| build | `npm run build` | `vite v8.4.0` `✓ built in 131ms`. |
+| I7 method | Playwright Chrome, fake mic | See `docs/ACCEPTANCE_CRITERIA.md` I7. Not a manual recording by Dhruv. |
+| photos | `assets-incoming/` | Empty (`find` printed `0`). No `scripts/photo-map.txt`. Import was not run. |
+
+Playwright lines:
+
+```
+✓  1 [default] › tests/e2e/home.spec.ts:3:1 › home screen @smoke (341ms)
+✓  2 [default] › tests/e2e/inventory.spec.ts:47:1 › add, reload, edit, and delete an item with a photo (1.1s)
+✓  3 [default] › tests/e2e/inventory.spec.ts:110:1 › a wide photo is stored as a jpeg no wider than 1024 and without the source comment (395ms)
+✓  4 [default] › tests/e2e/inventory.spec.ts:130:1 › a family recording plays after reload in Chrome (1.5s)
+4 passed (5.6s)
+```
+
+Screenshots, Playwright Chrome (no browser MCP): `docs/screenshots/stage2-editor.png`, `docs/screenshots/stage2-inventory.png`.
 
 ## Tests actually run this stage
 
-- Vitest: 8/8 passed (4 files), Vitest 5.1.2
-- Playwright `--project=default`: 1/1 passed (`home screen @smoke`)
-- Playwright `--project=docker`: 1/1 passed (`home screen @smoke`)
-- typecheck: exit 0
-- `npm install`: added 133 packages, 0 vulnerabilities, no peer-conflict failure. No `--force` or `--legacy-peer-deps`.
-- Docker: daemon up, Server Version `29.8.1`. `bash scripts/verify-compose.sh` exit 0. Fresh clone `/tmp/nivad-fresh` had no `.env`; `E2E=0 bash scripts/verify-compose.sh` there also exit 0 (`Up 10 seconds (healthy)`).
-- `bash scripts/check-secrets.sh` after the first commit: `check-secrets: ok`. `node scripts/count-lines.mjs`: `meaningful lines: 605`.
-- Visual, installed Chrome via Playwright, 2026-11-28 23:42 IST: both screenshots. Body `rgb(251, 247, 240)`, start button 72px by 656px, background `rgb(11, 93, 90)`, white label. After Tab the active element was that button. Center-column pixels show a dark 3px ring (about `rgb(97, 96, 95)`) on the cream ground just outside the button, in both PNGs. At 320 CSS px, `scrollWidth` equals `innerWidth` (320). Console errors: none.
-- Manual checks done by Dhruv: none this stage
+- Vitest: 25/25 passed (10 files), Vitest 5.1.2
+- Playwright `--project=default`: 4/4 passed
+- typecheck: exit 0 (no error lines; it is the first step of `npm run build`)
+- `npm run build`: exit 0, `✓ built in 131ms`
+- `assets-incoming/` file count: 0
 
 ## Known defects (not fixed)
 
 | ID | Description | Severity | Workaround | Planned fix |
 |---|---|---|---|---|
-| — | none known in the Stage 1 UI | — | — | — |
+| — | none that fail I1–I7 | — | — | — |
 
-Chrome’s `getComputedStyle` outline color on the focused button did not match the painted pixels (it reported a near-white value while the PNG center column is a dark ring). The screenshots are the evidence for the ring. Not treated as an app defect.
+Notes, not gate failures:
+
+- IndexedDB cannot use a boolean as an index key. `archived` is stored as `0` or `1` so the blueprint index exists. `items.ts` converts it back to boolean.
+- lucide-react 1.83.0 exports `Trash`, not `Trash2`. Delete uses `Trash`.
+- The add control is the 56px header button "+ नवीन वस्तू", not a sticky overlay. A sticky button covered a row in the full-page screenshot.
 
 ## Decisions made this stage
 
-- No package version or licence change. Installed versions match D15.
-- Vite config uses `defineConfig` from `vite` plus `/// <reference types="vitest/config" />`, which is what the Vitest 5 config page says for an existing Vite config.
-- Commit message follows the stage prompt (`feat: stage 1 foundation, tokens, home, docker`), not the acceptance line `chore: foundation`.
-- Home status line is the static string for `voice-caregiver-confirm`. Start and the four nav buttons open an empty screen.
+- `assets-incoming/` was empty, so no `scripts/photo-map.txt` and no ffmpeg import. Seed items have icons. `seedPhotoUrl` is set only when `public/demo/<file>.jpg` exists. None do yet.
+- New Marathi keys are in `docs/MARATHI_STRINGS.md` with Reviewed: no.
+- "दुसरं काही" is `somethingElseOption` in `categories.ts`. It is not a `CategoryId`.
+- Stage 2 commit is on `cursor/stage-2-inventory-173a`, not `main`.
 
 ## Next tasks (in order)
 
-1. Stage 2 inventory (I1–I7). G1 is PASS.
-2. Family review of `docs/MARATHI_STRINGS.md` (parallel; every row is still "no").
-3. Object photos into `assets-incoming/` (parallel).
+1. Stage 3 scanning state machine and touch flow (S1–S9). G2 is PASS.
+2. Family review of `docs/MARATHI_STRINGS.md` (every row is still "no", including the Stage 2 keys).
+3. Object photos into `assets-incoming/` (no faces). Then a photo-map proposal before any import.
 
 ## Waiting on Dhruv
 
-- 8–12 object photos in `assets-incoming/`. The directory exists and is empty.
+- 8–12 object photos in `assets-incoming/`. The directory exists and is empty. Photo import is not waiting on a map, because there is nothing to map.
 - Review of `docs/MARATHI_STRINGS.md`. All rows are Reviewed: no.
 
 ## Do not touch
