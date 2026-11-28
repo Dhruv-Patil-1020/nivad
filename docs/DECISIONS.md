@@ -1,0 +1,48 @@
+# Decisions
+
+Dated 2026-11-28. D1–D14 are the first fourteen rows of the blueprint stack table. The stack is unchanged.
+
+- **D1.** Decision: React 19.3.1 and react-dom 19.3.1 (MIT). Reason: mature, and the build agent knows it well. Alternative: none named in that row.
+- **D2.** Decision: Vite 8.4.0 and @vitejs/plugin-react 6.3.0 (MIT). Reason: fast dev server and static output. Requires Node ^20.19 or ≥22.12. Alternative: none named in that row (audit fallback is Vite 7.x with plugin-react 5.x).
+- **D3.** Decision: TypeScript 5.9.3, pinned (Apache-2.0). Reason: TypeScript 7.0.2, the native compiler, shipped days before this decision; avoid a compiler rewrite at a deadline. Alternative: TypeScript 7.0.2.
+- **D4.** Decision: React Aria Components 1.22.1 (Apache-2.0). Reason: accessible Dialog, TextField, RadioGroup, ToggleButton, Meter, and FileTrigger with `defaultCamera="environment"`, one package, no code generator. Alternative: shadcn/ui 4.23 (Radix or Base UI).
+- **D5.** Decision: Tailwind CSS 4.3.5 and @tailwindcss/vite (MIT), with CSS variables for tokens. Reason: CSS-first configuration in v4, no config file. Alternative: none named in that row (audit fallback is plain CSS with tokens).
+- **D6.** Decision: lucide-react 1.83.0 (ISC). Reason: consistent, tree-shakeable icons; no emoji as icons. Alternative: none named in that row (audit fallback is inline SVG).
+- **D7.** Decision: @fontsource-variable/noto-sans-devanagari 5.3.0 (OFL-1.1). Reason: self-hosted, works offline, clear Devanagari matras. Alternative: @fontsource/mukta (OFL-1.1).
+- **D8.** Decision: Dexie 4.4.7 and dexie-react-hooks 4.4.0 (Apache-2.0). Reason: IndexedDB with typed tables, Blob storage for photos and recordings, and live queries. Alternative: idb 8.0.4 (ISC).
+- **D9.** Decision: a pure TypeScript reducer, no flow library. Reason: fully unit-testable, no dependency. Alternative: XState 5.33 (MIT).
+- **D10.** Decision: Web Audio API (`AudioContext`, `decodeAudioData`, `AudioBufferSourceNode.onended`) for output. Reason: the app must know exactly when playback ends, so the microphone switch stays muted while Nivad speaks. Alternative: none named in that row.
+- **D11.** Decision: Piper 1.8.0 (GPL-3.0) as an offline generation tool only, voice `mr_IN-google-medium` (9 speakers, 22,050 Hz, OpenSLR-64, CC BY-SA 4.0, Piper ≥1.5). Reason: clips are committed, so Docker never runs Python. Alternative: a runtime Python TTS server.
+- **D12.** Decision: MediaRecorder for family voice (`audio/webm;codecs=opus` in Chrome, `audio/mp4` in Safari), storing the MIME type with the Blob. Reason: the family records item names and the prompt on the device. Alternative: none named in that row.
+- **D13.** Decision: `speechSynthesis` only with a voice whose `lang` starts with `mr`. Reason: Chrome desktop on macOS has no Marathi voice (checked in the blueprint on 27 Nov 2026). Never fall back to English. Alternative: an English voice (rejected).
+- **D14.** Decision: `getUserMedia` plus `AnalyserNode` plus a pure detector module for the microphone switch. Reason: no model, works offline, any language. Alternative: a VAD model (rejected for the core; @ricky0123/vad-web is pre-1.0 and allowed only as a documented P2 experiment).
+- **D15.** Decision: keep every audited package version. Reason: the Stage 0 registry re-check found no version or licence difference against `playbook/TOOL_AND_LICENCE_AUDIT.md`. Alternative: none; the stack is not changed. `npm view typescript dist-tags` on 2026-11-28 still has `latest` 7.0.2 (Apache-2.0), which D3 already refuses. Unpinned `npm view @types/node version` returned 26.6.11; that is not the audited package. `npm view @types/node@24` still tops out at 24.19.4 (MIT), which is the pin. Peer ranges checked at those versions are compatible with Vite 8.4.0, React 19.3.1, and Vitest 5.1.2: @vitejs/plugin-react@6.3.0 requires `vite` ^8.0.0 (other peers optional); @tailwindcss/vite@4.3.5 peers `vite` ^5.2.0 || ^6 || ^7 || ^8 and has no `peerDependenciesMeta`; vitest@5.1.2 requires `vite` ^6.4.0 || ^7.0.0 || ^8.0.0 and optionally `@types/node` ^22.0.0 || >=24.0.0; @testing-library/react@16.3.3 peers `react` and `react-dom` ^18.0.0 || ^19.0.0 and `@testing-library/dom` ^10.0.0; @testing-library/jest-dom@8.0.0 peers `vitest` >=5 <6 (optional) and `@testing-library/dom` >=10 <11.
+
+## Registry re-check (2026-11-28)
+
+Command: `npm view "$p" version license engines.node --json` for each package below. `HTTP/2 200` from `curl -sI https://registry.npmjs.org`.
+
+| Package query | Version | Licence | engines.node | Versus audit |
+|---|---|---|---|---|
+| react | 19.3.1 | MIT | >=0.10.0 | match |
+| react-dom | 19.3.1 | MIT | field absent | match (19.3.1 MIT) |
+| vite | 8.4.0 | MIT | ^20.19.0 \|\| >=22.12.0 | match |
+| @vitejs/plugin-react | 6.3.0 | MIT | ^20.19.0 \|\| >=22.12.0 | match |
+| typescript@5.9.3 | 5.9.3 | Apache-2.0 | >=14.17 | match |
+| tailwindcss | 4.3.5 | MIT | field absent | match |
+| @tailwindcss/vite | 4.3.5 | MIT | field absent | match |
+| react-aria-components | 1.22.1 | Apache-2.0 | field absent | match |
+| lucide-react | 1.83.0 | ISC | field absent | match |
+| dexie | 4.4.7 | Apache-2.0 | field absent | match |
+| dexie-react-hooks | 4.4.0 | Apache-2.0 | field absent | match |
+| @fontsource-variable/noto-sans-devanagari | 5.3.0 | OFL-1.1 | field absent | match |
+| vitest | 5.1.2 | MIT | ^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0 | match |
+| jsdom | 31.0.1 | MIT | ^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0 | match |
+| @testing-library/react | 16.3.3 | MIT | >=18 | match |
+| @testing-library/dom | 10.4.2 | MIT | >=18 | match |
+| @testing-library/user-event | 14.6.13 | MIT | >=12 | match |
+| @testing-library/jest-dom | 8.0.0 | MIT | >=22 | match |
+| fake-indexeddb | 6.2.8 | Apache-2.0 | >=18 | match |
+| @types/node@24 | 24.19.4 (newest in the 24 range) | MIT | field absent | match |
+| @playwright/test | 1.65.1 | Apache-2.0 | >=20 | match |
+| @axe-core/playwright | 4.14.1 | MPL-2.0 | >=22.12.0 | match |
