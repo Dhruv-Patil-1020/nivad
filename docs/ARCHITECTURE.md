@@ -230,7 +230,7 @@ Acquisition constraints:
 getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 } })
 ```
 
-`autoGainControl: false` keeps levels stable so silence is not amplified into a sound. Stage 4 A/B-tests `noiseSuppression` on versus off and records the result in `docs/AUDIO_TEST_LOG.md`.
+`autoGainControl: false` keeps levels stable so silence is not amplified into a sound. `noiseSuppression` defaults to on and is a saved setting. The automated on/off comparison is in `docs/AUDIO_TEST_LOG.md`. The room comparison is still open.
 
 Level meter:
 

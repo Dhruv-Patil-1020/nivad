@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Input, Label, TextField } from 'react-aria-components';
 import { ArrowLeft } from 'lucide-react';
-import { mr } from '../../domain/strings.mr';
+import { isVoiceMode, primeMic } from '../../audio/input/micStream';
 import { unlockAudio } from '../../audio/output/player';
+import { readRunOverride } from '../../domain/flow/testOverride';
+import { mr } from '../../domain/strings.mr';
 import { useInventory } from '../../hooks/useInventory';
 import { useSettings } from '../../hooks/useSettings';
 import { AppShell } from '../components/AppShell';
@@ -47,6 +49,9 @@ export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
               style={{ minHeight: '72px' }}
               onPress={() => {
                 unlockAudio();
+                const override = readRunOverride(window.location.search);
+                const mode = override.mode ?? settings.responseMode;
+                if (isVoiceMode(mode)) primeMic(settings.noiseSuppression);
                 onGuess(item.id);
               }}
             >

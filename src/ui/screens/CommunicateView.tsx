@@ -13,6 +13,8 @@ import {
 import { mr } from '../../domain/strings.mr';
 import { BigButton } from '../components/BigButton';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { MicMeter } from '../components/MicMeter';
+import type { MeterReading } from '../../hooks/useVocalSwitch';
 import { ListeningIndicator } from '../components/ListeningIndicator';
 import { LiveRegion } from '../components/LiveRegion';
 import { OptionStage } from '../components/OptionStage';
@@ -37,6 +39,10 @@ type CommunicateViewProps = CommunicateActions & {
   resultLine: string;
   audioState: 'playing' | 'idle';
   caption: string | null;
+  showLayers?: boolean;
+  meter?: MeterReading | null;
+  heard?: boolean;
+  debug?: { floor: number | null; events: string[] } | null;
 };
 
 const errorEnglish: Record<MicErrorReason, string> = {
@@ -51,6 +57,10 @@ export function CommunicateView({
   resultLine,
   audioState,
   caption,
+  showLayers = false,
+  meter = null,
+  heard = false,
+  debug = null,
   onSelect,
   onSomethingElse,
   onYes,
@@ -82,6 +92,28 @@ export function CommunicateView({
         <p>{levelLabel(state, ctx)}</p>
         {dots ? <ProgressDots index={dots.index} total={dots.total} /> : <span />}
       </header>
+      {showLayers ? <MicMeter db={meter?.db ?? -80} threshold={meter?.threshold ?? null} /> : null}
+      {heard ? (
+        <p data-layer="heard" className="run-heard">
+          {mr.heard}
+        </p>
+      ) : null}
+      {debug ? (
+        <aside className="audio-debug" data-audio-debug="true">
+          <p>
+            {mr['debug.level']} {meter ? meter.db.toFixed(0) : '—'}
+          </p>
+          <p>
+            {mr['debug.threshold']} {meter ? meter.threshold.toFixed(0) : '—'}
+          </p>
+          <p>
+            {mr['debug.floor']} {debug.floor === null ? '—' : debug.floor.toFixed(0)}
+          </p>
+          <p>
+            {mr['debug.events']} {debug.events.join(', ') || '—'}
+          </p>
+        </aside>
+      ) : null}
       <div className="run-main">
         <div className="run-stage">
           {state.kind === 'prompt' ? <h1 className="prompt-title">{ctx.promptLabel}</h1> : null}
@@ -94,7 +126,11 @@ export function CommunicateView({
             />
           ) : null}
           {state.kind === 'scan' && state.notice ? <p className="run-note">{mr['ok.next']}</p> : null}
-          {state.kind === 'result' ? <Result option={state.option} /> : null}
+          {state.kind === 'result' ? (
+            <div data-layer="confirmed">
+              <Result option={state.option} />
+            </div>
+          ) : null}
           {state.kind === 'somethingElse' ? (
             <div className="caregiver-panel">
               <h1 className="prompt-title">{mr['cat.else']}</h1>

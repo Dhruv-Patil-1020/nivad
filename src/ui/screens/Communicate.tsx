@@ -1,9 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { isVoiceMode } from '../../audio/input/micStream';
 import { mr } from '../../domain/strings.mr';
+import { readRunOverride } from '../../domain/flow/testOverride';
 import { currentOption, flowStateName, keyAction } from '../../domain/flow/selectors';
 import type { CategoryId } from '../../domain/types';
+import type { Event, MicErrorReason } from '../../domain/flow/events';
 import { useFlowRunner } from '../../hooks/useFlowRunner';
 import { useSettings } from '../../hooks/useSettings';
+import { useVocalSwitch } from '../../hooks/useVocalSwitch';
 import { LiveRegion } from '../components/LiveRegion';
 import { StopButton } from '../components/StopButton';
 import { CommunicateView } from './CommunicateView';
@@ -17,10 +21,30 @@ type CommunicateProps = {
 
 export function Communicate({ initialGuessId = null, onHome, onAddItem }: CommunicateProps) {
   const settings = useSettings();
+  const [touchNow, setTouchNow] = useState(false);
+  const [micError, setMicError] = useState<MicErrorReason | null>(null);
+  const search = typeof window === 'undefined' ? '' : window.location.search;
+  const override = readRunOverride(search);
+  const mode = touchNow ? 'touch' : (override.mode ?? settings.responseMode);
+  const dispatchRef = useRef<(event: Event) => void>(() => undefined);
+  const vocal = useVocalSwitch({
+    enabled: isVoiceMode(mode),
+    noiseSuppression: settings.noiseSuppression,
+    onSound: () => dispatchRef.current({ type: 'SOUND' }),
+    onSustained: () => dispatchRef.current({ type: 'SUSTAINED_NOISE' }),
+    onError: (reason) => setMicError(reason),
+  });
   const runner = useFlowRunner({
     initialGuessId,
     onStopped: onHome,
+    mic: vocal.mic,
   });
+  dispatchRef.current = runner.dispatch;
+
+  useEffect(() => {
+    if (!micError || !runner.ready) return;
+    dispatchRef.current({ type: 'MIC_ERROR', reason: micError });
+  }, [micError, runner.ready]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -69,6 +93,10 @@ export function Communicate({ initialGuessId = null, onHome, onAddItem }: Commun
       resultLine={settings.resultLine}
       audioState={runner.audioState}
       caption={runner.caption}
+      showLayers={isVoiceMode(mode)}
+      meter={vocal.meter}
+      heard={vocal.heard}
+      debug={settings.audioDebug ? { floor: vocal.meter?.floor ?? null, events: vocal.events } : null}
       onSelect={runner.select}
       onSomethingElse={runner.somethingElse}
       onYes={runner.confirmYes}
@@ -77,6 +105,7 @@ export function Communicate({ initialGuessId = null, onHome, onAddItem }: Commun
       onRestart={runner.restart}
       onAddItem={() => onAddItem(categoryId)}
       onUseTouch={() => {
+        setTouchNow(true);
         void runner.switchToTouch();
       }}
     />

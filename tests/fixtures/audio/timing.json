@@ -1,0 +1,14 @@
+{
+  "sampleRate": 48000,
+  "clipMs": 300,
+  "listenMs": 2500,
+  "warmupMs": 300,
+  "burstMs": 350,
+  "itemListenStartMs": 600,
+  "burstStartMs": 1800,
+  "burstEndMs": 2150,
+  "secondBurstStartMs": 4300,
+  "secondBurstEndMs": 4650,
+  "silenceMs": 20000,
+  "tvMs": 20000
+}

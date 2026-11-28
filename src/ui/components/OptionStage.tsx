@@ -26,7 +26,7 @@ export function OptionStage({ option, frame, badge, onSelect }: OptionStageProps
     .join(' ');
   const body = (
     <>
-      <div className={frameClass}>
+      <div className={frameClass} data-layer={frame === 'possible' ? 'selection' : undefined}>
         {src ? (
           <img src={src} alt={option.labelMr} className="stage-photo-img" />
         ) : (

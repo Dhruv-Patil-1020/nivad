@@ -100,6 +100,23 @@ Every row is prefilled from the blueprint §6 and §9 and from the design system
 | guess.filter | शोधा | Search | Direct guess filter | no | no |
 | settings.result-label | निकालाचं वाक्य | Result sentence | Settings label for `resultLine` | no | no |
 | meter.label | आवाजाची पातळी | Sound level | Microphone meter accessible name | no | no |
+| debug.title | आवाज तपासणी | Sound check | Settings toggle; `?micdebug=1` page; caregiver only | no | no |
+| debug.start | मायक्रोफोन सुरू करा | Start the microphone | `?micdebug=1` | no | no |
+| debug.level | पातळी | Level | Debug overlay | no | no |
+| debug.floor | तळ | Floor | Debug overlay | no | no |
+| debug.threshold | मर्यादा | Threshold | Debug overlay | no | no |
+| debug.events | घटना | Events | Debug overlay | no | no |
+| mode.explain.voice | दोन वेळा ‘हा’ — निवड आणि खात्री. | Two times "हा" — selection and confirmation. | Settings, voice card | no | no |
+| mode.explain.voice-care | ‘हा’ म्हणून निवड. खात्री घरचे करतात. | Choose by saying "हा". The family confirms. | Settings, voice-caregiver-confirm card | no | no |
+| mode.explain.touch | बटण दाबून निवड. मायक्रोफोन नाही. | Choose by pressing a button. No microphone. | Settings, touch card | no | no |
+| mode.explain.caregiver | घरचे बटण दाबून निवड करतात. | The family chooses by pressing buttons. | Settings, caregiver card | no | no |
+| settings.mode | निवड कशी करायची | How to choose | Settings radio group name | no | no |
+| settings.listen | ऐकण्याची वेळ | Listening time | Settings slider, 2–8 s | no | no |
+| settings.seconds | सेकंद | seconds | Settings slider output | no | no |
+| settings.noise | गोंगाट दाबणी | Noise suppression | Settings toggle for the A/B | no | no |
+| settings.recalibrate | पुन्हा कॅलिब्रेट करा | Calibrate again | Settings | no | no |
+| cal.start | कॅलिब्रेट करा | Calibrate | Calibration start | no | no |
+| cal.missed | ‘हा’ ऐकू आला नाही. | "हा" was not heard. | Calibration when three bursts are not detected | no | no |
 | err.mic-denied | मायक्रोफोन वापरायची परवानगी नाही. स्पर्शाने निवडा. | There is no permission to use the microphone. Choose by touch. | `error`, permission denied | no | no |
 | err.mic-missing | मायक्रोफोन सापडला नाही. | No microphone was found. | `error`, no device | no | no |
 | err.mic-busy | मायक्रोफोन वापरता येत नाही. | The microphone could not be used. | Recording, device busy or unreadable (`NotReadableError`) | no | no |

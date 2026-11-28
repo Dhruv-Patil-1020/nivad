@@ -45,6 +45,12 @@ describe('App navigation', () => {
   });
 
   it('opens communicate from the start button and थांबा returns home', async () => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }),
+      },
+    });
     const user = userEvent.setup();
     render(<App />);
 

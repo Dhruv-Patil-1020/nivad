@@ -12,6 +12,44 @@
   background: var(--color-confirm-soft);
 }
 
+.mic-meter {
+  margin: 0 16px 8px;
+}
+
+.mic-meter-track {
+  position: relative;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-surface-sunk);
+}
+
+.mic-meter-fill {
+  height: 100%;
+  background: var(--color-listen);
+}
+
+.mic-meter-mark {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--color-ink);
+}
+
+.run-heard {
+  margin: 0 16px;
+  color: var(--color-listen);
+  font-size: var(--text-body-lg);
+  font-weight: 650;
+}
+
+.audio-debug {
+  margin: 0 16px 8px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-caption);
+}
+
 .run-header {
   height: 48px;
   display: flex;

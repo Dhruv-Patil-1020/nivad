@@ -10,6 +10,8 @@ export const defaultSettings: Settings = {
   listenMs: 3500,
   cycles: 2,
   itemsPerPage: 4,
+  noiseSuppression: true,
+  audioDebug: false,
   voicePreference: 'family-first',
 };
 

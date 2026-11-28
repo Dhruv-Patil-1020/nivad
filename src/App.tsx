@@ -6,7 +6,9 @@ import { AppShell } from './ui/components/AppShell';
 import { BigButton } from './ui/components/BigButton';
 import { EmptyState } from './ui/components/EmptyState';
 import { initialNav, navigationReducer, viewTitle, type View } from './ui/navigation';
+import { Calibration } from './ui/screens/Calibration';
 import { Communicate } from './ui/screens/Communicate';
+import { MicDebug } from './ui/screens/MicDebug';
 import { DirectGuess } from './ui/screens/DirectGuess';
 import { HistoryScreen } from './ui/screens/History';
 import { Home } from './ui/screens/Home';
@@ -23,6 +25,10 @@ export function App() {
   useEffect(() => {
     void ensureSeed();
   }, []);
+
+  const micDebug =
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('micdebug') === '1';
+  if (micDebug) return <MicDebug />;
 
   if (nav.view === 'home') {
     return <Home onNavigate={go} />;
@@ -68,7 +74,11 @@ export function App() {
   }
 
   if (nav.view === 'settings') {
-    return <SettingsScreen onBack={() => go('home')} />;
+    return <SettingsScreen onBack={() => go('home')} onCalibrate={() => go('calibration')} />;
+  }
+
+  if (nav.view === 'calibration') {
+    return <Calibration onDone={() => go('home')} onSkip={() => go('home')} />;
   }
 
   return (

@@ -5,7 +5,8 @@ import type { ClipManifest } from '../audio/output/voiceChain';
 import { mr } from '../domain/strings.mr';
 import { estimateMs } from '../domain/flow/timing';
 import { defaultSettings } from '../storage/settings';
-import { useFlowRunner, type AudioPort, type Clock } from './useFlowRunner';
+import type { Item } from '../domain/types';
+import { useFlowRunner, type AudioPort, type Clock, type MicPort } from './useFlowRunner';
 
 const manifest: ClipManifest = { urlFor: () => null };
 
@@ -88,5 +89,83 @@ describe('useFlowRunner', () => {
       await vi.advanceTimersByTimeAsync(estimateMs(mr['prompt.what']));
     });
     expect(result.current.state.kind).toBe('scan');
+  });
+
+  it('arms the microphone only while listening or confirming, and ignores SOUND during speech', async () => {
+    vi.useFakeTimers();
+    const calls: string[] = [];
+    const mic: MicPort = {
+      arm() {
+        calls.push('arm');
+      },
+      disarm() {
+        calls.push('disarm');
+      },
+    };
+    const stick: Item = {
+      id: 'stick',
+      categoryId: 'use',
+      labelMr: 'काठी',
+      defaultOrder: 0,
+      archived: false,
+      createdAt: 0,
+      updatedAt: 0,
+    };
+    const snapshot = { items: [stick], settings: { ...defaultSettings, responseMode: 'voice' as const } };
+    const timers = clock();
+    const { result } = renderHook(() =>
+      useFlowRunner({
+        snapshot,
+        audio: hangingAudio(),
+        clock: timers,
+        manifest,
+        mic,
+        search: '?testTiming=1&mode=voice',
+      }),
+    );
+
+    expect(result.current.state.kind).toBe('prompt');
+    expect(calls).toEqual(['disarm']);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(result.current.state).toMatchObject({ kind: 'scan', phase: 'speaking' });
+    act(() => {
+      result.current.dispatch({ type: 'SOUND' });
+    });
+    expect(result.current.state).toMatchObject({ kind: 'scan', phase: 'speaking' });
+    expect(calls.filter((call) => call === 'arm')).toEqual([]);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(result.current.state).toMatchObject({ kind: 'scan', phase: 'listening' });
+    expect(calls.at(-1)).toBe('arm');
+
+    act(() => {
+      result.current.select('use');
+    });
+    expect(result.current.state).toMatchObject({ kind: 'scan', level: 'item', phase: 'speaking' });
+    expect(calls.at(-1)).toBe('disarm');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(result.current.state).toMatchObject({ level: 'item', phase: 'listening' });
+    expect(calls.at(-1)).toBe('arm');
+
+    act(() => {
+      result.current.select('stick');
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600);
+    });
+    expect(result.current.state.kind).toBe('readback');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(result.current.state.kind).toBe('confirm');
+    expect(calls.at(-1)).toBe('arm');
   });
 });

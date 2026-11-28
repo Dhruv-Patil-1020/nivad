@@ -1,0 +1,19 @@
+import { expect, test } from '@playwright/test';
+
+test('a denied microphone offers one tap into touch mode @nomic', async ({ page }) => {
+  await page.addInitScript(() => {
+    const deny = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));
+    const fake = {
+      getUserMedia: deny,
+      enumerateDevices: () => Promise.resolve([]),
+    };
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, get: () => fake });
+  });
+  await page.goto('/?testTiming=1&mode=voice');
+  await page.getByRole('button', { name: 'काय हवंय? — सुरू करा' }).click();
+  await expect(page.getByRole('alert')).toContainText('मायक्रोफोन वापरायची परवानगी नाही');
+  await page.getByRole('button', { name: 'स्पर्श वापरा' }).click();
+  await page.getByRole('button', { name: 'वापरायची वस्तू' }).click();
+  await page.getByRole('button', { name: 'काठी' }).click();
+  await expect(page.locator('[data-flow-state="possible"]')).toBeVisible();
+});

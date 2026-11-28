@@ -1,5 +1,7 @@
 import { History, ListChecks, Package, Play, Settings } from 'lucide-react';
+import { isVoiceMode, primeMic } from '../../audio/input/micStream';
 import { unlockAudio } from '../../audio/output/player';
+import { readRunOverride } from '../../domain/flow/testOverride';
 import { mr } from '../../domain/strings.mr';
 import type { ResponseMode } from '../../domain/types';
 import { useSettings } from '../../hooks/useSettings';
@@ -25,7 +27,7 @@ export function Home({ onNavigate }: HomeProps) {
     : modeCopy[settings.responseMode];
   return (
     <AppShell personName={settings.personName}>
-      <div className="flex flex-col gap-6 py-8">
+      <div className="flex flex-col gap-6 py-8" data-noise-suppression={settings.noiseSuppression ? 'on' : 'off'}>
         <BigButton
           variant="primary"
           size="caregiver"
@@ -34,6 +36,9 @@ export function Home({ onNavigate }: HomeProps) {
           style={{ minHeight: '72px' }}
           onPress={() => {
             unlockAudio();
+            const override = readRunOverride(window.location.search);
+            const mode = override.mode ?? settings.responseMode;
+            if (isVoiceMode(mode)) primeMic(settings.noiseSuppression);
             onNavigate('communicate');
           }}
         >

@@ -1,0 +1,197 @@
+export type LevelFrame = { t: number; db: number };
+
+export type DetectorEvent =
+  | { type: 'burst'; start: number; end: number; peakDb: number }
+  | { type: 'sustained'; start: number }
+  | { type: 'level'; db: number; thresholdDb: number };
+
+export const detectorDefaults = {
+  marginDb: 15,
+  absMinDb: -55,
+  minBurstMs: 150,
+  maxBurstMs: 1500,
+  gapToleranceMs: 60,
+  releaseMs: 120,
+  cooldownMs: 800,
+  tailGuardMs: 400,
+  quietAfterSustainedMs: 500,
+  warmupMs: 300,
+  floorWindowMs: 2000,
+} as const;
+
+export type DetectorOptions = {
+  /** Fixed floor from calibration. Omit it and the floor adapts, with a warm-up. */
+  noiseFloorDb?: number;
+  marginDb?: number;
+};
+
+type Phase = 'idle' | 'open' | 'cooldown' | 'sustained';
+
+/**
+ * Pure vocal switch. Frames are `{t, db}` in milliseconds and dBFS.
+ * No browser APIs. Playback gating uses the timestamps passed in.
+ */
+export class VocalDetector {
+  private readonly marginDb: number;
+  private readonly warmupMs: number;
+  private readonly fixedFloor: number | undefined;
+  private armed = false;
+  private playing = false;
+  private playbackUntil = 0;
+  private warmupOrigin: number | null = null;
+  private phase: Phase = 'idle';
+  private origin = 0;
+  private peak = -90;
+  private lastAbove = 0;
+  private cooldownUntil = 0;
+  private quietAt: number | null = null;
+  private readonly samples: LevelFrame[] = [];
+
+  constructor(options: DetectorOptions = {}) {
+    this.marginDb = options.marginDb ?? detectorDefaults.marginDb;
+    this.fixedFloor = options.noiseFloorDb;
+    this.warmupMs = options.noiseFloorDb === undefined ? detectorDefaults.warmupMs : 0;
+  }
+
+  arm(): void {
+    this.armed = true;
+  }
+
+  disarm(): void {
+    this.armed = false;
+    this.phase = 'idle';
+    this.quietAt = null;
+  }
+
+  notifyPlaybackStart(_t: number): void {
+    this.playing = true;
+    this.playbackUntil = Number.POSITIVE_INFINITY;
+    this.phase = 'idle';
+    this.quietAt = null;
+  }
+
+  notifyPlaybackEnd(t: number): void {
+    this.playing = false;
+    this.playbackUntil = t + detectorDefaults.tailGuardMs;
+    this.phase = 'idle';
+    this.quietAt = null;
+  }
+
+  floorDb(): number {
+    if (this.fixedFloor !== undefined) return this.fixedFloor;
+    if (this.samples.length === 0) return detectorDefaults.absMinDb - this.marginDb;
+    return percentile20(this.samples.map((sample) => sample.db));
+  }
+
+  thresholdDb(): number {
+    return Math.max(this.floorDb() + this.marginDb, detectorDefaults.absMinDb);
+  }
+
+  push(frame: LevelFrame): DetectorEvent[] {
+    const thresholdDb = this.thresholdDb();
+    const events: DetectorEvent[] = [{ type: 'level', db: frame.db, thresholdDb }];
+    if (!this.live(frame.t)) return events;
+    if (this.warming(frame)) {
+      this.remember(frame, false);
+      return events;
+    }
+    if (frame.db >= thresholdDb) this.above(frame, events);
+    else this.below(frame, events);
+    return events;
+  }
+
+  private live(t: number): boolean {
+    return this.armed && !this.playing && t >= this.playbackUntil;
+  }
+
+  private warming(frame: LevelFrame): boolean {
+    if (this.warmupMs <= 0) return false;
+    if (this.warmupOrigin === null) this.warmupOrigin = frame.t;
+    return frame.t - this.warmupOrigin < this.warmupMs;
+  }
+
+  private above(frame: LevelFrame, events: DetectorEvent[]): void {
+    if (this.phase === 'cooldown') {
+      if (frame.t < this.cooldownUntil) return;
+      this.phase = 'idle';
+    }
+    if (this.phase === 'sustained') {
+      this.quietAt = null;
+      this.remember(frame, true);
+      return;
+    }
+    if (this.phase !== 'open') {
+      this.phase = 'open';
+      this.origin = frame.t;
+      this.peak = frame.db;
+      this.lastAbove = frame.t;
+    } else {
+      this.peak = Math.max(this.peak, frame.db);
+      this.lastAbove = frame.t;
+    }
+    if (frame.t - this.origin >= detectorDefaults.maxBurstMs) {
+      events.push({ type: 'sustained', start: this.origin });
+      this.phase = 'sustained';
+      this.quietAt = null;
+      this.remember(frame, true);
+      return;
+    }
+    this.remember(frame, true);
+  }
+
+  private below(frame: LevelFrame, events: DetectorEvent[]): void {
+    if (this.phase === 'sustained') {
+      if (this.quietAt === null) this.quietAt = frame.t;
+      else if (frame.t - this.quietAt >= detectorDefaults.quietAfterSustainedMs) {
+        this.phase = 'idle';
+        this.quietAt = null;
+      }
+      this.remember(frame, false);
+      return;
+    }
+    if (this.phase === 'cooldown') {
+      if (frame.t >= this.cooldownUntil) this.phase = 'idle';
+      this.remember(frame, false);
+      return;
+    }
+    if (this.phase === 'open') {
+      const gap = frame.t - this.lastAbove;
+      if (gap > detectorDefaults.gapToleranceMs && gap >= detectorDefaults.releaseMs) {
+        this.close(frame.t, events);
+      }
+    }
+    this.remember(frame, false);
+  }
+
+  private close(t: number, events: DetectorEvent[]): void {
+    const duration = this.lastAbove - this.origin;
+    if (duration >= detectorDefaults.minBurstMs && duration <= detectorDefaults.maxBurstMs) {
+      events.push({ type: 'burst', start: this.origin, end: this.lastAbove, peakDb: this.peak });
+      this.phase = 'cooldown';
+      this.cooldownUntil = t + detectorDefaults.cooldownMs;
+      return;
+    }
+    if (duration > detectorDefaults.maxBurstMs) {
+      events.push({ type: 'sustained', start: this.origin });
+      this.phase = 'sustained';
+      this.quietAt = null;
+      return;
+    }
+    this.phase = 'idle';
+  }
+
+  /** Below-threshold frames, and sustained noise, feed the adaptive floor. */
+  private remember(frame: LevelFrame, above: boolean): void {
+    if (this.fixedFloor !== undefined) return;
+    if (above && this.phase !== 'sustained') return;
+    this.samples.push(frame);
+    const cutoff = frame.t - detectorDefaults.floorWindowMs;
+    while (this.samples.length > 0 && (this.samples[0]?.t ?? 0) < cutoff) this.samples.shift();
+  }
+}
+
+function percentile20(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const rank = Math.max(0, Math.ceil(0.2 * sorted.length) - 1);
+  return sorted[rank] ?? detectorDefaults.absMinDb;
+}

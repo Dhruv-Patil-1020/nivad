@@ -46,3 +46,7 @@ Command: `npm view "$p" version license engines.node --json` for each package be
 | @types/node@24 | 24.19.4 (newest in the 24 range) | MIT | field absent | match |
 | @playwright/test | 1.65.1 | Apache-2.0 | >=20 | match |
 | @axe-core/playwright | 4.14.1 | MPL-2.0 | >=22.12.0 | match |
+
+## D16 (2026-11-29)
+
+Decision: keep `noiseSuppression` defaulting to on, and store it on the settings row with `audioDebug`. The recorder calls `claimExclusive` before `getUserMedia`, which stops the switch stream first. Reason: blueprint §7.2 asks for the constraint and for one microphone owner. The automated Chrome run showed the suppressor gates `tv-babble.wav` (mostly digital silence). With suppression off, the same file stayed above a −45 dBFS gate and did not confirm. The product default is unchanged until a room trial says otherwise. Alternative: default the suppressor off on the basis of the fake-file run alone. Not taken.

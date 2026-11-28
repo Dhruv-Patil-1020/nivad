@@ -58,6 +58,10 @@ export interface Settings {
   cycles: number;
   itemsPerPage: number;
   calibration?: Calibration;
+  /** Stage 4 A/B. Default on. Stored so a device can compare the two. */
+  noiseSuppression: boolean;
+  /** Caregiver overlay. Off unless someone turns on आवाज तपासणी. */
+  audioDebug: boolean;
   promptRecording?: Blob;
   promptRecordingMime?: string;
   voicePreference: VoicePreference;

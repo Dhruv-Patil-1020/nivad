@@ -1,4 +1,5 @@
 import { mr } from '../domain/strings.mr';
+import { claimExclusive, releaseClaim } from './input/micOwner';
 
 export const RECORDING_MIME_TYPES = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'] as const;
 
@@ -65,10 +66,12 @@ export class FamilyRecorder {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new FamilyRecorderError('NotFoundError', mr['err.mic-missing']);
     }
+    claimExclusive('recorder');
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (error) {
+      releaseClaim('recorder');
       throw marathiForRecorderError(error);
     }
     const mime = pickMimeType() ?? '';
@@ -76,6 +79,7 @@ export class FamilyRecorder {
     try {
       media = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
     } catch (error) {
+      releaseClaim('recorder');
       stream.getTracks().forEach((track) => track.stop());
       throw marathiForRecorderError(error);
     }
@@ -141,6 +145,7 @@ export class FamilyRecorder {
   private complete(result: RecordingResult): void {
     if (this.settled) return;
     this.settled = true;
+    releaseClaim('recorder');
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
     this.media = null;

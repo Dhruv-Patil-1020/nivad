@@ -132,4 +132,80 @@ describe('Communicate controls', () => {
     await user.click(screen.getByRole('button', { name: mr['confirm.yes'] }));
     expect(onYes).toHaveBeenCalledOnce();
   });
+
+  it('shows the four voice layers, and caregiver confirm after a हा', () => {
+    const voice = buildFlowContext({
+      items: [stick],
+      responseMode: 'voice',
+      cycles: 1,
+      itemsPerPage: 4,
+      listenMs: 2500,
+    });
+    const prompt = reduce(initialState, { type: 'START' }, voice);
+    const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, voice);
+    const listening = reduce(speaking, { type: 'CLIP_ENDED' }, voice);
+    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'use' }, voice);
+    const possible = reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, voice);
+    render(
+      <CommunicateView
+        state={listening}
+        ctx={voice}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        showLayers
+        heard
+        meter={{ db: -20, threshold: -45, floor: -60 }}
+        {...actions()}
+      />,
+    );
+    expect(screen.getByRole('meter', { name: mr['meter.label'] })).toBeInTheDocument();
+    expect(screen.getByText(mr.heard)).toBeInTheDocument();
+
+    const possibleView = render(
+      <CommunicateView
+        state={possible}
+        ctx={voice}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        showLayers
+        {...actions()}
+      />,
+    );
+    expect(possibleView.container.querySelector('[data-layer="selection"]')).not.toBeNull();
+    possibleView.unmount();
+
+    const caregiver = buildFlowContext({
+      items: [stick],
+      responseMode: 'voice-caregiver-confirm',
+      cycles: 1,
+      itemsPerPage: 4,
+      listenMs: 2500,
+    });
+    const heard = reduce(
+      reduce(reduce(reduce(reduce(initialState, { type: 'START' }, caregiver), { type: 'CLIP_ENDED' }, caregiver), {
+        type: 'TOUCH_SELECT',
+        optionId: 'use',
+      }, caregiver), { type: 'TOUCH_SELECT', optionId: 'stick' }, caregiver),
+      { type: 'CLIP_ENDED' },
+      caregiver,
+    );
+    const confirm = reduce(reduce(heard, { type: 'CLIP_ENDED' }, caregiver), { type: 'SOUND' }, caregiver);
+    expect(confirm).toMatchObject({ kind: 'confirm', heardHa: true });
+    render(
+      <CommunicateView
+        state={confirm}
+        ctx={caregiver}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        showLayers
+        {...actions()}
+      />,
+    );
+    expect(screen.getByText(mr['confirm.heard-ha'])).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: mr['confirm.yes'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: mr['confirm.no'] })).toBeInTheDocument();
+  });
 });

@@ -74,13 +74,13 @@ Status values used here: `pass`, `todo`.
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
-| A1 | `detector.test.ts` covers: short burst → `burst`; < 150 ms → ignored; > 1500 ms → `sustained`; gap tolerance; cooldown; disarmed while playing + tail guard; adaptive floor. | todo | — |
-| A2 | `calibration.test.ts` covers floor estimation, margin computation, low-separation warning. | todo | — |
-| A3 | Playwright fake-mic tests (installed Chrome, `channel: "chrome"`): `ha-burst.wav` selects the option during the listening window; `silence.wav` never selects; `tv-babble.wav` produces no confirmed result; `ha-ha.wav` (two bursts) completes selection + confirmation in `voice` mode. | todo | — |
-| A4 | Microphone denied → error state with one-tap switch to touch mode (Playwright with permission denied). | todo | — |
-| A5 | No input device / `NotFoundError` handled the same way. | todo | — |
-| A6 | `docs/AUDIO_TEST_LOG.md` has real-device results for every condition in `TECHNICAL_BLUEPRINT.md` §7.2, including false confirmed requests with TV on (target 0). If results are weak, the default mode is `voice-caregiver-confirm` and the README says so. | todo | — |
-| A7 | UI shows the four layers distinctly: meter (sound), "ऐकलं" (possible response), "हे?" (selection), result (confirmed). | todo | — |
+| A1 | `detector.test.ts` covers: short burst → `burst`; < 150 ms → ignored; > 1500 ms → `sustained`; gap tolerance; cooldown; disarmed while playing + tail guard; adaptive floor. | pass | 2026-11-29: `npm test` includes `src/audio/input/detector.test.ts`. The cases above passed inside `Tests  77 passed (77)`. |
+| A2 | `calibration.test.ts` covers floor estimation, margin computation, low-separation warning. | pass | Same Vitest run. Median floor, margin clamped to 8–18, separation under 10 dB warns and recommends `voice-caregiver-confirm` or `touch`. |
+| A3 | Playwright fake-mic tests (installed Chrome, `channel: "chrome"`): `ha-burst.wav` selects the option during the listening window; `silence.wav` never selects; `tv-babble.wav` produces no confirmed result; `ha-ha.wav` (two bursts) completes selection + confirmation in `voice` mode. | pass | 2026-11-29 `npx playwright test`: mic-ha, mic-haha, mic-silence, and mic-tv passed inside `30 passed (42.7s)`. The TV spec seeds a −60 dB floor and turns noise suppression off; see `docs/AUDIO_TEST_LOG.md`. |
+| A4 | Microphone denied → error state with one-tap switch to touch mode (Playwright with permission denied). | pass | Same run: `mic-denied` passed. The page replaces `navigator.mediaDevices` with a `NotAllowedError`. स्पर्श वापरा then selects काठी. |
+| A5 | No input device / `NotFoundError` handled the same way. | pass | `micStream.test.ts` maps `NotFoundError` and `OverconstrainedError` to the missing-mic sentence and स्पर्श वापरा. The error screen is the same control row as A4. |
+| A6 | `docs/AUDIO_TEST_LOG.md` has real-device results for every condition in `TECHNICAL_BLUEPRINT.md` §7.2, including false confirmed requests with TV on (target 0). If results are weak, the default mode is `voice-caregiver-confirm` and the README says so. | todo | Automated rows are filled. The desktop and Android checklist has no Dhruv results yet. Default stays `voice-caregiver-confirm`. |
+| A7 | UI shows the four layers distinctly: meter (sound), "ऐकलं" (possible response), "हे?" (selection), result (confirmed). | pass | `CommunicateView.test.tsx` finds the meter, ऐकलं, `[data-layer="selection"]`, and the caregiver line ‘हा’ ऐकलं — खात्री करा with हो/नाही. mic-ha shows the meter and the read-back line. mic-haha reaches `[data-layer="confirmed"]`. |
 
 ### G5: Marathi audio (Stage 5)
 
