@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft } from 'lucide-react';
 import { mr } from '../../domain/strings.mr';
+import type { CategoryId } from '../../domain/types';
 import { useSettings } from '../../hooks/useSettings';
 import { addItem, deleteItem, getItem, updateItem } from '../../storage/items';
 import { AppShell } from '../components/AppShell';
@@ -12,11 +13,12 @@ import { ItemForm, type ItemFormValues } from '../components/ItemForm';
 
 type ItemEditorProps = {
   itemId: string | null;
+  initialCategoryId?: CategoryId | null;
   onCancel: () => void;
   onSaved: () => void;
 };
 
-export function ItemEditor({ itemId, onCancel, onSaved }: ItemEditorProps) {
+export function ItemEditor({ itemId, initialCategoryId = null, onCancel, onSaved }: ItemEditorProps) {
   const settings = useSettings();
   const record = useLiveQuery(async () => {
     if (!itemId) return null;
@@ -92,7 +94,7 @@ export function ItemEditor({ itemId, onCancel, onSaved }: ItemEditorProps) {
         ) : null}
         <div className="mt-6">
           <ItemForm
-            key={record?.id ?? 'new'}
+            key={record?.id ?? initialCategoryId ?? 'new'}
             initial={
               record
                 ? {
@@ -104,7 +106,11 @@ export function ItemEditor({ itemId, onCancel, onSaved }: ItemEditorProps) {
                     recording: record.recording,
                     recordingMime: record.recordingMime,
                   }
-                : undefined
+                : {
+                    labelMr: '',
+                    labelEn: '',
+                    categoryId: initialCategoryId ?? 'use',
+                  }
             }
             onSubmit={(values) => {
               void save(values);

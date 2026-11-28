@@ -6,6 +6,9 @@ import { AppShell } from './ui/components/AppShell';
 import { BigButton } from './ui/components/BigButton';
 import { EmptyState } from './ui/components/EmptyState';
 import { initialNav, navigationReducer, viewTitle, type View } from './ui/navigation';
+import { Communicate } from './ui/screens/Communicate';
+import { DirectGuess } from './ui/screens/DirectGuess';
+import { HistoryScreen } from './ui/screens/History';
 import { Home } from './ui/screens/Home';
 import { Inventory } from './ui/screens/Inventory';
 import { ItemEditor } from './ui/screens/ItemEditor';
@@ -25,6 +28,24 @@ export function App() {
     return <Home onNavigate={go} />;
   }
 
+  if (nav.view === 'communicate') {
+    return (
+      <Communicate
+        initialGuessId={nav.guessItemId}
+        onHome={() => go('home')}
+        onAddItem={(categoryId) => dispatch({ type: 'new-item', categoryId, returnTo: 'communicate' })}
+      />
+    );
+  }
+
+  if (nav.view === 'directGuess') {
+    return <DirectGuess onBack={() => go('home')} onGuess={(itemId) => dispatch({ type: 'guess', itemId })} />;
+  }
+
+  if (nav.view === 'history') {
+    return <HistoryScreen onBack={() => go('home')} />;
+  }
+
   if (nav.view === 'inventory') {
     return (
       <Inventory
@@ -39,8 +60,9 @@ export function App() {
     return (
       <ItemEditor
         itemId={nav.editingId}
-        onCancel={() => go('inventory')}
-        onSaved={() => go('inventory')}
+        initialCategoryId={nav.editorCategory}
+        onCancel={() => go(nav.editorReturn)}
+        onSaved={() => go(nav.editorReturn)}
       />
     );
   }

@@ -91,6 +91,13 @@ Every row is prefilled from the blueprint §6 and §9 and from the design system
 | cal.warn | आवाज पुरेसा वेगळा नाही | The voice isn't distinct enough | Calibration when median peak − floor < 10 dB | no | no |
 | history.why | का पहिलं? | Why first? | History, top item | no | no |
 | history.why-example | सकाळी 5 वेळा निवडलं | Chosen 5 times in the morning | History explanation example | no | no |
+| history.confirmed | आजच्या निवडी | Today's choices | History, confirmed section | no | no |
+| history.other | नाही आणि वेळ संपली | No, and time ran out | History, rejected and unanswered | no | no |
+| history.empty | अजून निवड नाही | No choice yet | History empty | no | no |
+| history.touch | स्पर्श | Touch | History method | no | no |
+| history.voice | आवाज | Voice | History method | no | no |
+| history.caregiver | घरचे | Family | History method | no | no |
+| guess.filter | शोधा | Search | Direct guess filter | no | no |
 | settings.result-label | निकालाचं वाक्य | Result sentence | Settings label for `resultLine` | no | no |
 | meter.label | आवाजाची पातळी | Sound level | Microphone meter accessible name | no | no |
 | err.mic-denied | मायक्रोफोन वापरायची परवानगी नाही. स्पर्शाने निवडा. | There is no permission to use the microphone. Choose by touch. | `error`, permission denied | no | no |

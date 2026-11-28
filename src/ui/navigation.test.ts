@@ -4,22 +4,40 @@ import { initialNav, navigationReducer } from './navigation';
 describe('navigationReducer', () => {
   it('moves to the requested view', () => {
     expect(navigationReducer(initialNav, { type: 'go', view: 'inventory' })).toEqual({
+      ...initialNav,
       view: 'inventory',
-      editingId: null,
     });
     expect(
-      navigationReducer({ view: 'inventory', editingId: 'seed.use.stick' }, { type: 'go', view: 'home' }),
-    ).toEqual({ view: 'home', editingId: null });
+      navigationReducer(
+        { ...initialNav, view: 'inventory', editingId: 'seed.use.stick' },
+        { type: 'go', view: 'home' },
+      ),
+    ).toEqual(initialNav);
   });
 
   it('opens the editor for a new item or an existing one', () => {
     expect(navigationReducer(initialNav, { type: 'new-item' })).toEqual({
+      ...initialNav,
       view: 'editor',
-      editingId: null,
+    });
+    expect(navigationReducer(initialNav, { type: 'new-item', categoryId: 'food', returnTo: 'communicate' })).toEqual({
+      ...initialNav,
+      view: 'editor',
+      editorCategory: 'food',
+      editorReturn: 'communicate',
     });
     expect(navigationReducer(initialNav, { type: 'edit-item', itemId: 'seed.use.stick' })).toEqual({
+      ...initialNav,
       view: 'editor',
       editingId: 'seed.use.stick',
+    });
+  });
+
+  it('opens communicate on a caregiver guess', () => {
+    expect(navigationReducer(initialNav, { type: 'guess', itemId: 'seed.use.stick' })).toEqual({
+      ...initialNav,
+      view: 'communicate',
+      guessItemId: 'seed.use.stick',
     });
   });
 });

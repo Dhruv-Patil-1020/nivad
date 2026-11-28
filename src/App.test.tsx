@@ -4,15 +4,24 @@ import { describe, expect, it } from 'vitest';
 import { App } from './App';
 
 describe('App navigation', () => {
-  it.each(['इतिहास', 'थेट विचारा'])('opens %s on an empty screen', async (name) => {
+  it('opens history', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name }));
+    await user.click(screen.getByRole('button', { name: 'इतिहास' }));
 
-    expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'आजच्या निवडी' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'मागे' })).toBeInTheDocument();
-    expect(screen.getByText('संवादासाठी मदत · उपचार नाही')).toBeInTheDocument();
+  });
+
+  it('opens a searchable direct guess list', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'थेट विचारा' }));
+
+    expect(await screen.findByRole('button', { name: 'काठी' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'शोधा' })).toBeInTheDocument();
   });
 
   it('opens the inventory', async () => {
@@ -35,14 +44,14 @@ describe('App navigation', () => {
     expect(screen.getByRole('button', { name: 'डेमो डेटा पुन्हा भरा' })).toBeInTheDocument();
   });
 
-  it('opens communicate from the start button and can return home', async () => {
+  it('opens communicate from the start button and थांबा returns home', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await user.click(screen.getByRole('button', { name: 'काय हवंय? — सुरू करा' }));
-    expect(screen.getByRole('heading', { level: 2, name: 'काय हवंय?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'काय हवंय?' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'मागे' }));
-    expect(screen.getByRole('button', { name: 'काय हवंय? — सुरू करा' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'थांबा' }));
+    expect(await screen.findByRole('button', { name: 'काय हवंय? — सुरू करा' })).toBeInTheDocument();
   });
 });

@@ -1,0 +1,135 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import type { FlowState } from '../../domain/flow/events';
+import { initialState, reduce } from '../../domain/flow/machine';
+import { buildFlowContext } from '../../domain/flow/options';
+import { flowStateName } from '../../domain/flow/selectors';
+import { mr } from '../../domain/strings.mr';
+import type { Item } from '../../domain/types';
+import { CommunicateView, type CommunicateActions } from './CommunicateView';
+
+const stick: Item = {
+  id: 'stick',
+  categoryId: 'use',
+  labelMr: 'काठी',
+  defaultOrder: 0,
+  archived: false,
+  createdAt: 0,
+  updatedAt: 0,
+  icon: 'Package',
+};
+
+const ctx = buildFlowContext({
+  items: [stick],
+  responseMode: 'touch',
+  cycles: 1,
+  itemsPerPage: 4,
+  listenMs: 2500,
+});
+
+function actions(over: Partial<CommunicateActions> = {}): CommunicateActions {
+  return {
+    onSelect: () => undefined,
+    onSomethingElse: () => undefined,
+    onYes: () => undefined,
+    onNo: () => undefined,
+    onStop: () => undefined,
+    onRestart: () => undefined,
+    onAddItem: () => undefined,
+    onUseTouch: () => undefined,
+    ...over,
+  };
+}
+
+function renderState(state: FlowState, over: Partial<CommunicateActions> = {}) {
+  return render(
+    <CommunicateView
+      state={state}
+      ctx={ctx}
+      resultLine={mr['result.line']}
+      audioState="idle"
+      caption={null}
+      {...actions(over)}
+    />,
+  );
+}
+
+function states(): FlowState[] {
+  const prompt = reduce(initialState, { type: 'START' }, ctx);
+  const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
+  const listening = reduce(speaking, { type: 'CLIP_ENDED' }, ctx);
+  const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'use' }, ctx);
+  const possible = reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, ctx);
+  const readback = reduce(possible, { type: 'CLIP_ENDED' }, ctx);
+  const confirm = reduce(readback, { type: 'CLIP_ENDED' }, ctx);
+  const result = reduce(confirm, { type: 'CONFIRM_YES', source: 'touch' }, ctx);
+  return [
+    prompt,
+    speaking,
+    listening,
+    possible,
+    readback,
+    confirm,
+    result,
+    reduce(speaking, { type: 'SOMETHING_ELSE' }, ctx),
+    { kind: 'paused' },
+    { kind: 'error', reason: 'denied' },
+  ];
+}
+
+describe('Communicate controls', () => {
+  it('shows थांबा in every run state', () => {
+    for (const state of states()) {
+      const view = renderState(state);
+      expect(screen.getByRole('button', { name: mr.stop }), flowStateName(state)).toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
+  it('matches the confirm, scan, paused, and error bars', () => {
+    const prompt = reduce(initialState, { type: 'START' }, ctx);
+    const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
+    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'use' }, ctx);
+    const confirm = reduce(reduce(reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, ctx), { type: 'CLIP_ENDED' }, ctx), {
+      type: 'CLIP_ENDED',
+    }, ctx);
+
+    const scanView = renderState(speaking);
+    expect(screen.getByRole('button', { name: mr['cat.else'] })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: mr['confirm.yes'] })).not.toBeInTheDocument();
+    scanView.unmount();
+
+    const confirmView = renderState(confirm);
+    expect(screen.getByRole('button', { name: mr['confirm.yes'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: mr['confirm.no'] })).toBeInTheDocument();
+    expect(screen.getByText(mr['confirm.choose'])).toBeInTheDocument();
+    confirmView.unmount();
+
+    const pausedView = renderState({ kind: 'paused' });
+    expect(screen.getByRole('button', { name: mr['paused.restart'] })).toBeInTheDocument();
+    pausedView.unmount();
+
+    renderState({ kind: 'error', reason: 'denied' });
+    expect(screen.getByRole('button', { name: mr['touch.switch'] })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(mr['err.mic-denied']);
+  });
+
+  it('treats Enter as हो only when that button is used', async () => {
+    const user = userEvent.setup();
+    const onYes = vi.fn();
+    const prompt = reduce(initialState, { type: 'START' }, ctx);
+    const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
+    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'use' }, ctx);
+    const confirm = reduce(
+      reduce(reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, ctx), { type: 'CLIP_ENDED' }, ctx),
+      { type: 'CLIP_ENDED' },
+      ctx,
+    );
+    renderState(confirm, { onYes });
+    await user.keyboard('{Enter}');
+    expect(onYes).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: mr['confirm.yes'] }));
+    expect(onYes).toHaveBeenCalledOnce();
+  });
+});

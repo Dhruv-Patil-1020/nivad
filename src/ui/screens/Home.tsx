@@ -1,5 +1,7 @@
 import { History, ListChecks, Package, Play, Settings } from 'lucide-react';
+import { unlockAudio } from '../../audio/output/player';
 import { mr } from '../../domain/strings.mr';
+import type { ResponseMode } from '../../domain/types';
 import { useSettings } from '../../hooks/useSettings';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
@@ -9,8 +11,18 @@ type HomeProps = {
   onNavigate: (view: View) => void;
 };
 
+const modeCopy: Record<ResponseMode, string> = {
+  voice: mr['mode.voice'],
+  'voice-caregiver-confirm': mr['mode.voice-care'],
+  touch: mr['mode.touch'],
+  caregiver: mr['mode.caregiver'],
+};
+
 export function Home({ onNavigate }: HomeProps) {
   const settings = useSettings();
+  const modeLine = settings.calibration
+    ? `${modeCopy[settings.responseMode]} · ${mr['mode.calibrated']}`
+    : modeCopy[settings.responseMode];
   return (
     <AppShell personName={settings.personName}>
       <div className="flex flex-col gap-6 py-8">
@@ -20,7 +32,10 @@ export function Home({ onNavigate }: HomeProps) {
           icon={Play}
           className="w-full"
           style={{ minHeight: '72px' }}
-          onPress={() => onNavigate('communicate')}
+          onPress={() => {
+            unlockAudio();
+            onNavigate('communicate');
+          }}
         >
           {mr['prompt.start']}
         </BigButton>
@@ -62,7 +77,7 @@ export function Home({ onNavigate }: HomeProps) {
             {mr['nav.guess']}
           </BigButton>
         </div>
-        <p className="text-center text-caption text-ink-muted">{mr['mode.voice-care']}</p>
+        <p className="text-center text-caption text-ink-muted">{modeLine}</p>
       </div>
     </AppShell>
   );

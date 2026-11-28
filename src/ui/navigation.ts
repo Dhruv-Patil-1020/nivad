@@ -1,4 +1,5 @@
 import { mr } from '../domain/strings.mr';
+import type { CategoryId } from '../domain/types';
 
 export const views = [
   'home',
@@ -17,25 +18,42 @@ export type View = (typeof views)[number];
 export type NavState = {
   view: View;
   editingId: string | null;
+  editorCategory: CategoryId | null;
+  editorReturn: 'inventory' | 'communicate';
+  guessItemId: string | null;
 };
 
 export type NavEvent =
   | { type: 'go'; view: View }
   | { type: 'edit-item'; itemId: string }
-  | { type: 'new-item' };
+  | { type: 'new-item'; categoryId?: CategoryId | null; returnTo?: 'inventory' | 'communicate' }
+  | { type: 'guess'; itemId: string };
 
 export const initialView: View = 'home';
 
-export const initialNav: NavState = { view: 'home', editingId: null };
+export const initialNav: NavState = {
+  view: 'home',
+  editingId: null,
+  editorCategory: null,
+  editorReturn: 'inventory',
+  guessItemId: null,
+};
 
 export function navigationReducer(state: NavState, event: NavEvent): NavState {
   switch (event.type) {
     case 'go':
-      return { view: event.view, editingId: null };
+      return { ...initialNav, view: event.view };
     case 'edit-item':
-      return { view: 'editor', editingId: event.itemId };
+      return { ...initialNav, view: 'editor', editingId: event.itemId };
     case 'new-item':
-      return { view: 'editor', editingId: null };
+      return {
+        ...initialNav,
+        view: 'editor',
+        editorCategory: event.categoryId ?? null,
+        editorReturn: event.returnTo ?? 'inventory',
+      };
+    case 'guess':
+      return { ...initialNav, view: 'communicate', guessItemId: event.itemId };
     default:
       return state;
   }

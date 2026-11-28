@@ -1,0 +1,327 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { clipManifest } from '../audio/output/clipManifest';
+import { sharedPlayer, type AudioPlayer } from '../audio/output/player';
+import { resolveVoice, type ClipManifest, type ResolvedVoice } from '../audio/output/voiceChain';
+import { timeBucket } from '../domain/bucket';
+import type { Effect, Event, FlowContext, FlowState } from '../domain/flow/events';
+import { effectsFor, initialState, reduce, timerKey } from '../domain/flow/machine';
+import { buildFlowContext } from '../domain/flow/options';
+import { readRunOverride } from '../domain/flow/testOverride';
+import { cappedMs } from '../domain/flow/timing';
+import { mr } from '../domain/strings.mr';
+import type { Item, Settings } from '../domain/types';
+import { addSelection } from '../storage/history';
+import { ensureSeed, listItems } from '../storage/items';
+import { getSettings, updateSettings } from '../storage/settings';
+
+export type AudioPort = Pick<AudioPlayer, 'unlock' | 'play' | 'stop' | 'on'>;
+
+export type MicPort = {
+  arm(): void;
+  disarm(): void;
+};
+
+export const noopMic: MicPort = {
+  arm() {},
+  disarm() {},
+};
+
+export type Clock = {
+  setTimeout(callback: () => void, ms: number): number;
+  clearTimeout(id: number): void;
+  now(): number;
+};
+
+export const browserClock: Clock = {
+  setTimeout: (callback, ms) => window.setTimeout(callback, ms),
+  clearTimeout: (id) => window.clearTimeout(id),
+  now: () => Date.now(),
+};
+
+export type RunnerSnapshot = {
+  items: Item[];
+  settings: Settings;
+};
+
+type WaitBox = { id: number; resolve: (ok: boolean) => void };
+
+export type FlowRunnerOptions = {
+  search?: string;
+  snapshot?: RunnerSnapshot;
+  load?: () => Promise<RunnerSnapshot>;
+  audio?: AudioPort;
+  mic?: MicPort;
+  clock?: Clock;
+  manifest?: ClipManifest;
+  initialGuessId?: string | null;
+  onStopped?: () => void;
+};
+
+async function defaultLoad(): Promise<RunnerSnapshot> {
+  await ensureSeed();
+  const [items, settings] = await Promise.all([listItems(), getSettings()]);
+  return { items, settings };
+}
+
+function isAudioFailed(state: FlowState): boolean {
+  return 'audioFailed' in state && state.audioFailed;
+}
+
+export function useFlowRunner(options: FlowRunnerOptions = {}) {
+  const audioRef = useRef<AudioPort>(options.audio ?? sharedPlayer());
+  const micRef = useRef<MicPort>(options.mic ?? noopMic);
+  const clockRef = useRef<Clock>(options.clock ?? browserClock);
+  const manifestRef = useRef<ClipManifest>(options.manifest ?? clipManifest);
+  audioRef.current = options.audio ?? audioRef.current;
+  micRef.current = options.mic ?? micRef.current;
+  clockRef.current = options.clock ?? clockRef.current;
+  manifestRef.current = options.manifest ?? manifestRef.current;
+
+  const [state, setState] = useState<FlowState>(initialState);
+  const [ctx, setCtx] = useState<FlowContext | null>(null);
+  const [ready, setReady] = useState(false);
+  const [audioState, setAudioState] = useState<'playing' | 'idle'>('idle');
+  const [caption, setCaption] = useState<string | null>(null);
+
+  const stateRef = useRef<FlowState>(initialState);
+  const ctxRef = useRef<FlowContext | null>(null);
+  const generation = useRef(0);
+  const timers = useRef<number[]>([]);
+  const waits = useRef<WaitBox[]>([]);
+  const logged = useRef(new Set<string>());
+  const onStoppedRef = useRef(options.onStopped);
+  const guessRef = useRef(options.initialGuessId ?? null);
+  onStoppedRef.current = options.onStopped;
+  guessRef.current = options.initialGuessId ?? null;
+
+  const clearTimers = useCallback(() => {
+    for (const id of timers.current) clockRef.current.clearTimeout(id);
+    timers.current = [];
+    for (const wait of waits.current) wait.resolve(false);
+    waits.current = [];
+  }, []);
+
+  const wait = useCallback((ms: number) => {
+    return new Promise<boolean>((resolve) => {
+      const box: WaitBox = { id: 0, resolve };
+      box.id = clockRef.current.setTimeout(() => {
+        waits.current = waits.current.filter((item) => item !== box);
+        resolve(true);
+      }, ms);
+      waits.current.push(box);
+      timers.current.push(box.id);
+    });
+  }, []);
+
+  const writeLog = useCallback((selection: Effect & { type: 'log' }) => {
+    const key = `${selection.selection.outcome}:${selection.selection.itemId}:${selection.selection.method}:${timerKey(stateRef.current)}`;
+    if (logged.current.has(key)) return;
+    logged.current.add(key);
+    const at = clockRef.current.now();
+    void addSelection({
+      itemId: selection.selection.itemId,
+      categoryId: selection.selection.categoryId,
+      at,
+      bucket: timeBucket(at),
+      outcome: selection.selection.outcome,
+      method: selection.selection.method,
+    }).catch(() => undefined);
+  }, []);
+
+  const dispatchRef = useRef<(event: Event) => void>(() => undefined);
+  const applyRef = useRef<(next: FlowState) => void>(() => undefined);
+
+  const playCapped = useCallback(
+    async (voice: Exclude<ResolvedVoice, { kind: 'none' }>) => {
+      const source = voice.kind === 'blob' ? { blob: voice.blob } : { url: voice.url };
+      const cap = ctxRef.current?.clipCapMs;
+      if (!cap) {
+        await audioRef.current.play(source);
+        return;
+      }
+      let settled = false;
+      await new Promise<void>((resolve, reject) => {
+        const capId = clockRef.current.setTimeout(() => {
+          if (settled) return;
+          audioRef.current.stop();
+          resolve();
+        }, cap);
+        timers.current.push(capId);
+        audioRef.current.play(source).then(
+          () => {
+            settled = true;
+            clockRef.current.clearTimeout(capId);
+            resolve();
+          },
+          (error: unknown) => {
+            settled = true;
+            clockRef.current.clearTimeout(capId);
+            reject(error instanceof Error ? error : new Error('audio'));
+          },
+        );
+      });
+    },
+    [],
+  );
+
+  const runPlay = useCallback(
+    async (effect: Extract<Effect, { type: 'play' }>, gen: number) => {
+      setAudioState('playing');
+      try {
+        const voice = resolveVoice(
+          {
+            recording: effect.clip.recording,
+            seedClipKey: effect.clip.seedClipKey,
+            labelMr: effect.labelMr,
+          },
+          manifestRef.current,
+        );
+        if (voice.kind === 'none') {
+          setCaption(voice.caption);
+          const ok = await wait(cappedMs(voice.estimateMs, ctxRef.current?.clipCapMs));
+          if (!ok || generation.current !== gen) return;
+          setAudioState('idle');
+          dispatchRef.current({ type: 'CLIP_ENDED' });
+          return;
+        }
+        setCaption(null);
+        await playCapped(voice);
+        if (generation.current !== gen) return;
+        setAudioState('idle');
+        dispatchRef.current({ type: 'CLIP_ENDED' });
+      } catch (error) {
+        if (generation.current !== gen) return;
+        setAudioState('idle');
+        dispatchRef.current({
+          type: 'AUDIO_ERROR',
+          reason: error instanceof Error ? error.message : 'audio',
+        });
+      }
+    },
+    [playCapped, wait],
+  );
+
+  applyRef.current = (next: FlowState) => {
+    const current = ctxRef.current;
+    if (!current) return;
+    const gen = ++generation.current;
+    clearTimers();
+    audioRef.current.stop();
+    const effects = effectsFor(next, current);
+    let arm = false;
+    for (const effect of effects) {
+      if (effect.type === 'armMic') arm = true;
+      if (effect.type === 'disarmMic') arm = false;
+      if (effect.type === 'timer') {
+        void wait(effect.ms).then((ok) => {
+          if (!ok || generation.current !== gen) return;
+          dispatchRef.current(effect.event);
+        });
+      }
+      if (effect.type === 'log') writeLog(effect);
+      if (effect.type === 'play') void runPlay(effect, gen);
+    }
+    if (arm) micRef.current.arm();
+    else micRef.current.disarm();
+    if (isAudioFailed(next)) setCaption(mr['err.clip']);
+    else if (!effects.some((effect) => effect.type === 'play')) setCaption(null);
+    if (!effects.some((effect) => effect.type === 'play')) setAudioState('idle');
+  };
+
+  dispatchRef.current = (event: Event) => {
+    const current = ctxRef.current;
+    if (!current) return;
+    const prev = stateRef.current;
+    const next = reduce(prev, event, current);
+    if (next === prev) return;
+    stateRef.current = next;
+    setState(next);
+    if (timerKey(prev) === timerKey(next)) return;
+    applyRef.current(next);
+  };
+
+  const stop = useCallback(() => {
+    generation.current += 1;
+    clearTimers();
+    audioRef.current.stop();
+    micRef.current.disarm();
+    setAudioState('idle');
+    setCaption(null);
+    const current = ctxRef.current;
+    const next = current ? reduce(stateRef.current, { type: 'STOP' }, current) : ({ kind: 'stopped' } as const);
+    stateRef.current = next;
+    setState(next);
+    onStoppedRef.current?.();
+  }, [clearTimers]);
+
+  const dispatch = useCallback((event: Event) => {
+    dispatchRef.current(event);
+  }, []);
+
+  useEffect(() => {
+    let cancel = false;
+    const search = options.search;
+    const snapshot = options.snapshot;
+    const load = options.load;
+    void (async () => {
+      const data = snapshot ?? (await (load ?? defaultLoad)());
+      if (cancel) return;
+      const override = readRunOverride(
+        search ?? (typeof window === 'undefined' ? '' : window.location.search),
+      );
+      const built = buildFlowContext({
+        items: data.items,
+        responseMode: override.mode ?? data.settings.responseMode,
+        cycles: data.settings.cycles,
+        itemsPerPage: data.settings.itemsPerPage,
+        listenMs: override.listenMs ?? data.settings.listenMs,
+        clipCapMs: override.clipCapMs,
+        promptRecording: data.settings.promptRecording,
+      });
+      if (cancel) return;
+      ctxRef.current = built;
+      setCtx(built);
+      let next = reduce(initialState, { type: 'START' }, built);
+      if (guessRef.current) {
+        next = reduce(next, { type: 'CAREGIVER_GUESS', itemId: guessRef.current }, built);
+      }
+      stateRef.current = next;
+      setState(next);
+      setReady(true);
+      applyRef.current(next);
+    })();
+    return () => {
+      cancel = true;
+      generation.current += 1;
+      clearTimers();
+      audioRef.current.stop();
+      micRef.current.disarm();
+    };
+  }, [clearTimers, options.load, options.search, options.snapshot]);
+
+  const switchToTouch = useCallback(async () => {
+    await updateSettings({ responseMode: 'touch' });
+    if (!ctxRef.current) return;
+    const nextCtx = { ...ctxRef.current, responseMode: 'touch' as const };
+    ctxRef.current = nextCtx;
+    setCtx(nextCtx);
+    dispatchRef.current({ type: 'RESTART' });
+  }, []);
+
+  return {
+    state,
+    ctx,
+    ready,
+    audioState,
+    caption,
+    stop,
+    dispatch,
+    select: (optionId: string) => dispatch({ type: 'TOUCH_SELECT', optionId }),
+    confirmYes: () => dispatch({ type: 'CONFIRM_YES', source: 'touch' }),
+    confirmNo: () => dispatch({ type: 'CONFIRM_NO', source: 'touch' }),
+    restart: () => dispatch({ type: 'RESTART' }),
+    somethingElse: () => dispatch({ type: 'SOMETHING_ELSE' }),
+    back: () => dispatch({ type: 'BACK' }),
+    switchToTouch,
+  };
+}
