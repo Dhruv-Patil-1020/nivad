@@ -12,6 +12,7 @@ import {
   Switch,
   TextField,
 } from 'react-aria-components';
+import { secondsLabel } from '../../domain/format';
 import { mr } from '../../domain/strings.mr';
 import type { ResponseMode } from '../../domain/types';
 import { useSettings } from '../../hooks/useSettings';
@@ -127,7 +128,7 @@ export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
           <div className="flex items-baseline justify-between gap-3">
             <Label className="text-body font-[600]">{mr['settings.listen']}</Label>
             <SliderOutput className="text-body">
-              {({ state }) => `${Math.round(state.values[0]! / 1000)} ${mr['settings.seconds']}`}
+              {({ state }) => `${secondsLabel(state.values[0]!)} ${mr['settings.seconds']}`}
             </SliderOutput>
           </div>
           <SliderTrack className="relative h-3 rounded-pill bg-surface-sunk">
