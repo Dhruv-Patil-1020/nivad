@@ -4,9 +4,9 @@ Copied from `playbook/SESSION_HANDOFF.md` in Stage 0. A new session resumes from
 
 ## Current state
 
-- **Updated:** 2026-11-29 17:50 IST by session: release (assistant in Cursor)
+- **Updated:** 2026-11-30 02:05 IST by session: object photos (assistant in Cursor)
 - **Current stage:** release. Audit fixes committed (`da4de63`, `4d63e25`, `f740979`, `01675c5`). Live link on GitHub Pages from the `gh-pages` branch (`scripts/deploy-pages.sh`, `scripts/verify-live.mjs`). Deck PDF `deck/Nivad-pitch.pdf` (12 pages) from `deck/deck.html`.
-- **Open:** demo video (Dhruv), real-room microphone rows, family string review (`docs/MARATHI_STRINGS.md`), optional object photos.
+- **Open:** demo video (Dhruv), real-room microphone rows. Object photos for the five provided items are in `public/demo/`.
 - **Regression at release:** typecheck 0; Vitest 102/102; Playwright 68/68 (52.4 s).
 - **Branch:** `main`. **Remote:** https://github.com/Dhruv-Patil-1020/nivad, PUBLIC. Push as Dhruv-Patil-1020 through `gh auth git-credential` (plain `git push` authenticates as another account and is refused).
 
@@ -49,13 +49,13 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 
 | ID | Description | Severity | Workaround | Planned fix |
 |---|---|---|---|---|
-| M1 | Spoken strings are not family-reviewed | — | Clips exist anyway | Dhruv marks the column, then regenerate if the text changes |
+| M1 | Spoken strings reviewed by Dhruv, 2026-11-29 | — | Done | Re-review and regenerate if a string changes |
 | Speaker | — | — | Speaker 3 (`mrt_02624`) is committed; clip pronunciation approved by a fluent Marathi speaker 2026-11-29. Backup speaker 0 clips are in `/tmp/nivad-mr-backup-speaker0-20261129` outside the repo | Switch to speaker 0 only if Dhruv requests it |
 | A6 | Room microphone trials are blank | — | Default stays `voice-caregiver-confirm` | Fill `docs/AUDIO_TEST_LOG.md` |
 
 ## Decisions made this stage
 
-- D17: speaker 0, temporary. D19: speaker 3 (`mrt_02624`) selected 2026-11-29, backup speaker 0. D18: future demo photos are CC BY 4.0; none are in the repo; no faces.
+- D17: speaker 0, temporary. D19: speaker 3 (`mrt_02624`) selected 2026-11-29, backup speaker 0. Checked again 2026-11-30: still speaker 3. No new clips were generated. D18: demo object photos are CC BY 4.0 and have no faces. The five provided object photos are now in `public/demo/`.
 - Voice chain: family recording, then manifest clip, then a Marathi browser voice, then a 150 ms tone. `piper-first` swaps the first two.
 - Docker does not install Python or Piper.
 - Ranking uses only confirmed selections. Order is fixed for a run at START.
@@ -65,20 +65,51 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 - `?testTiming=1` caps read-back at 300 ms. `flow-touch.spec.ts` records `data-flow-state` in the page before it screenshots `possible`, so a slow screenshot cannot miss read-back and then let confirm time out.
 - Stage 9: the repository is public at `https://github.com/Dhruv-Patil-1020/nivad`. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 
+## Speaker 3 check (2026-11-30)
+
+Already speaker 3. No clips were regenerated.
+
+| What | File | Value |
+|---|---|---|
+| Stage 5 command | `scripts/tts/README.md` | `generate_clips.py --mode clips --speaker 3` |
+| Synthesis | `scripts/tts/generate_clips.py` | `SynthesisConfig(speaker_id=speaker, length_scale=1.1)`; the module says the committed clips use speaker 3 |
+| Decision | `docs/DECISIONS.md` D19 | speaker id **3** (`mrt_02624`); backup speaker 0 |
+| Clips | commit `80a2ffc` | `public/audio/mr/*.mp3` replaced in that commit |
+| Manifest | `public/audio/mr/manifest.json` | clip file, text, and `ms` only. No speaker field |
+| App settings | `src/storage/settings.ts` | `voicePreference: 'family-first'` chooses the family recording before the Piper clip. It is not the Piper speaker id |
+
+The local voice config maps `"mrt_02624": 3`. Its `default_speaker_id` is 0. The clip command passes `--speaker 3`, so the committed set is speaker 3.
+
+## Object photos (2026-11-30)
+
+Imported only the five provided files. Each was re-encoded with the long edge at most 1024 px (`scale` uses `min(1024, …)` on that edge), `sidedata=mode=delete`, `-map_metadata -1`, and JPEG `-q:v 3`. Checked bytes contain no `Exif`, `ICC_PROFILE`, or `XMP`.
+
+| Provided file | Repo file | Seed | `seedPhotoUrl` |
+|---|---|---|---|
+| `cane.jpg` | `public/demo/stick.jpg` 1024×1024 | काठी | `demo/stick.jpg` |
+| `glasses.jpg` | `public/demo/specs.jpg` 1024×1018 | चष्मा | `demo/specs.jpg` |
+| `remote.jpg` | `public/demo/remote.jpg` 300×1024 | रिमोट | `demo/remote.jpg` |
+| `phone.jpg` | `public/demo/phone.jpg` 428×1024 | फोन | `demo/phone.jpg` |
+| `shawl.webp` | `public/demo/shawl.jpg` 768×1024 | not a seed item | none |
+
+`src/domain/seed.ts` already sets `seedPhotoUrl` only when the jpg is in `public/demo/`. No seed code was changed, so typecheck was not re-run. Radio, water, tea, meal and fruit still have a `photoFile` name and no file. Previous `phone.jpg`, `remote.jpg` and `specs.jpg` bytes were replaced. No other demo image was left in the folder. `.gitkeep` stays.
+
+`npx vitest run src/domain/seed.test.ts` on 2026-11-30 02:03 IST: `Test Files  1 passed (1)` and `Tests  3 passed (3)`. A `vite-node` print of `buildSeedItems` set `demo/stick.jpg`, `demo/specs.jpg`, `demo/remote.jpg` and `demo/phone.jpg`, and left the other fifteen rows without `seedPhotoUrl`. `node deck/build-pdf.mjs` printed `wrote` `deck/Nivad-pitch.pdf` (12 pages). Slide 10 states the four seed photos and that the shawl is not a seed item.
+
 ## Next tasks (in order)
 
 1. Do not start Stage 10 from this session. C12 has no audit report. The public fresh-clone of `9c560e1` printed `PASS`.
 2. The repository is public: `https://github.com/Dhruv-Patil-1020/nivad`. Visibility was changed only after Dhruv's second yes.
 3. Wispr Flow is confirmed. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
-4. Family review of `docs/MARATHI_STRINGS.md`. A6 room log. Object photos.
-5. Stage 7 stays closed. A6 and M1 are still open, so G4 and G5 are not fully PASS.
+4. A6 room log (run on this Mac 2026-11-29; see `docs/AUDIO_TEST_LOG.md`).
+5. Stage 7 stays closed.
 
 ## Waiting on Dhruv
 
 - GitHub and public visibility are done. `https://github.com/Dhruv-Patil-1020/nivad` is `PUBLIC`.
 - Wispr Flow is confirmed. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
-- Object photos. `public/demo/` has no photos.
-- Review of `docs/MARATHI_STRINGS.md`. Rows are still unreviewed.
+- Object photos are in. `public/demo/stick.jpg` (cane → काठी), `specs.jpg` (spectacles and case → चष्मा), `remote.jpg` (TV remote → रिमोट), `phone.jpg` (itel feature phone → फोन) get `seedPhotoUrl` because the files exist. `shawl.jpg` is not a seed item, so it has no `seedPhotoUrl`. Radio, water, tea, meal and fruit have no photo file.
+- Nothing for the string review: Dhruv reviewed the rows on 2026-11-29.
 - The manual audio checklist in `docs/AUDIO_TEST_LOG.md`. It is blank. No home-try note.
 
 ## Do not touch

@@ -66,3 +66,5 @@ Decision: regenerate the committed Marathi clips with Piper speaker id **3** (`m
 ## D18 (2026-11-29)
 
 Decision: demo object photos, when Dhruv adds them, are CC BY 4.0. No photos of faces. There are no demo photos yet. Reason: Dhruv set the licence on 2026-11-29. Alternative: leave the photo licence unset. Not taken.
+
+Follow-up (2026-11-30): the five provided object photos are in `public/demo/` (`stick.jpg`, `specs.jpg`, `remote.jpg`, `phone.jpg`, `shawl.jpg`). No faces. `seedPhotoUrl` is set only where the file exists: काठी, चष्मा, रिमोट and फोन. `shawl.jpg` is not a seed item. Radio, water, tea, meal and fruit still have no photo file.

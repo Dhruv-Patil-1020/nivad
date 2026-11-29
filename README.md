@@ -80,7 +80,7 @@ Touch mode, no microphone:
 
 The committed clips play in full on this path. A first run can take longer than 60 seconds. `?testTiming=1` shortens clips for tests; leave it off for a demo.
 
-The saved default is not touch mode. It asks for the microphone and still needs the **हो** tap. Three seed items have a photograph in this repository (remote, spectacles, phone); every other seed item shows an icon until a family adds a photo.
+The saved default is not touch mode. It asks for the microphone and still needs the **हो** tap. Four seed items have a photograph in this repository (stick, remote, spectacles, phone). `shawl.jpg` is in `public/demo/` for the add-an-item step and is not a seed item. Every other seed item shows an icon until a family adds a photo.
 
 ## What is real and what is not
 
@@ -95,8 +95,8 @@ The saved default is not touch mode. It asks for the microphone and still needs 
 | Keyboard: Tab, Enter, Space, Escape | works | `keyboard.spec.ts` in the Stage 8 run. |
 | Add, edit, delete an item with a photo and a family recording; data survives reload | works | `inventory.spec.ts`. Photos are re-encoded JPEG, long edge at most 1024 px (`src/storage/images.test.ts`). |
 | Nineteen seed items, loaded once | works | `src/domain/seed.ts`. Settings has **डेमो डेटा पुन्हा भरा**. |
-| Seed photographs | partly | `public/demo/` holds `remote.jpg`, `specs.jpg` and `phone.jpg` (metadata stripped, no faces; `ATTRIBUTION.md`). The walking stick, water, tea and the rest show icons until a family adds their own photo in the item editor. A browser that already has the old seed needs **डेमो डेटा पुन्हा भरा** in सेटिंग्ज to pick up the photos. |
-| Piper clips for the seed phrases | works | 32 mp3 files and `manifest.json` in `public/audio/mr/`. Speaker 3 (`mrt_02624`) was selected on 2026-11-29; backup is speaker 0. Clip pronunciation was approved by a fluent Marathi speaker the same day. `docs/MARATHI_STRINGS.md` is not family-reviewed. |
+| Seed photographs | partly | `public/demo/` holds the five provided object photos: `stick.jpg`, `specs.jpg`, `remote.jpg`, `phone.jpg` and `shawl.jpg` (metadata stripped, no faces; `ATTRIBUTION.md`). `seedPhotoUrl` is set for काठी, चष्मा, रिमोट and फोन because those files exist. The shawl is not a seed item. Radio, water, tea, meal and fruit have no photo file, so they show icons. A browser that already has the old seed needs **डेमो डेटा पुन्हा भरा** in सेटिंग्ज to pick up the photos. |
+| Piper clips for the seed phrases | works | 32 mp3 files and `manifest.json` in `public/audio/mr/`. Speaker 3 (`mrt_02624`) was selected on 2026-11-29; backup is speaker 0. The wording and the committed clips were reviewed by Dhruv Patil, a Marathi speaker, on 2026-11-29 (`docs/MARATHI_STRINGS.md`). |
 | Voice chain: family recording, clip, Marathi browser voice, tone; never English | works | `src/audio/output/voiceChain.test.ts`. |
 | Ranking from confirmed choices and time of day; **का पहिलं?** | works | `src/domain/ranking.test.ts` and `History.test.tsx`. Rejected rows do not change the order. |
 | Calibration screen | works | `src/ui/screens/Calibration.tsx`. No room measurement is filled in. |

@@ -1,6 +1,6 @@
 # Deck text (final)
 
-Text source for `deck/Nivad-pitch.pdf` (12 pages, built from `deck/deck.html` by `node deck/build-pdf.mjs`). Updated 29 Nov 2026.
+Text source for `deck/Nivad-pitch.pdf` (12 pages, built from `deck/deck.html` by `node deck/build-pdf.mjs`). Photo line updated 30 Nov 2026.
 
 - **Repository:** https://github.com/Dhruv-Patil-1020/nivad (public).
 - **Live link:** https://dhruv-patil-1020.github.io/nivad/ (static build of `main`).
@@ -175,8 +175,8 @@ We do not claim to be first. The products were checked on 27–28 Nov 2026 again
 **Limits today:**
 - No test with a person who cannot speak; no clinical validation.
 - Real-room microphone counts are not measured, so the default waits for the caregiver's **हो**.
-- The Marathi voice is Piper speaker 3 (`mrt_02624`), selected by listening on 29 Nov 2026. Backup is speaker 0. Committed clip pronunciation was approved by a fluent Marathi speaker the same day. The phrase list in `docs/MARATHI_STRINGS.md` is not family-reviewed.
-- Only three demo items (remote, spectacles, phone) ship with photos; the rest show icons until a family adds its own.
+- The Marathi voice is Piper speaker 3 (`mrt_02624`), selected by listening on 29 Nov 2026. Backup is speaker 0. The wording and the committed clips were reviewed by a Marathi speaker (the author) the same day.
+- Four seed items ship with the provided object photos (stick, remote, spectacles, phone). The shawl photo is not a seed item. Items with no photo file show icons.
 - Data lives in one phone's browser, with no backup or sync.
 - Sound detection is not speech recognition and cannot tell a "हा" from a cough.
 
