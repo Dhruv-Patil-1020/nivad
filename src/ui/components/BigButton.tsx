@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Button } from 'react-aria-components';
+import { Button, type PressEvent } from 'react-aria-components';
 import type { LucideIcon } from 'lucide-react';
 
 export type BigButtonVariant = 'primary' | 'secondary' | 'danger' | 'confirm' | 'ghost';
@@ -10,7 +10,7 @@ type BigButtonProps = {
   size?: BigButtonSize;
   icon?: LucideIcon;
   children: ReactNode;
-  onPress?: () => void;
+  onPress?: (event: PressEvent) => void;
   isDisabled?: boolean;
   className?: string;
   style?: CSSProperties;

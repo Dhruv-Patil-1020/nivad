@@ -5,9 +5,10 @@ import type { FlowState } from '../../domain/flow/events';
 import { initialState, reduce } from '../../domain/flow/machine';
 import { buildFlowContext } from '../../domain/flow/options';
 import { flowStateName } from '../../domain/flow/selectors';
+import { readRunOverride } from '../../domain/flow/testOverride';
 import { mr } from '../../domain/strings.mr';
 import type { Item } from '../../domain/types';
-import { CommunicateView, type CommunicateActions } from './CommunicateView';
+import { CommunicateView, confirmPointerGuardMs, type CommunicateActions } from './CommunicateView';
 
 const stick: Item = {
   id: 'stick',
@@ -42,7 +43,11 @@ function actions(over: Partial<CommunicateActions> = {}): CommunicateActions {
   };
 }
 
-function renderState(state: FlowState, over: Partial<CommunicateActions> = {}) {
+function renderState(
+  state: FlowState,
+  over: Partial<CommunicateActions> & { confirmPointerGuardMs?: number } = {},
+) {
+  const { confirmPointerGuardMs: guardMs, ...actionOver } = over;
   return render(
     <CommunicateView
       state={state}
@@ -50,9 +55,19 @@ function renderState(state: FlowState, over: Partial<CommunicateActions> = {}) {
       resultLine={mr['result.line']}
       audioState="idle"
       caption={null}
-      {...actions(over)}
+      {...(guardMs === undefined ? {} : { confirmPointerGuardMs: guardMs })}
+      {...actions(actionOver)}
     />,
   );
+}
+
+function confirmState(): FlowState {
+  const prompt = reduce(initialState, { type: 'START' }, ctx);
+  const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
+  const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'use' }, ctx);
+  return reduce(reduce(reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, ctx), { type: 'CLIP_ENDED' }, ctx), {
+    type: 'CLIP_ENDED',
+  }, ctx);
 }
 
 function states(): FlowState[] {
@@ -129,7 +144,10 @@ describe('Communicate controls', () => {
     renderState(confirm, { onYes });
     await user.keyboard('{Enter}');
     expect(onYes).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: mr['confirm.yes'] }));
+    const yes = screen.getByRole('button', { name: mr['confirm.yes'] });
+    yes.focus();
+    expect(yes).toHaveFocus();
+    await user.keyboard('{Enter}');
     expect(onYes).toHaveBeenCalledOnce();
   });
 
@@ -207,5 +225,78 @@ describe('Communicate controls', () => {
     expect(screen.getByText(mr['confirm.heard-ha'])).toBeInTheDocument();
     expect(screen.getByRole('button', { name: mr['confirm.yes'] })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: mr['confirm.no'] })).toBeInTheDocument();
+  });
+
+  it('maps ?testTiming=1 to a 0 ms confirm pointer guard and otherwise 350 ms', () => {
+    expect(confirmPointerGuardMs(false)).toBe(350);
+    expect(confirmPointerGuardMs(readRunOverride('').testTiming)).toBe(350);
+    expect(confirmPointerGuardMs(readRunOverride('?mode=touch').testTiming)).toBe(350);
+    expect(confirmPointerGuardMs(true)).toBe(0);
+    expect(confirmPointerGuardMs(readRunOverride('?testTiming=1').testTiming)).toBe(0);
+    expect(confirmPointerGuardMs(readRunOverride('?testTiming=1&mode=touch').testTiming)).toBe(0);
+  });
+
+  it('ignores pointer presses on हो and नाही for 350 ms after confirm, and still accepts the keyboard', async () => {
+    let now = 10_000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const user = userEvent.setup({ delay: null });
+    const onYes = vi.fn();
+    const onNo = vi.fn();
+    const view = renderState(confirmState(), { onYes, onNo });
+
+    await user.click(screen.getByRole('button', { name: mr['confirm.no'] }));
+    await user.click(screen.getByRole('button', { name: mr['confirm.yes'] }));
+    expect(onNo).not.toHaveBeenCalled();
+    expect(onYes).not.toHaveBeenCalled();
+
+    const yes = screen.getByRole('button', { name: mr['confirm.yes'] });
+    expect(yes).not.toHaveAttribute('disabled');
+    yes.focus();
+    expect(yes).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onYes).toHaveBeenCalledOnce();
+
+    now = 10_000 + 349;
+    await user.click(screen.getByRole('button', { name: mr['confirm.no'] }));
+    expect(onNo).not.toHaveBeenCalled();
+
+    now = 10_000 + 350;
+    await user.click(screen.getByRole('button', { name: mr['confirm.no'] }));
+    expect(onNo).toHaveBeenCalledOnce();
+
+    now = 20_000;
+    view.rerender(
+      <CommunicateView
+        state={{ kind: 'paused' }}
+        ctx={ctx}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        {...actions({ onYes, onNo })}
+      />,
+    );
+    view.rerender(
+      <CommunicateView
+        state={confirmState()}
+        ctx={ctx}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        {...actions({ onYes, onNo })}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: mr['confirm.yes'] }));
+    expect(onYes).toHaveBeenCalledOnce();
+    now = 20_000 + 350;
+    await user.click(screen.getByRole('button', { name: mr['confirm.yes'] }));
+    expect(onYes).toHaveBeenCalledTimes(2);
+  });
+
+  it('accepts a pointer on हो immediately when the confirm guard is 0', async () => {
+    const user = userEvent.setup({ delay: null });
+    const onYes = vi.fn();
+    renderState(confirmState(), { onYes, confirmPointerGuardMs: 0 });
+    await user.click(screen.getByRole('button', { name: mr['confirm.yes'] }));
+    expect(onYes).toHaveBeenCalledOnce();
   });
 });

@@ -10,7 +10,7 @@ import { useSettings } from '../../hooks/useSettings';
 import { useVocalSwitch } from '../../hooks/useVocalSwitch';
 import { LiveRegion } from '../components/LiveRegion';
 import { StopButton } from '../components/StopButton';
-import { CommunicateView } from './CommunicateView';
+import { CommunicateView, confirmPointerGuardMs } from './CommunicateView';
 import './communicate.css';
 
 type CommunicateProps = {
@@ -101,6 +101,7 @@ export function Communicate({ initialGuessId = null, onHome, onAddItem }: Commun
       onSomethingElse={runner.somethingElse}
       onYes={runner.confirmYes}
       onNo={runner.confirmNo}
+      confirmPointerGuardMs={confirmPointerGuardMs(override.testTiming)}
       onStop={runner.stop}
       onRestart={runner.restart}
       onAddItem={() => onAddItem(categoryId)}

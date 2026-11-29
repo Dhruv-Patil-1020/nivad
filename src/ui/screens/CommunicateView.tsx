@@ -1,4 +1,6 @@
 import { Check, Plus, RotateCw, X } from 'lucide-react';
+import { useRef } from 'react';
+import type { PressEvent } from 'react-aria-components';
 import type { FlowContext, FlowState, MicErrorReason } from '../../domain/flow/events';
 import {
   announcementFor,
@@ -33,6 +35,17 @@ export type CommunicateActions = {
   onUseTouch: () => void;
 };
 
+const CONFIRM_POINTER_GUARD_MS = 350;
+
+/** Ignore pointer and touch on the confirm choices for 350 ms after confirm opens. `?testTiming=1` uses 0. Keyboard still activates them. */
+export function confirmPointerGuardMs(testTiming: boolean): number {
+  return testTiming ? 0 : CONFIRM_POINTER_GUARD_MS;
+}
+
+function isPointerPress(pointerType: PressEvent['pointerType']): boolean {
+  return pointerType === 'mouse' || pointerType === 'pen' || pointerType === 'touch';
+}
+
 type CommunicateViewProps = CommunicateActions & {
   state: FlowState;
   ctx: FlowContext;
@@ -43,6 +56,7 @@ type CommunicateViewProps = CommunicateActions & {
   meter?: MeterReading | null;
   heard?: boolean;
   debug?: { floor: number | null; events: string[] } | null;
+  confirmPointerGuardMs?: number;
 };
 
 const errorEnglish: Record<MicErrorReason, string> = {
@@ -69,7 +83,30 @@ export function CommunicateView({
   onRestart,
   onAddItem,
   onUseTouch,
+  confirmPointerGuardMs: guardMs = CONFIRM_POINTER_GUARD_MS,
 }: CommunicateViewProps) {
+  const confirmOpenedAt = useRef<number | null>(null);
+  const confirmWasOpen = useRef(false);
+  const confirmOpen = state.kind === 'confirm';
+  if (confirmOpen && !confirmWasOpen.current) confirmOpenedAt.current = performance.now();
+  if (!confirmOpen) confirmOpenedAt.current = null;
+  confirmWasOpen.current = confirmOpen;
+
+  function onConfirmPress(action: () => void) {
+    return (event: PressEvent) => {
+      const openedAt = confirmOpenedAt.current;
+      if (
+        isPointerPress(event.pointerType) &&
+        guardMs > 0 &&
+        openedAt !== null &&
+        performance.now() - openedAt < guardMs
+      ) {
+        return;
+      }
+      action();
+    };
+  }
+
   const controls = controlsFor(state);
   const option = currentOption(state, ctx);
   const dots = progress(state, ctx);
@@ -169,12 +206,12 @@ export function CommunicateView({
               </BigButton>
             ) : null}
             {controls.no ? (
-              <BigButton variant="secondary" size="person" icon={X} className="run-action run-no" onPress={onNo}>
+              <BigButton variant="secondary" size="person" icon={X} className="run-action run-no" onPress={onConfirmPress(onNo)}>
                 {mr['confirm.no']}
               </BigButton>
             ) : null}
             {controls.yes ? (
-              <BigButton variant="confirm" size="person" icon={Check} className="run-action run-yes" onPress={onYes}>
+              <BigButton variant="confirm" size="person" icon={Check} className="run-action run-yes" onPress={onConfirmPress(onYes)}>
                 {mr['confirm.yes']}
               </BigButton>
             ) : null}
