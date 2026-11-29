@@ -64,13 +64,13 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 - Person-facing primary is `#0b565a` so primary text on primary-soft stays at least 7:1.
 - At 320 px the confirm choices stack the icon above the word so हो, नाही, and थांबा stay in one row.
 - `?testTiming=1` caps read-back at 300 ms. `flow-touch.spec.ts` records `data-flow-state` in the page before it screenshots `possible`, so a slow screenshot cannot miss read-back and then let confirm time out.
-- Stage 9: no GitHub repository, no push, no visibility change. The README does not say a dictation tool was used.
+- Stage 9: no GitHub repository, no push, no visibility change. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 
 ## Next tasks (in order)
 
 1. Do not start Stage 10. G9 is PARTIAL. C1 is not public. C12 has no audit report. Fresh-clone of `08ec389` printed `PASS`.
 2. After Dhruv says yes or no: create the GitHub repository or leave it local. A second yes is required before any public visibility change. Then push. None of that was done.
-3. Dhruv confirms or rejects the Wispr Flow sentence. Until then the README line stays `Wispr Flow: waiting for Dhruv to confirm.`
+3. Wispr Flow is confirmed. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 4. Family review of `docs/MARATHI_STRINGS.md`. Speaker listen. A6 room log. Object photos.
 5. Stage 7 stays closed. A6 and M1 are still open, so G4 and G5 are not fully PASS.
 
@@ -78,7 +78,7 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 
 - GitHub: create the repository, yes or no. Not created.
 - Public visibility: yes or no. Not changed.
-- Wispr Flow: confirm whether that sentence may be written as fact. It is not written as fact.
+- Wispr Flow is confirmed. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 - Object photos. `public/demo/` has no photos.
 - Review of `docs/MARATHI_STRINGS.md`. Rows are still unreviewed.
 - Listen to `spk0_readback.wav` through `spk8_readback.wav` and say whether speaker 0 stays.

@@ -134,7 +134,7 @@ Repository: not created. Video: not recorded. Live link: not published.
 
 Contact: no public address is written in this file.
 
-Built with AI coding agents in Cursor. Wispr Flow: waiting for Dhruv to confirm.
+The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 
 ## Claims
 

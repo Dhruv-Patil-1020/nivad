@@ -4,7 +4,7 @@ Role-played. Not a patient.
 
 This is a recording plan for the app as it is. It adds no product features. Title cards and English lines below are for the video editor. The app has no English-caption switch and no button named **डेमोसाठी तयार करा**.
 
-Do not say that a dictation product was used. Wispr Flow: waiting for Dhruv to confirm.
+The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 
 The manual rows in `docs/AUDIO_TEST_LOG.md` are blank. There is no home-try note. Spoken numbers in this script are only the automated rows below, or they are labelled as not measured.
 
@@ -75,7 +75,7 @@ Do not quote a detection rate out of 20. Those cells are empty.
 
 Spoken: "Nivad ends the guessing game."
 
-Do not add a sentence about Wispr Flow unless Dhruv confirms it. Wispr Flow: waiting for Dhruv to confirm.
+The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 
 On screen: the repository line stays blank until a public URL exists. "Role-played. Not a patient."
 
