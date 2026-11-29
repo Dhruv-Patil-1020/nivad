@@ -14,7 +14,7 @@ Someone can understand the question and still be unable to say the name of the t
 2. Nivad speaks **काय हवंय?**. A saved family recording of the prompt replaces that clip.
 3. Categories are spoken one at a time. With no confirmed history the order is वापरायची वस्तू, खाणं-पिणं, शरीर-आराम, माणूस, then दुसरं काही.
 4. The chosen category's items are spoken one at a time. काठी is first among things to use when nothing has been confirmed.
-5. A tap, or a short sound while that option is listening, marks it. The screen shows **ऐकलं**, then **हे?**.
+5. A tap, or a short sound while that option is listening, marks it as a possible choice and the screen shows **हे?**. A sound first flashes **ऐकलं** (heard); a tap goes straight to **हे?**.
 6. Nivad reads it back, for example **काठी… बरोबर?**, and shows **हो** and **नाही**.
 7. The saved default waits for the caregiver to tap **हो**. A second sound completes the request only in the mode **आवाजाने निवड**. The result line is **आबांनी हे निवडलं**.
 8. **थांबा**, or Escape, stops the audio and returns home.
@@ -39,6 +39,17 @@ git clone https://github.com/Dhruv-Patil-1020/nivad && cd nivad && docker compos
 Open http://localhost:3000 in Chrome. No .env, no API key.
 
 The repository is public. Compose maps `${NIVAD_PORT:-3000}` to port 3000 inside the container. `.env.example` is a comment plus `NIVAD_PORT=3000`.
+
+## Environment variables and API keys
+
+- **API keys: none.** The app calls no AI model, no speech service and no paid API.
+- **Required environment variables: none.** `docker compose up --build` works with no `.env` file.
+- **Optional:** `NIVAD_PORT` changes the host port (default `3000`). See `.env.example`.
+- **Build-time only:** `VITE_BASE` sets the sub-path for the GitHub Pages build (`/nivad/`). `scripts/deploy-pages.sh` sets it; Docker leaves it at `/`.
+
+## Live link
+
+https://dhruv-patil-1020.github.io/nivad/ is the static build of `main`. It holds no family data: photos, recordings and history stay in the visitor's own browser storage. The microphone works there because the page is HTTPS. Republish with `bash scripts/deploy-pages.sh`; check it with `node scripts/verify-live.mjs`.
 
 ## Run it (development)
 
@@ -75,7 +86,7 @@ The saved default is not touch mode. It asks for the microphone and still needs 
 
 | Feature | Status | How verified |
 |---|---|---|
-| Touch run: category, item, read-back, **हो**, result **आबांनी हे निवडलं** | works | `tests/e2e/flow-touch.spec.ts`. Stage 8 Playwright run, 2026-11-29 13:29 IST: `66 passed (46.9s)`, including this spec on the `default` and `docker` projects. |
+| Touch run: category, item, read-back, **हो**, result **आबांनी हे निवडलं** | works | `tests/e2e/flow-touch.spec.ts`. Release run, 2026-11-29 17:30 IST: `68 passed (52.4s)`, including this spec on the `default` and `docker` projects. The same touch flow passed against the live link (`node scripts/verify-live.mjs`). |
 | Short sound marks a possible choice, then read-back | works | `mic-ha.spec.ts` with `ha-burst.wav` in that same run. Fake capture, not a room. |
 | Second sound confirms, only in mode `voice` | works | `mic-haha.spec.ts` with `ha-ha.wav` in that run. The saved default is not this mode. |
 | Default `voice-caregiver-confirm`: a sound does not confirm | works | `src/storage/settings.ts` sets `responseMode: 'voice-caregiver-confirm'`. In `src/domain/flow/machine.ts`, `SOUND` during confirm sets `heardHa` and calls the result only when the mode is `voice`. |
@@ -99,7 +110,9 @@ The saved default is not touch mode. It asks for the microphone and still needs 
 | English captions under person-facing labels | not built | Person-facing options show the Marathi label. English is an optional field on the item form. |
 | Real-room microphone counts, including false confirmed requests with a TV | not built | The manual table in `docs/AUDIO_TEST_LOG.md` is blank. |
 | Public GitHub repository | works | 2026-11-29 14:09 IST: `gh repo view --json visibility,url` returned `{"url":"https://github.com/Dhruv-Patil-1020/nivad","visibility":"PUBLIC"}`. Curl of that URL returned 200. |
-| Live site, demo video, pitch PDF | not built | No Pages site. No video. `docs/DECK_TEXT.md` is text only. |
+| Live link | works | https://dhruv-patil-1020.github.io/nivad/ — static build of `main` on GitHub Pages. 2026-11-29 17:31 IST: `node scripts/verify-live.mjs` reached the result line, the manifest and three clips returned 200, no request failed, and the only host contacted was `dhruv-patil-1020.github.io`. |
+| Pitch deck PDF | works | `deck/Nivad-pitch.pdf`, 12 pages, built from `deck/deck.html` by `node deck/build-pdf.mjs` (fails on overflow or placeholder text). Screenshots in `deck/img/` come from the live link (`node deck/capture.mjs`). |
+| Demo video | not yet | Script: `docs/DEMO_SCRIPT_FINAL.md`. The YouTube link is added here after upload. |
 
 ## Measured audio results
 
@@ -127,7 +140,7 @@ Items, photos, recordings, history, and settings are stored in IndexedDB in the 
 
 ## Accessibility
 
-The target is WCAG 2.2 AA, with person-facing text aimed at 7:1. Stage 8, 2026-11-29 13:29 IST: axe reported 0 serious or critical violations on Home, Communicate scanning, Communicate confirm, Result, Inventory, ItemEditor, Calibration, and Settings, on the `default` and `docker` projects, inside `66 passed (46.9s)`. `node scripts/contrast-check.mjs` printed `25 pairs pass`. The handoff records the lowest person-facing pair as confirm on confirm-soft at 7.02. Keyboard use is the `keyboard.spec.ts` run. `reduced-motion.spec.ts` saw a static listening ring (`animationName` `none`). A separate hardware switch is not built.
+The target is WCAG 2.2 AA, with person-facing text aimed at 7:1. Release run, 2026-11-29 17:30 IST: axe reported 0 serious or critical violations on Home, Communicate scanning, Communicate confirm, Result, Inventory, ItemEditor, Calibration, and Settings, on the `default` and `docker` projects, inside `68 passed (52.4s)`. The run screens are also checked for `landmark-one-main`, `page-has-heading-one`, and `region` at any impact; none were found. A real Tab press shows a 3 px solid focus ring on the start button (`keyboard.spec.ts`). `node scripts/contrast-check.mjs` printed `25 pairs pass`. The handoff records the lowest person-facing pair as confirm on confirm-soft at 7.02. Keyboard use is the `keyboard.spec.ts` run. `reduced-motion.spec.ts` saw a static listening ring (`animationName` `none`). A separate hardware switch is not built.
 
 ## Limits and safety
 
@@ -145,7 +158,7 @@ Nivad is not therapy and not for medical decisions or consent. Sound detection i
 | nginx 1.30-alpine | Serves the static build on port 3000 |
 | Node 24 | Image used to build the static files |
 
-`node scripts/count-lines.mjs` on 2026-11-29 reported `meaningful lines: 5782`. That count is non-blank, non-comment lines under `src/`, excluding `*.test.*` files and the `src/test` directory.
+`node scripts/count-lines.mjs` on 2026-11-29 (release) reported `meaningful lines: 5798`. That count is non-blank, non-comment lines under `src/`, excluding `*.test.*` files and the `src/test` directory.
 
 The production npm graph and the GPL/AGPL check are in `docs/LICENCES.md`. Voice credits are in `ATTRIBUTION.md`. The source licence is MIT (`LICENSE`).
 

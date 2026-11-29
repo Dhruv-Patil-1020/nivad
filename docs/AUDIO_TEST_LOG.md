@@ -7,6 +7,7 @@ Automated rows are from this machine on 2026-11-29. They are not the bedside tri
 | Date | Device | Browser | Mic/distance | Condition | Trials/duration | Result | Notes |
 |---|---|---|---|---|---|---|---|
 | 2026-11-29 | This Mac, fake capture | Chrome via Playwright 1.65.1, `channel: 'chrome'` | `ha-burst.wav`, `%noloop`, 48 kHz mono s16 | Levels during the file | 181 frames | Quiet window max −88.1 dBFS. Burst window max −18.2 dBFS | Spike `mic-debug`. Echo cancellation on, noise suppression on, auto gain off |
+| 2026-11-29 | This Mac, fake capture | Chrome via Playwright 1.65.1 | `ha-burst.wav`, `%noloop` | Independent audit rerun of `mic-spike` | 181 frames | Quiet window max −87.88 dBFS. Burst window max −18.24 dBFS | Run-to-run variation: the first spike logged −88.1 dBFS quiet. Same file, same machine |
 | 2026-11-29 | same | same | `ha-burst.wav` | Item listen window | 1 run | Possible state, then read-back `काठी… बरोबर?` | `mic-ha` passed in the 30-test run |
 | 2026-11-29 | same | same | `ha-ha.wav` | Select then confirm | 1 run | Result `आबांनी हे निवडलं` for काठी | `mic-haha` passed |
 | 2026-11-29 | same | same | `silence.wav` | Full cycles, no tap | 1 run, 28.9 s | Paused. Possible count stayed 0 | `mic-silence` passed |

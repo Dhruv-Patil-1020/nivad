@@ -4,12 +4,11 @@ Copied from `playbook/SESSION_HANDOFF.md` in Stage 0. A new session resumes from
 
 ## Current state
 
-- **Updated:** 2026-11-29 14:10 IST by session: build
-- **Current stage:** 9. P1–P4 are met. C1–C8 pass. The repository is public. C12 is partial. Stage 10 is not open.
-- **Last passing gate:** G9 (P1–P4). C12 is still partial. G8 remains PASS. G6 remains PASS. G5 is PASS except M1. G4 is PASS except A6. G1–G3 remain PASS. G7 is not started.
-- **Commit cloned from GitHub:** `9c560e1abaffbb1a489dfcbe5ff0782bf5956648`. The visibility notes in this file come after that clone.
-- **Branch:** `main`
-- **Remote:** `origin` `https://github.com/Dhruv-Patil-1020/nivad.git`. 2026-11-29 14:09 IST: `gh repo view --json visibility,url` returned `{"url":"https://github.com/Dhruv-Patil-1020/nivad","visibility":"PUBLIC"}`. Curl of that page returned 200.
+- **Updated:** 2026-11-29 17:50 IST by session: release (assistant in Cursor)
+- **Current stage:** release. Audit fixes committed (`da4de63`, `4d63e25`, `f740979`, `01675c5`). Live link on GitHub Pages from the `gh-pages` branch (`scripts/deploy-pages.sh`, `scripts/verify-live.mjs`). Deck PDF `deck/Nivad-pitch.pdf` (12 pages) from `deck/deck.html`.
+- **Open:** demo video (Dhruv), real-room microphone rows, speaker review, family string review, optional object photos.
+- **Regression at release:** typecheck 0; Vitest 102/102; Playwright 68/68 (52.4 s).
+- **Branch:** `main`. **Remote:** https://github.com/Dhruv-Patil-1020/nivad, PUBLIC. Push as Dhruv-Patil-1020 through `gh auth git-credential` (plain `git push` authenticates as another account and is refused).
 
 ## Evidence for the last gate
 
