@@ -141,13 +141,13 @@ Every row is prefilled from the blueprint §6 and §9 and from the design system
 | seed.food.tea | चहा | Tea | Seed item, food, `tea.jpg` | yes | yes (Dhruv, 29 Nov 2026) |
 | seed.food.meal | जेवण | Meal | Seed item, food, `meal.jpg` | yes | yes (Dhruv, 29 Nov 2026) |
 | seed.food.fruit | फळं | Fruit | Seed item, food, `fruit.jpg` | yes | yes (Dhruv, 29 Nov 2026) |
-| seed.body.hurts | दुखतंय | It hurts | Seed item, body | yes | yes (Dhruv, 29 Nov 2026) |
-| seed.body.turn | कूस बदलायची | Turn over | Seed item, body | yes | yes (Dhruv, 29 Nov 2026) |
-| seed.body.bathroom | बाथरूम | Bathroom | Seed item, body | yes | yes (Dhruv, 29 Nov 2026) |
-| seed.body.cold | थंडी वाजते | Feeling cold | Seed item, body | yes | yes (Dhruv, 29 Nov 2026) |
-| seed.body.hot | गरम होतंय | Feeling hot | Seed item, body | yes | yes (Dhruv, 29 Nov 2026) |
-| seed.body.sleep | झोपायचंय | Want to sleep | Seed item, body | yes | yes (Dhruv, 29 Nov 2026) |
+| seed.body.hurts | दुखतंय | It hurts | Seed item, body, `hurts.jpg` | yes | yes (Dhruv, 29 Nov 2026) |
+| seed.body.turn | कूस बदलायची | Turn over | Seed item, body, `turn.jpg` | yes | yes (Dhruv, 29 Nov 2026) |
+| seed.body.bathroom | बाथरूम | Bathroom | Seed item, body, `bathroom.jpg` | yes | yes (Dhruv, 29 Nov 2026) |
+| seed.body.cold | थंडी वाजते | Feeling cold | Seed item, body, `cold.jpg` | yes | yes (Dhruv, 29 Nov 2026) |
+| seed.body.hot | गरम होतंय | Feeling hot | Seed item, body, `hot.jpg` | yes | yes (Dhruv, 29 Nov 2026) |
+| seed.body.sleep | झोपायचंय | Want to sleep | Seed item, body, `sleep.jpg` | yes | yes (Dhruv, 29 Nov 2026) |
 | seed.person.son | मुलगा | Son | Seed item, person; icon avatar, no photo of a real face | yes | yes (Dhruv, 29 Nov 2026) |
 | seed.person.daughter-in-law | सून | Daughter-in-law | Seed item, person; icon avatar | yes | yes (Dhruv, 29 Nov 2026) |
 | seed.person.grandson | नातू | Grandson | Seed item, person; icon avatar | yes | yes (Dhruv, 29 Nov 2026) |
-| seed.person.doctor | डॉक्टर | Doctor | Seed item, person; icon avatar | yes | yes (Dhruv, 29 Nov 2026) |
+| seed.person.doctor | डॉक्टर | Doctor | Seed item, person, `doctor.jpg` | yes | yes (Dhruv, 29 Nov 2026) |

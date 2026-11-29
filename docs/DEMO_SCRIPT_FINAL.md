@@ -20,8 +20,8 @@
    - Mode: **आवाजाने निवड — खात्री घरच्यांकडून** (the default; the caregiver confirms with **हो**).
    - Listening time: 4–5 सेकंद.
    - Tap **पुन्हा कॅलिब्रेट करा** with the volunteer: 3 seconds of quiet, then "हा" three times.
-4. The repository has object photos for **काठी**, **रिमोट**, **चष्मा** and **फोन**. In सेटिंग्ज tap **डेमो डेटा पुन्हा भरा** once so this browser loads them. For the add-an-item step later, the shawl photo is `public/demo/shawl.jpg`.
-5. The photos are objects only: a cane, spectacles and a case, a remote, a phone, and a shawl. No faces.
+4. The repository has pictures for the object, food and comfort rows, and for **डॉक्टर**. In सेटिंग्ज tap **डेमो डेटा पुन्हा भरा** once so this browser loads them. **मुलगा**, **सून** and **नातू** stay as icons until a photo is added on the phone. For the add-an-item step later, the shawl photo is `public/demo/shawl.jpg`.
+5. The household pictures are the familiar things: a radio, a steel glass of water, chai, a thali, fruit, a hand on a knee, someone being turned in bed, a bathroom with a mug, a person wrapped in a blanket, a fan, and a bed. The doctor picture is a white coat and a stethoscope.
 6. Quiet room. TV and fan off. Phone on silent. Close other tabs. Volume high enough to hear the Marathi clips.
 7. Do one dry run. Then reload the page so the run starts clean.
 

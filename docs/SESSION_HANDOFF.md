@@ -4,7 +4,7 @@ Copied from `playbook/SESSION_HANDOFF.md` in Stage 0. A new session resumes from
 
 ## Current state
 
-- **Updated:** 2026-11-30 02:05 IST by session: object photos (assistant in Cursor)
+- **Updated:** 2026-11-30 02:40 IST by session: familiar pictures for the remaining rows (assistant in Cursor)
 - **Current stage:** release. Audit fixes committed (`da4de63`, `4d63e25`, `f740979`, `01675c5`). Live link on GitHub Pages from the `gh-pages` branch (`scripts/deploy-pages.sh`, `scripts/verify-live.mjs`). Deck PDF `deck/Nivad-pitch.pdf` (12 pages) from `deck/deck.html`.
 - **Open:** demo video (Dhruv), real-room microphone rows. Object photos for the five provided items are in `public/demo/`.
 - **Regression at release:** typecheck 0; Vitest 102/102; Playwright 68/68 (52.4 s).
@@ -92,9 +92,30 @@ Imported only the five provided files. Each was re-encoded with the long edge at
 | `phone.jpg` | `public/demo/phone.jpg` 428×1024 | फोन | `demo/phone.jpg` |
 | `shawl.webp` | `public/demo/shawl.jpg` 768×1024 | not a seed item | none |
 
-`src/domain/seed.ts` already sets `seedPhotoUrl` only when the jpg is in `public/demo/`. No seed code was changed, so typecheck was not re-run. Radio, water, tea, meal and fruit still have a `photoFile` name and no file. Previous `phone.jpg`, `remote.jpg` and `specs.jpg` bytes were replaced. No other demo image was left in the folder. `.gitkeep` stays.
+`src/domain/seed.ts` sets `seedPhotoUrl` only when the jpg is in `public/demo/`. At this import, no seed code was changed and typecheck was not re-run. Radio, water, tea, meal and fruit had a `photoFile` name and no file yet; those pictures were added in the next section, and the body rows and डॉक्टर gained a `photoFile`. Previous `phone.jpg`, `remote.jpg` and `specs.jpg` bytes were replaced. `.gitkeep` stays.
 
 `npx vitest run src/domain/seed.test.ts` on 2026-11-30 02:03 IST: `Test Files  1 passed (1)` and `Tests  3 passed (3)`. A `vite-node` print of `buildSeedItems` set `demo/stick.jpg`, `demo/specs.jpg`, `demo/remote.jpg` and `demo/phone.jpg`, and left the other fifteen rows without `seedPhotoUrl`. `node deck/build-pdf.mjs` printed `wrote` `deck/Nivad-pitch.pdf` (12 pages). Slide 10 states the four seed photos and that the shawl is not a seed item.
+
+## Familiar pictures (2026-11-30, later)
+
+Pictures for the rows that still had only an icon. Each is a square JPEG, long edge 1024, metadata stripped. They are not photographs of the family's own things. `doctor.jpg` is a generated doctor in a white coat, not a real person. The family photographs that were shared were not added: they show people's faces, and **मुलगा**, **सून** and **नातू** stay icons until a photo is added on the phone.
+
+| Picture | Row |
+|---|---|
+| `radio.jpg` | रेडिओ |
+| `water.jpg` | पाणी, steel tumbler |
+| `tea.jpg` | चहा, milky chai |
+| `meal.jpg` | जेवण, thali with bhakri, rice, dal, potato |
+| `fruit.jpg` | फळं, banana, apple, orange |
+| `hurts.jpg` | दुखतंय, a hand on a knee |
+| `turn.jpg` | कूस बदलायची, someone turned in bed, face not shown |
+| `bathroom.jpg` | बाथरूम, commode, tap and mug |
+| `cold.jpg` | थंडी वाजते, a person from behind in a blanket |
+| `hot.jpg` | गरम होतंय, a pedestal fan |
+| `sleep.jpg` | झोपायचंय, a bed and pillow |
+| `doctor.jpg` | डॉक्टर |
+
+Checked 2026-11-30 02:33 IST. `npm run typecheck` exited 0. `npx vitest run src/domain/seed.test.ts` printed `Test Files  1 passed (1)` and `Tests  3 passed (3)`. A `vite-node` print listed 16 rows with a `seedPhotoUrl` and left मुलगा, सून and नातू as `-`. On the dev server at `http://127.0.0.1:3000/`, the वस्तू list loaded each new picture at `naturalWidth` 1024, and those three people had no `img`. `node deck/build-pdf.mjs` printed `wrote` `deck/Nivad-pitch.pdf`.
 
 ## Next tasks (in order)
 
@@ -108,7 +129,7 @@ Imported only the five provided files. Each was re-encoded with the long edge at
 
 - GitHub and public visibility are done. `https://github.com/Dhruv-Patil-1020/nivad` is `PUBLIC`.
 - Wispr Flow is confirmed. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
-- Object photos are in. `public/demo/stick.jpg` (cane → काठी), `specs.jpg` (spectacles and case → चष्मा), `remote.jpg` (TV remote → रिमोट), `phone.jpg` (itel feature phone → फोन) get `seedPhotoUrl` because the files exist. `shawl.jpg` is not a seed item, so it has no `seedPhotoUrl`. Radio, water, tea, meal and fruit have no photo file.
+- Object photos are in, including the later household pictures (radio, water, tea, meal, fruit, the six comfort rows, and a doctor). **मुलगा**, **सून** and **नातू** still have no photo. `shawl.jpg` is not a seed item. A browser that already loaded the seed needs **डेमो डेटा पुन्हा भरा**.
 - Nothing for the string review: Dhruv reviewed the rows on 2026-11-29.
 - The manual audio checklist in `docs/AUDIO_TEST_LOG.md`. It is blank. No home-try note.
 

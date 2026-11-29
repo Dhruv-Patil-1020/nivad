@@ -176,7 +176,7 @@ We do not claim to be first. The products were checked on 27–28 Nov 2026 again
 - No test with a person who cannot speak; no clinical validation.
 - Real-room microphone counts are not measured, so the default waits for the caregiver's **हो**.
 - The Marathi voice is Piper speaker 3 (`mrt_02624`), selected by listening on 29 Nov 2026. Backup is speaker 0. The wording and the committed clips were reviewed by a Marathi speaker (the author) the same day.
-- Four seed items ship with the provided object photos (stick, remote, spectacles, phone). The shawl photo is not a seed item. Items with no photo file show icons.
+- Sixteen seed rows have a picture, including a drawn doctor. मुलगा, सून and नातू stay icons until a family adds a photo on the phone. The shawl file is not a seed item.
 - Data lives in one phone's browser, with no backup or sync.
 - Sound detection is not speech recognition and cannot tell a "हा" from a cough.
 
