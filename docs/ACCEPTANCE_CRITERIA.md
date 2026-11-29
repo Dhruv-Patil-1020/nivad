@@ -127,7 +127,7 @@ Status values used here: `pass`, `partial`, `todo`. `partial` means this stage c
 | P1 | C1–C8 pass. `scripts/verify-compose.sh` and `scripts/fresh-clone-test.sh` exist and pass. | pass | C1–C8 pass. 2026-11-29 14:09 IST: `gh repo view --json visibility,url` showed `PUBLIC`. `bash scripts/fresh-clone-test.sh https://github.com/Dhruv-Patil-1020/nivad` printed `PASS`. `bash scripts/check-secrets.sh` printed `check-secrets: ok`. |
 | P2 | README final: problem, one-line pitch, run steps, demo steps, what is real / not real, measured audio results, privacy, limits, licences, built-with-Wispr-Flow note (only if true), line count. | pass | `README.md` has the required sections. The pitch line matches the stage text. Line count 5782. Audio numbers are copied from `docs/AUDIO_TEST_LOG.md`. The room table is described as blank. Built with says AI coding agents in Cursor, then `Wispr Flow: waiting for Dhruv to confirm.` It does not say Wispr Flow was used. |
 | P3 | Dependency licence summary in `docs/LICENCES.md`; no GPL/AGPL runtime dependencies. | pass | 2026-11-29 13:46 IST: `npm ls --omit=dev --all --json` and each package's `license` field. 22 production packages. No licence string contained GPL or AGPL. `docs/LICENCES.md` lists them. Piper GPL-3.0 is not in that graph. |
-| P4 | `docs/DEMO_SCRIPT.md` and deck text drafted. | pass | `docs/DEMO_SCRIPT.md` is a 3:00 script. `docs/DECK_TEXT.md` has the ten slides and a claims table. Neither file is a video or a PDF. |
+| P4 | `docs/DEMO_SCRIPT_FINAL.md` and deck text drafted. | pass | `docs/DEMO_SCRIPT_FINAL.md` is the final ≤ 3:00 script. `docs/DECK_TEXT_FINAL.md` matches `deck/Nivad-pitch.pdf` (12 pages) and has the claims table. |
 
 ### G10: Independent audit
 
