@@ -37,3 +37,19 @@ test('escape stops a run and returns home', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'काय हवंय? — सुरू करा' })).toBeVisible();
   await expect(page.locator('[data-audio-state="playing"]')).toHaveCount(0);
 });
+
+test('a real Tab press shows the focus ring on the start button', async ({ page }) => {
+  await page.goto('/');
+  await tabTo(page, 'काय हवंय? — सुरू करा');
+  const ring = await page.getByRole('button', { name: 'काय हवंय? — सुरू करा' }).evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      focusVisible: element.matches(':focus-visible'),
+      outlineStyle: style.outlineStyle,
+      outlineWidth: Number.parseFloat(style.outlineWidth),
+    };
+  });
+  expect(ring.focusVisible).toBe(true);
+  expect(ring.outlineStyle).toBe('solid');
+  expect(ring.outlineWidth).toBeGreaterThanOrEqual(3);
+});
