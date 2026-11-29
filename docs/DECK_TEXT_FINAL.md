@@ -176,7 +176,7 @@ We do not claim to be first. The products were checked on 27–28 Nov 2026 again
 - No test with a person who cannot speak; no clinical validation.
 - Real-room microphone counts are not measured, so the default waits for the caregiver's **हो**.
 - The Marathi voice is Piper speaker 3 (`mrt_02624`), selected by listening on 29 Nov 2026. Backup is speaker 0. Committed clip pronunciation was approved by a fluent Marathi speaker the same day. The phrase list in `docs/MARATHI_STRINGS.md` is not family-reviewed.
-- The repository ships icons, not photos; families add their own.
+- Only three demo items (remote, spectacles, phone) ship with photos; the rest show icons until a family adds its own.
 - Data lives in one phone's browser, with no backup or sync.
 - Sound detection is not speech recognition and cannot tell a "हा" from a cough.
 

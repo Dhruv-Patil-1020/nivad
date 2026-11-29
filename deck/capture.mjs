@@ -30,10 +30,12 @@ await page.locator('[data-flow-state^="scan"]').waitFor();
 await page.screenshot({ path: out('category') });
 
 await page.getByRole('button', { name: 'वापरायची वस्तू' }).click();
-await page.getByRole('button', { name: 'काठी' }).waitFor();
+// Example run on the spectacles: the repository ships a real photo for it, not for the stick.
+await page.getByRole('button', { name: 'चष्मा' }).waitFor();
+await page.locator('img.stage-photo-img').first().waitFor();
 await page.screenshot({ path: out('item') });
 
-await page.getByRole('button', { name: 'काठी' }).click();
+await page.getByRole('button', { name: 'चष्मा' }).click();
 await page.locator('[data-flow-state="confirm"]').waitFor();
 await page.screenshot({ path: out('confirm') });
 

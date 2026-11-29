@@ -20,9 +20,10 @@
    - Mode: **आवाजाने निवड — खात्री घरच्यांकडून** (the default; the caregiver confirms with **हो**).
    - Listening time: 4–5 सेकंद.
    - Tap **पुन्हा कॅलिब्रेट करा** with the volunteer: 3 seconds of quiet, then "हा" three times.
-4. Optional but better: in **वस्तू**, edit **काठी** and add a photo of any walking stick or similar household object (no faces). Record yourself saying "काठी".
-5. Quiet room. TV and fan off. Phone on silent. Close other tabs. Volume high enough to hear the Marathi clips.
-6. Do one dry run. Then reload the page so the run starts clean.
+4. The repository already has real photos for **रिमोट**, **चष्मा** and **फोन**. In सेटिंग्ज tap **डेमो डेटा पुन्हा भरा** once so this browser loads them.
+5. **काठी has no photo in the repository.** Ask your family to photograph the real stick (object only, no face) and send it, then in **वस्तू** edit **काठी**, add the photo and record yourself saying "काठी". Do **not** use a web image of a stick: the script calls it the family's stick. If you have no real photo, leave the icon and say nothing about a photograph.
+6. Quiet room. TV and fan off. Phone on silent. Close other tabs. Volume high enough to hear the Marathi clips.
+7. Do one dry run. Then reload the page so the run starts clean.
 
 ## Script with timings
 
