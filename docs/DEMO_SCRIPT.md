@@ -77,7 +77,7 @@ Spoken: "Nivad ends the guessing game."
 
 The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 
-On screen: the repository line stays blank until a public URL exists. "Role-played. Not a patient."
+On screen: https://github.com/Dhruv-Patil-1020/nivad. "Role-played. Not a patient."
 
 ## Recording checklist
 
@@ -96,5 +96,5 @@ Description:
 
 ```text
 Role-played demo; not clinical validation.
-Repository: (none yet — add the URL only after it exists)
+Repository: https://github.com/Dhruv-Patil-1020/nivad
 ```

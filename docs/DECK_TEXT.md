@@ -14,7 +14,7 @@ When someone understands everything but can't name what they want, Nivad walks t
 
 Dhruv Patil.
 
-Repository URL: not created.
+Repository URL: https://github.com/Dhruv-Patil-1020/nivad (public).
 
 ## 2. Problem and solution
 
@@ -130,7 +130,7 @@ No "first" and no "only" for Nivad. Rows are what the source note says each prod
 
 निवड · Nivad. When someone understands everything but can't name what they want, Nivad walks through their own things in Marathi, and they choose with one sound: 'हा'.
 
-Repository: not created. Video: not recorded. Live link: not published.
+Repository: https://github.com/Dhruv-Patil-1020/nivad (public). Video: not recorded. Live link: not published.
 
 Contact: no public address is written in this file.
 
@@ -164,4 +164,5 @@ The build was done with AI coding agents in Cursor and prompts were dictated wit
 | Ryan's Voice has / lacks | https://rockshoretechnologies.com/ryans-voice via `~/Documents/wispr-round2/Nivad-decision-report.md` | N |
 | iOS Switch Control sound actions | https://support.apple.com/en-ca/guide/iphone/iphc9d32b862/ios via the v2 note | N |
 | Prototype software cost ₹0; hosting not yet measured | This file, from the unpaid local stack. No invoice | N for ₹0 software tools listed; hosting is not measured |
-| GitHub URL, video URL, live URL | No remote. Not created | N |
+| GitHub URL | https://github.com/Dhruv-Patil-1020/nivad, `gh repo view` visibility `PUBLIC` on 2026-11-29 14:09 IST | N |
+| Video URL, live URL | Not recorded. Not published | N |

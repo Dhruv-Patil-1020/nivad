@@ -4,12 +4,12 @@ Copied from `playbook/SESSION_HANDOFF.md` in Stage 0. A new session resumes from
 
 ## Current state
 
-- **Updated:** 2026-11-29 13:53 IST by session: build
-- **Current stage:** 9, PARTIAL. P2, P3, and P4 are met. P1 is not, because C1 is not public. C2–C8 pass. C12 is partial. Stage 10 is not open.
-- **Last passing gate:** G8 (Q1–Q6). G9 is PARTIAL, not a pass. G6 remains PASS. G5 is PASS except M1. G4 is PASS except A6. G1–G3 remain PASS. G7 is not started.
-- **Packaging commit that was cloned:** `08ec389f1f74b635627e19d3edfee7ddd01896f3`, message `docs: stage 9 packaging, README, licences, scripts`. This handoff update is a later docs commit and was not cloned again.
+- **Updated:** 2026-11-29 14:10 IST by session: build
+- **Current stage:** 9. P1–P4 are met. C1–C8 pass. The repository is public. C12 is partial. Stage 10 is not open.
+- **Last passing gate:** G9 (P1–P4). C12 is still partial. G8 remains PASS. G6 remains PASS. G5 is PASS except M1. G4 is PASS except A6. G1–G3 remain PASS. G7 is not started.
+- **Commit cloned from GitHub:** `9c560e1abaffbb1a489dfcbe5ff0782bf5956648`. The visibility notes in this file come after that clone.
 - **Branch:** `main`
-- **Remote:** none. `git remote -v` printed nothing. `gh repo view --json visibility,url` printed `no git remotes found`. No repository was created. Nothing was pushed. Visibility was not changed.
+- **Remote:** `origin` `https://github.com/Dhruv-Patil-1020/nivad.git`. 2026-11-29 14:09 IST: `gh repo view --json visibility,url` returned `{"url":"https://github.com/Dhruv-Patil-1020/nivad","visibility":"PUBLIC"}`. Curl of that page returned 200.
 
 ## Evidence for the last gate
 
@@ -44,7 +44,7 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 | Ports and HTML | `docker compose config`, curl | `published: "3000"`. `HTTP/1.1 200 OK`. `<html lang="mr">`. `id="root"`. |
 | Bind | `docker compose exec nivad sh -c "netstat -tln \|\| ss -tln"` | `0.0.0.0:3000` LISTEN. |
 | Home | `npx playwright test tests/e2e/home.spec.ts --project=docker` | `1 passed (1.5s)`. |
-| Fresh clone | `bash scripts/fresh-clone-test.sh /Users/dhruvpatil/Projects/nivad` | 2026-11-29 13:52 IST. Printed `Cloning into '/tmp/nivad-fresh'...`, healthy `nivad-fresh-nivad-1` on `0.0.0.0:3000->3000/tcp`, `e2e smoke skipped`, `docker compose down`, then `PASS`. Clone HEAD `08ec389f1f74b635627e19d3edfee7ddd01896f3`. No `.env` in the clone. |
+| Fresh clone | `bash scripts/fresh-clone-test.sh https://github.com/Dhruv-Patil-1020/nivad` | 2026-11-29 14:09 IST. Printed `Cloning into '/tmp/nivad-fresh'...`, healthy `nivad-fresh-nivad-1` `Up 10 seconds (healthy)` on `0.0.0.0:3000->3000/tcp`, `e2e smoke skipped`, `docker compose down`, then `PASS`. Clone HEAD `9c560e1abaffbb1a489dfcbe5ff0782bf5956648`. No `.env` in the clone. |
 
 ## Known defects (not fixed)
 
@@ -64,20 +64,19 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 - Person-facing primary is `#0b565a` so primary text on primary-soft stays at least 7:1.
 - At 320 px the confirm choices stack the icon above the word so हो, नाही, and थांबा stay in one row.
 - `?testTiming=1` caps read-back at 300 ms. `flow-touch.spec.ts` records `data-flow-state` in the page before it screenshots `possible`, so a slow screenshot cannot miss read-back and then let confirm time out.
-- Stage 9: no GitHub repository, no push, no visibility change. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
+- Stage 9: the repository is public at `https://github.com/Dhruv-Patil-1020/nivad`. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 
 ## Next tasks (in order)
 
-1. Do not start Stage 10. G9 is PARTIAL. C1 is not public. C12 has no audit report. Fresh-clone of `08ec389` printed `PASS`.
-2. After Dhruv says yes or no: create the GitHub repository or leave it local. A second yes is required before any public visibility change. Then push. None of that was done.
+1. Do not start Stage 10 from this session. C12 has no audit report. The public fresh-clone of `9c560e1` printed `PASS`.
+2. The repository is public: `https://github.com/Dhruv-Patil-1020/nivad`. Visibility was changed only after Dhruv's second yes.
 3. Wispr Flow is confirmed. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 4. Family review of `docs/MARATHI_STRINGS.md`. Speaker listen. A6 room log. Object photos.
 5. Stage 7 stays closed. A6 and M1 are still open, so G4 and G5 are not fully PASS.
 
 ## Waiting on Dhruv
 
-- GitHub: create the repository, yes or no. Not created.
-- Public visibility: yes or no. Not changed.
+- GitHub and public visibility are done. `https://github.com/Dhruv-Patil-1020/nivad` is `PUBLIC`.
 - Wispr Flow is confirmed. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 - Object photos. `public/demo/` has no photos.
 - Review of `docs/MARATHI_STRINGS.md`. Rows are still unreviewed.

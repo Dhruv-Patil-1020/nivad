@@ -33,12 +33,12 @@ The second bullet is the main path. If neither a family recording nor a clip is 
 ## Run it (Docker)
 
 ```bash
-git clone <url> && cd nivad && docker compose up --build
+git clone https://github.com/Dhruv-Patil-1020/nivad && cd nivad && docker compose up --build
 ```
 
 Open http://localhost:3000 in Chrome. No .env, no API key.
 
-`<url>` is not a real address. This tree has no GitHub remote yet. Compose maps `${NIVAD_PORT:-3000}` to port 3000 inside the container. `.env.example` is a comment plus `NIVAD_PORT=3000`.
+The repository is public. Compose maps `${NIVAD_PORT:-3000}` to port 3000 inside the container. `.env.example` is a comment plus `NIVAD_PORT=3000`.
 
 ## Run it (development)
 
@@ -92,13 +92,14 @@ The saved default is not touch mode. It asks for the microphone and still needs 
 | Level meter, **ऐकलं**, **हे?**, confirmed result | works | `CommunicateView.test.tsx`. `mic-ha` and `mic-haha` in the Stage 8 run. |
 | Microphone denied offers **स्पर्श वापरा** | works | `mic-denied.spec.ts` in the Stage 8 run. |
 | Debug overlay **आवाज तपासणी** | works | Settings switch. `CommunicateView.tsx` renders it when `audioDebug` is on. It is off by default. |
-| Docker Compose serves the app on port 3000 with no `.env` | works | `bash scripts/verify-compose.sh` on 2026-11-29 13:49 IST exited 0. At 13:52 IST, `bash scripts/fresh-clone-test.sh /Users/dhruvpatil/Projects/nivad` cloned that commit to `/tmp/nivad-fresh`, found no `.env`, printed a healthy container on `0.0.0.0:3000->3000/tcp`, then `PASS`. |
+| Docker Compose serves the app on port 3000 with no `.env` | works | 2026-11-29 14:09 IST: `bash scripts/fresh-clone-test.sh https://github.com/Dhruv-Patil-1020/nivad` printed `PASS`. Clone HEAD `9c560e1abaffbb1a489dfcbe5ff0782bf5956648`. No `.env`. `nivad-fresh-nivad-1` was healthy on `0.0.0.0:3000->3000/tcp`. |
 | Hardware switch box | not built | No device driver under `src/`. Keyboard and the sound detector are the inputs that exist. |
 | Caregiver speech recognition | not built | `speech.google` is a string in `src/domain/strings.mr.ts`. No speech-recognition call under `src/`. |
 | Demo button that inserts sample history and sets a 4 s listen window | not built | **डेमो डेटा पुन्हा भरा** restores the seed. It does not insert history. Default `listenMs` is 3500. |
 | English captions under person-facing labels | not built | Person-facing options show the Marathi label. English is an optional field on the item form. |
 | Real-room microphone counts, including false confirmed requests with a TV | not built | The manual table in `docs/AUDIO_TEST_LOG.md` is blank. |
-| GitHub repository, public visibility, live site, demo video, pitch PDF | not built | No git remote. This stage writes `docs/DEMO_SCRIPT.md` and `docs/DECK_TEXT.md` only. |
+| Public GitHub repository | works | 2026-11-29 14:09 IST: `gh repo view --json visibility,url` returned `{"url":"https://github.com/Dhruv-Patil-1020/nivad","visibility":"PUBLIC"}`. Curl of that URL returned 200. |
+| Live site, demo video, pitch PDF | not built | No Pages site. No video. `docs/DECK_TEXT.md` is text only. |
 
 ## Measured audio results
 
