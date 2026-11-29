@@ -7,11 +7,36 @@ cd "$(dirname "$0")/.."
 repo_url=$(git remote get-url origin)
 sha=$(git rev-parse --short HEAD)
 out=$(mktemp -d)
+stash=$(mktemp -d)
+portraits=(public/demo/son.jpg public/demo/daughter-in-law.jpg public/demo/grandson.jpg)
+
+# Vite bundles every jpg under public/demo, including gitignored family portraits.
+restore_portraits() {
+  local f
+  for f in "${portraits[@]}"; do
+    if [[ -f "$stash/$f" ]]; then
+      mkdir -p "$(dirname "$f")"
+      mv "$stash/$f" "$f"
+    fi
+  done
+  rm -rf "$stash"
+}
+trap restore_portraits EXIT
+
+for f in "${portraits[@]}"; do
+  if [[ -f $f ]]; then
+    mkdir -p "$stash/$(dirname "$f")"
+    mv "$f" "$stash/$f"
+  fi
+done
 
 npm run typecheck
 VITE_BASE=/nivad/ npx vite build --outDir "$out" --emptyOutDir
-# These three files are gitignored family portraits. Vite still copies public/.
 rm -f "$out/demo/son.jpg" "$out/demo/daughter-in-law.jpg" "$out/demo/grandson.jpg"
+if find "$out" -iname 'son*.jpg' -o -iname 'grandson*.jpg' -o -iname 'daughter-in-law*.jpg' | grep -q .; then
+  echo "family portrait leaked into the pages build" >&2
+  exit 1
+fi
 cp "$out/index.html" "$out/404.html"
 touch "$out/.nojekyll"
 
