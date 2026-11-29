@@ -57,6 +57,12 @@ Decision: generate the committed Marathi clips with Piper speaker id **0** of `m
 
 Backlog: Dhruv will listen to the readback samples in `assets-incoming/speakers/spk0_readback.wav` through `spk8_readback.wav` and replace speaker 0 if he dislikes it. Regenerating is `scripts/tts/.venv/bin/python scripts/tts/generate_clips.py --mode clips --speaker <id>`.
 
+Superseded for the committed clips by D19. The temporary speaker 0 files were backed up outside the repository before replacement.
+
+## D19 (2026-11-29)
+
+Decision: regenerate the committed Marathi clips with Piper speaker id **3** (`mrt_02624`) of `mr_IN-google-medium`, `length_scale` 1.1. Backup speaker id is **0** (`mrt_01523`). Reason: Dhruv listened to speakers 0–8 speaking the same four existing phrases and selected 3. A fluent Marathi speaker approved the committed clip pronunciation on 2026-11-29. No row in `docs/MARATHI_STRINGS.md` was marked reviewed. Alternative: keep speaker 0. Not taken. Licence layers for the tool, the model repository, the ONNX file, the training data, and the generated clips are separated in `ATTRIBUTION.md`.
+
 ## D18 (2026-11-29)
 
 Decision: demo object photos, when Dhruv adds them, are CC BY 4.0. No photos of faces. There are no demo photos yet. Reason: Dhruv set the licence on 2026-11-29. Alternative: leave the photo licence unset. Not taken.

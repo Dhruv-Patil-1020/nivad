@@ -3,7 +3,9 @@
 
 Mode samples: one WAV per speaker (0–8) for three phrases, under assets-incoming/speakers/.
 Mode clips: every phrases.json line for one speaker, loudness-normalised mp3 in public/audio/mr/.
-Do not run clips until docs/MARATHI_STRINGS.md is reviewed and a speaker id is chosen.
+The committed clips use speaker 3, selected 2026-11-29. Backup speaker is 0.
+Clip pronunciation was approved by a fluent Marathi speaker 2026-11-29.
+docs/MARATHI_STRINGS.md is still unreviewed.
 """
 
 from __future__ import annotations

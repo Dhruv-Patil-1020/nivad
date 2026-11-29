@@ -96,7 +96,7 @@ The saved default is not touch mode. It asks for the microphone and still needs 
 | Add, edit, delete an item with a photo and a family recording; data survives reload | works | `inventory.spec.ts`. Photos are re-encoded JPEG, long edge at most 1024 px (`src/storage/images.test.ts`). |
 | Nineteen seed items, loaded once | works | `src/domain/seed.ts`. Settings has **डेमो डेटा पुन्हा भरा**. |
 | Seed photographs | not built | `public/demo/` contains `.gitkeep` only. Seed rows store no photo until a file is there. |
-| Piper clips for the seed phrases | works | 32 mp3 files and `manifest.json` in `public/audio/mr/`. Speaker 0 was not chosen by listening. `docs/MARATHI_STRINGS.md` is not family-reviewed. |
+| Piper clips for the seed phrases | works | 32 mp3 files and `manifest.json` in `public/audio/mr/`. Speaker 3 (`mrt_02624`) was selected on 2026-11-29; backup is speaker 0. Clip pronunciation was approved by a fluent Marathi speaker the same day. `docs/MARATHI_STRINGS.md` is not family-reviewed. |
 | Voice chain: family recording, clip, Marathi browser voice, tone; never English | works | `src/audio/output/voiceChain.test.ts`. |
 | Ranking from confirmed choices and time of day; **का पहिलं?** | works | `src/domain/ranking.test.ts` and `History.test.tsx`. Rejected rows do not change the order. |
 | Calibration screen | works | `src/ui/screens/Calibration.tsx`. No room measurement is filled in. |

@@ -4,7 +4,7 @@ Checked 2026-11-29 13:46 IST with `npm ls --omit=dev --all --json`. Each licence
 
 **GPL/AGPL runtime dependencies: none.** No licence string in the 22 packages below contains GPL or AGPL.
 
-Piper (`piper-tts`, GPL-3.0) is an offline clip generator. It is not an npm dependency and it is not copied into the image. See `ATTRIBUTION.md`. The committed clips in `public/audio/mr/` are CC BY-SA 4.0.
+Piper (`piper-tts` 1.8.0, `GPL-3.0-or-later` in the installed package metadata) is an offline clip generator. It is not an npm dependency and it is not copied into the image. See `ATTRIBUTION.md` for the model repository, the ONNX file, the training data, and the generated clips.
 
 ## Direct dependencies
 
@@ -49,6 +49,6 @@ Same `npm ls` tree. A package that is also direct is listed once, above.
 | Piece | Where it sits | Licence note |
 |---|---|---|
 | Nivad source | `LICENSE` | MIT |
-| Generated Marathi clips | `public/audio/mr/` | CC BY-SA 4.0, stated in `ATTRIBUTION.md` |
-| Piper and the voice file | used to generate clips, not in the image | GPL-3.0 tool; voice data CC BY-SA 4.0. Not a runtime npm dependency |
+| Generated Marathi clips | `public/audio/mr/` | Speaker 3 (`mrt_02624`), regenerated 2026-11-29; pronunciation approved by a fluent Marathi speaker the same day. See `ATTRIBUTION.md`. No separate output licence was found. |
+| Piper and the voice file | used to generate clips, not in the image | Package metadata `GPL-3.0-or-later`. Repository card `mit`. Marathi training set OpenSLR-64 is CC BY-SA 4.0. Not a runtime npm dependency |
 | Container build | `node:24-alpine`, then `nginx:1.30-alpine` | Base images, not npm packages in the list above |
