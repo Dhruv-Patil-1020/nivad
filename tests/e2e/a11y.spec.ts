@@ -1,0 +1,70 @@
+import { expectNoSeriousAxe } from './axe';
+import { expect, test } from './fixture';
+import { startTouch } from './touch';
+
+test('home has no serious axe violations', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'निवड' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'काय हवंय? — सुरू करा' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'वस्तू' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'इतिहास' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'सेटिंग्ज' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'थेट विचारा' })).toBeVisible();
+  await expect(page.getByText('संवादासाठी मदत · उपचार नाही')).toBeVisible();
+  await expectNoSeriousAxe(page);
+});
+
+test('communicate scanning has no serious axe violations', async ({ page }) => {
+  await startTouch(page);
+  await expect(page.getByRole('button', { name: 'वापरायची वस्तू' })).toBeVisible();
+  await expect(page.locator('[data-flow-state="scan.speaking"], [data-flow-state="scan.listening"]')).toBeVisible();
+  await expectNoSeriousAxe(page);
+});
+
+test('communicate confirm has no serious axe violations', async ({ page }) => {
+  await startTouch(page);
+  await page.getByRole('button', { name: 'वापरायची वस्तू' }).click();
+  await page.getByRole('button', { name: 'काठी' }).click();
+  await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
+  await expectNoSeriousAxe(page);
+});
+
+test('result has no serious axe violations', async ({ page }) => {
+  await startTouch(page);
+  await page.getByRole('button', { name: 'वापरायची वस्तू' }).click();
+  await page.getByRole('button', { name: 'काठी' }).click();
+  await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
+  await page.getByRole('button', { name: 'हो' }).click();
+  await expect(page.locator('[data-flow-state="result"]')).toBeVisible();
+  await expectNoSeriousAxe(page);
+});
+
+test('inventory has no serious axe violations', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'वस्तू' }).click();
+  await expect(page.getByRole('heading', { name: 'वापरायची वस्तू' })).toBeVisible();
+  await expectNoSeriousAxe(page);
+});
+
+test('item editor has no serious axe violations', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'वस्तू' }).click();
+  await page.getByRole('button', { name: '+ नवीन वस्तू' }).click();
+  await expect(page.getByRole('textbox', { name: 'नाव (मराठीत)' })).toBeVisible();
+  await expectNoSeriousAxe(page);
+});
+
+test('calibration has no serious axe violations', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'सेटिंग्ज' }).click();
+  await page.getByRole('button', { name: 'पुन्हा कॅलिब्रेट करा' }).click();
+  await expect(page.getByRole('heading', { name: '३ सेकंद शांत राहा' })).toBeVisible();
+  await expectNoSeriousAxe(page);
+});
+
+test('settings has no serious axe violations', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'सेटिंग्ज' }).click();
+  await expect(page.getByRole('heading', { name: 'सेटिंग्ज' })).toBeVisible();
+  await expectNoSeriousAxe(page);
+});

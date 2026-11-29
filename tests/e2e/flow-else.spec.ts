@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture';
 import { expectNoMicrophone, startTouch } from './touch';
 
 test('दुसरं काही at item level opens the next page', async ({ page }) => {

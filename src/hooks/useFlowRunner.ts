@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cancelSpeech, getMarathiVoice, speak } from '../audio/output/browserTts';
+import { loadClipManifest } from '../audio/clips';
 import { clipManifest } from '../audio/output/clipManifest';
 import { sharedPlayer, type AudioPlayer } from '../audio/output/player';
 import { resolveVoice, type ClipManifest, type ResolvedVoice } from '../audio/output/voiceChain';
@@ -188,20 +189,27 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     async (effect: Extract<Effect, { type: 'play' }>, gen: number) => {
       setAudioState('playing');
       try {
-        const marathi = await speechRef.current.marathiAvailable();
+        const request = {
+          recording: effect.clip.recording,
+          seedClipKey: effect.clip.seedClipKey,
+          labelMr: effect.labelMr,
+        };
+        await loadClipManifest();
         if (generation.current !== gen) return;
-        const voice = resolveVoice(
-          {
-            recording: effect.clip.recording,
-            seedClipKey: effect.clip.seedClipKey,
-            labelMr: effect.labelMr,
-          },
-          manifestRef.current,
-          {
+        // A saved clip does not need a speech-synthesis voice list. That lookup
+        // waits up to 1.5 s and would push the listen window past the test burst.
+        let voice = resolveVoice(request, manifestRef.current, {
+          voices: [],
+          preference: preferenceRef.current,
+        });
+        if (voice.kind === 'tone') {
+          const marathi = await speechRef.current.marathiAvailable();
+          if (generation.current !== gen) return;
+          voice = resolveVoice(request, manifestRef.current, {
             voices: marathi ? [{ lang: 'mr-IN' }] : [],
             preference: preferenceRef.current,
-          },
-        );
+          });
+        }
         if (voice.kind === 'tone') {
           setCaption(voice.caption);
           const tone = audioRef.current.playTone?.(150) ?? Promise.resolve();

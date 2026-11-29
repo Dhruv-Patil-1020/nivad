@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture';
 import { startVoice } from './voice';
 
 test('two bursts confirm the item in voice mode @haha', async ({ page }) => {

@@ -10,7 +10,7 @@
   --color-ink-muted: #55524c;
   --color-line: #d9d1c4;
   --color-control-border: #7d7466;
-  --color-primary: #0b5d5a;
+  --color-primary: #0b565a;
   --color-primary-soft: #dcefec;
   --color-listen: #7a3c00;
   --color-listen-soft: #fff1e0;
@@ -19,7 +19,7 @@
   --color-confirm-soft: #e3f3e7;
   --color-danger: #a1251b;
   --color-danger-soft: #fbe7e4;
-  --color-focus: #0b5d5a;
+  --color-focus: #0b565a;
 
   --font-sans: "Noto Sans Devanagari Variable", system-ui, sans-serif;
 

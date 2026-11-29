@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture';
 import { startVoice } from './voice';
 
 test('silence runs to paused with no possible selection @silence', async ({ page }) => {

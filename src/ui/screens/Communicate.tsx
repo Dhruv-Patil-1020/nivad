@@ -49,8 +49,15 @@ export function Communicate({ initialGuessId = null, onHome, onAddItem }: Commun
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const target = event.target instanceof HTMLElement ? event.target : null;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        runner.stop();
+        return;
+      }
+      // The stage button's own press selects once. Handling it here as well skips a level.
+      if (target?.closest('[data-stage]')) return;
       const inField = Boolean(target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable));
-      const onOtherButton = Boolean(target?.closest('button') && !target.closest('[data-stage]'));
+      const onOtherButton = Boolean(target?.closest('button'));
       const action = keyAction(event.key, runner.state, inField, onOtherButton);
       if (action === 'stop') {
         event.preventDefault();

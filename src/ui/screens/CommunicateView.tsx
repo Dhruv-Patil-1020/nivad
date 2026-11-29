@@ -1,4 +1,4 @@
-import { Check, Plus, RotateCw, X } from 'lucide-react';
+import { Check, Plus, RotateCw } from 'lucide-react';
 import { useRef } from 'react';
 import type { PressEvent } from 'react-aria-components';
 import type { FlowContext, FlowState, MicErrorReason } from '../../domain/flow/events';
@@ -14,6 +14,7 @@ import {
 } from '../../domain/flow/selectors';
 import { mr } from '../../domain/strings.mr';
 import { BigButton } from '../components/BigButton';
+import { ConfirmBar } from '../components/ConfirmBar';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { MicMeter } from '../components/MicMeter';
 import type { MeterReading } from '../../hooks/useVocalSwitch';
@@ -205,15 +206,8 @@ export function CommunicateView({
                 {mr['cat.else']}
               </BigButton>
             ) : null}
-            {controls.no ? (
-              <BigButton variant="secondary" size="person" icon={X} className="run-action run-no" onPress={onConfirmPress(onNo)}>
-                {mr['confirm.no']}
-              </BigButton>
-            ) : null}
-            {controls.yes ? (
-              <BigButton variant="confirm" size="person" icon={Check} className="run-action run-yes" onPress={onConfirmPress(onYes)}>
-                {mr['confirm.yes']}
-              </BigButton>
+            {controls.no && controls.yes ? (
+              <ConfirmBar onNo={onConfirmPress(onNo)} onYes={onConfirmPress(onYes)} />
             ) : null}
             {controls.restart ? (
               <BigButton variant="primary" size="person" icon={RotateCw} className="run-action" onPress={onRestart}>

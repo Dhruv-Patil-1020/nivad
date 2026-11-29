@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture';
 
 test('fake capture changes the live dBFS when the burst plays', async ({ page }) => {
   await page.goto('/?micdebug=1');

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture';
 import { expectNoMicrophone, watchMicrophone } from './touch';
 
 test('direct guess opens read-back for the chosen item', async ({ page }) => {

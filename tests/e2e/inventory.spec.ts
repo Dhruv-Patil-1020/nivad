@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixture';
 
 const objectPhoto = path.join(process.cwd(), 'tests/fixtures/images/test-object.jpg');
 const widePhoto = path.join(process.cwd(), 'tests/fixtures/images/wide-exif.jpg');
@@ -45,14 +46,6 @@ async function storedItem(page: Page, label: string) {
 }
 
 test('add, reload, edit, and delete an item with a photo', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => {
-    errors.push(error.message);
-  });
-
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   await page.getByRole('button', { name: 'वस्तू' }).click();
@@ -104,7 +97,6 @@ test('add, reload, edit, and delete an item with a photo', async ({ page }) => {
   await dialog.getByRole('button', { name: 'काढून टाका' }).click();
   await expect(page.getByText('मोठी छत्री')).toHaveCount(0);
   await expect(page.getByText('काठी')).toBeVisible();
-  expect(errors).toEqual([]);
 });
 
 test('a wide photo is stored as a jpeg no wider than 1024 and without the source comment', async ({ page }) => {

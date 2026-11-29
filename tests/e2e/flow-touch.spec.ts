@@ -1,13 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture';
 import { expectNoMicrophone, startTouch } from './touch';
 
 test('touch flow reaches a confirmed result without the microphone', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
-
   await startTouch(page);
   await expect(page.getByRole('button', { name: 'वापरायची वस्तू' })).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/stage3-scanning.png' });
@@ -31,5 +25,4 @@ test('touch flow reaches a confirmed result without the microphone', async ({ pa
   await expect(page.locator('[data-outcome="confirmed"]')).toHaveCount(1);
   await expect(page.locator('[data-outcome="confirmed"]')).toContainText('काठी');
   await expectNoMicrophone(page);
-  expect(errors).toEqual([]);
 });

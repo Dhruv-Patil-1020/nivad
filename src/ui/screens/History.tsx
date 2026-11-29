@@ -88,7 +88,7 @@ function HistoryRow({ row, item }: { row: Selection; item: Item | undefined }) {
     <article data-outcome={row.outcome} className="flex items-center gap-3 rounded-control border border-line bg-surface px-4 py-3">
       <div className="flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-sunk">
         {src ? (
-          <img src={src} alt="" className="h-full w-full object-contain" />
+          <img src={src} alt={label} className="h-full w-full object-contain" />
         ) : (
           <Icon aria-hidden="true" size={32} className="text-ink-muted" />
         )}

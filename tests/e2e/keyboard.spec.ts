@@ -1,0 +1,39 @@
+import { expect, test } from './fixture';
+import { startTouch } from './touch';
+
+async function tabTo(page: import('@playwright/test').Page, name: string): Promise<void> {
+  const button = page.getByRole('button', { name });
+  await expect(button).toBeVisible();
+  for (let step = 0; step < 12; step += 1) {
+    if (await button.evaluate((element) => element === document.activeElement)) return;
+    await page.keyboard.press('Tab');
+  }
+  await expect(button).toBeFocused();
+}
+
+test('keyboard selects and confirms the touch flow', async ({ page }) => {
+  await page.goto('/?testTiming=1&mode=touch');
+  await tabTo(page, 'काय हवंय? — सुरू करा');
+  await page.keyboard.press('Enter');
+
+  await tabTo(page, 'वापरायची वस्तू');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'काठी' })).toBeVisible();
+  await expect(page.locator('[data-flow-state="possible"]')).toHaveCount(0);
+
+  await tabTo(page, 'काठी');
+  await page.keyboard.press(' ');
+  await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
+  await tabTo(page, 'हो');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-flow-state="result"]')).toBeVisible();
+  await expect(page.locator('.result-line')).toHaveText('आबांनी हे निवडलं');
+});
+
+test('escape stops a run and returns home', async ({ page }) => {
+  await startTouch(page);
+  await expect(page.getByRole('button', { name: 'वापरायची वस्तू' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'काय हवंय? — सुरू करा' })).toBeVisible();
+  await expect(page.locator('[data-audio-state="playing"]')).toHaveCount(0);
+});

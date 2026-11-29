@@ -119,7 +119,7 @@ export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProp
               <Radio
                 key={category.id}
                 value={category.id}
-                className="flex min-h-[72px] cursor-pointer items-center gap-3 rounded-control border-2 border-line bg-surface px-4 data-[focus-visible]:outline data-[focus-visible]:outline-offset-[3px] data-[selected]:border-primary data-[selected]:bg-primary-soft"
+                className="flex min-h-[72px] cursor-pointer items-center gap-3 rounded-control border-2 border-control-border bg-surface px-4 data-[focus-visible]:outline data-[focus-visible]:outline-offset-[3px] data-[selected]:border-primary data-[selected]:bg-primary-soft"
               >
                 <Icon aria-hidden="true" size={28} className="shrink-0 text-primary" />
                 <span className="text-body-lg font-[600]">{category.labelMr}</span>

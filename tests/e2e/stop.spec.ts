@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture';
 import { startTouch } from './touch';
 
 async function stoppedAtHome(page: import('@playwright/test').Page): Promise<void> {

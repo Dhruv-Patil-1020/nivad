@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture';
 import { expectNoMicrophone, startTouch } from './touch';
 
 test('नाही returns to the next item and logs a rejection', async ({ page }) => {

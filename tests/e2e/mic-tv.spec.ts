@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture';
 import { seedQuietFloor } from './voice';
 
 // Chrome's noise suppressor gates this file into silence and short peaks.

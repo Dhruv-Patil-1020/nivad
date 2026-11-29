@@ -62,16 +62,23 @@ export function clipUrlFor(key: string): string | undefined {
   return publicPath(`audio/mr/${row.file}`);
 }
 
-export async function loadClipManifest(): Promise<void> {
-  try {
-    const response = await fetch(publicPath('audio/mr/manifest.json'));
-    if (!response.ok) {
-      manifest = {};
-      return;
-    }
-    const body = (await response.json()) as ClipManifestFile;
-    manifest = body && typeof body === 'object' ? body : {};
-  } catch {
-    manifest = {};
+let loading: Promise<void> | null = null;
+
+export function loadClipManifest(): Promise<void> {
+  if (!loading) {
+    loading = (async () => {
+      try {
+        const response = await fetch(publicPath('audio/mr/manifest.json'));
+        if (!response.ok) {
+          manifest = {};
+          return;
+        }
+        const body = (await response.json()) as ClipManifestFile;
+        manifest = body && typeof body === 'object' ? body : {};
+      } catch {
+        manifest = {};
+      }
+    })();
   }
+  return loading;
 }

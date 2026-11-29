@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture';
 
 test('a denied microphone offers one tap into touch mode @nomic', async ({ page }) => {
   await page.addInitScript(() => {
