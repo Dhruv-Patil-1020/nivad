@@ -11,7 +11,7 @@ Status on each line is one of: todo, doing, done, cut.
 - [ ] Backlog — Dhruv listens to `assets-incoming/speakers/spk*_readback.wav` and replaces Piper speaker 0 if he dislikes it — todo
 - [x] Stage 6 — Ranking (R1, R2, R3) — done
 - [ ] Stage 7 — Caregiver speech, P2 (V1, V2, V3) — todo
-- [x] Stage 8 — End-to-end quality (Q1, Q2, Q3, Q4, Q5, Q6) — done
+- [x] Stage 8 — End-to-end quality (Q1, Q2, Q3, Q4, Q5, Q6) — done. Re-checked 2026-11-29 13:31 IST: Q1–Q6 pass.
 - [ ] Stage 9 — Packaging (P1, P2, P3, P4; also C1–C8 and C12, re-checked at Stage 10) — todo
 - [ ] Stage 10 — Independent audit (G10: C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12 on a fresh clone) — todo
 - [ ] S-LIVE — GitHub Pages HTTPS link, P2 (no criterion ID in ACCEPTANCE_CRITERIA.md; related risk R18) — todo

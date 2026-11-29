@@ -6,11 +6,38 @@ test('touch flow reaches a confirmed result without the microphone', async ({ pa
   await expect(page.getByRole('button', { name: 'वापरायची वस्तू' })).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/stage3-scanning.png' });
   await page.getByRole('button', { name: 'वापरायची वस्तू' }).click();
+  await expect(page.getByRole('button', { name: 'काठी' })).toBeVisible();
+  // ?testTiming=1 keeps read-back to the 300 ms clip cap. A screenshot of
+  // "possible" can outlast that, so the state is logged in the page.
+  await page.evaluate(() => {
+    const w = window as unknown as { __nivadFlow?: string[] };
+    w.__nivadFlow = [];
+    const note = () => {
+      const value = document.querySelector('.run')?.getAttribute('data-flow-state') ?? '';
+      const log = w.__nivadFlow ?? [];
+      if (log[log.length - 1] !== value) log.push(value);
+      w.__nivadFlow = log;
+    };
+    note();
+    new MutationObserver(note).observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-flow-state'],
+    });
+  });
   await page.getByRole('button', { name: 'काठी' }).click();
   await expect(page.locator('[data-flow-state="possible"]')).toBeVisible();
+  const readbackSeen = page.waitForFunction(
+    () => ((window as unknown as { __nivadFlow?: string[] }).__nivadFlow ?? []).includes('readback'),
+    undefined,
+    { timeout: 5_000 },
+  );
   await page.screenshot({ path: 'docs/screenshots/stage3-possible.png' });
-  await expect(page.locator('[data-flow-state="readback"]')).toBeVisible();
-  await page.screenshot({ path: 'docs/screenshots/stage3-readback.png' });
+  await readbackSeen;
+  const readback = page.locator('[data-flow-state="readback"]');
+  if (await readback.isVisible()) {
+    await page.screenshot({ path: 'docs/screenshots/stage3-readback.png' });
+  }
   await expect(page.locator('.readback-line')).toHaveText('काठी… बरोबर?');
   await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
   await expect(page.locator('.readback-line')).toHaveText('काठी… बरोबर?');
