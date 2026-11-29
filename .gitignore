@@ -13,3 +13,8 @@ coverage/
 *.log
 scripts/tts/.venv/
 scripts/tts/.cache/
+
+# Family portraits for this machine's demo only. Do not commit them.
+public/demo/son.jpg
+public/demo/daughter-in-law.jpg
+public/demo/grandson.jpg

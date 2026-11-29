@@ -98,7 +98,7 @@ Imported only the five provided files. Each was re-encoded with the long edge at
 
 ## Familiar pictures (2026-11-30, later)
 
-Pictures for the rows that still had only an icon. Each is a square JPEG, long edge 1024, metadata stripped. They are not photographs of the family's own things. `doctor.jpg` is a generated doctor in a white coat, not a real person. The family photographs that were shared were not added: they show people's faces, and **मुलगा**, **सून** and **नातू** stay icons until a photo is added on the phone.
+Pictures for the rows that still had only an icon. Each is a square JPEG, long edge 1024, metadata stripped. They are not photographs of the family's own things. `doctor.jpg` is a generated doctor in a white coat, not a real person. The family photographs are on this machine only, as gitignored `public/demo/son.jpg`, `daughter-in-law.jpg` and `grandson.jpg`. They are not in the commit. **डॉक्टर** stays the generated picture that is in the repository. A browser that already stored the seed needs **डेमो डेटा पुन्हा भरा**.
 
 | Picture | Row |
 |---|---|
@@ -117,6 +117,8 @@ Pictures for the rows that still had only an icon. Each is a square JPEG, long e
 
 Checked 2026-11-30 02:33 IST. `npm run typecheck` exited 0. `npx vitest run src/domain/seed.test.ts` printed `Test Files  1 passed (1)` and `Tests  3 passed (3)`. A `vite-node` print listed 16 rows with a `seedPhotoUrl` and left मुलगा, सून and नातू as `-`. On the dev server at `http://127.0.0.1:3000/`, the वस्तू list loaded each new picture at `naturalWidth` 1024, and those three people had no `img`. `node deck/build-pdf.mjs` printed `wrote` `deck/Nivad-pitch.pdf`.
 
+Checked again at 02:42 IST after the local family files were added. `npm run typecheck` exited 0. The same seed test printed `Tests  3 passed (3)`. `vite-node` printed `मुलगा demo/son.jpg`, `सून demo/daughter-in-law.jpg`, `नातू demo/grandson.jpg`, and `डॉक्टर demo/doctor.jpg`. A fresh page on `http://127.0.0.1:5174/` showed those four pictures. `git check-ignore` matched the three family files, and `git status` did not list them.
+
 ## Next tasks (in order)
 
 1. Do not start Stage 10 from this session. C12 has no audit report. The public fresh-clone of `9c560e1` printed `PASS`.
@@ -129,7 +131,7 @@ Checked 2026-11-30 02:33 IST. `npm run typecheck` exited 0. `npx vitest run src/
 
 - GitHub and public visibility are done. `https://github.com/Dhruv-Patil-1020/nivad` is `PUBLIC`.
 - Wispr Flow is confirmed. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
-- Object photos are in, including the later household pictures (radio, water, tea, meal, fruit, the six comfort rows, and a doctor). **मुलगा**, **सून** and **नातू** still have no photo. `shawl.jpg` is not a seed item. A browser that already loaded the seed needs **डेमो डेटा पुन्हा भरा**.
+- Object photos are in, including the later household pictures. **मुलगा**, **सून** and **नातू** show gitignored local files on this machine (`son.jpg`, `daughter-in-law.jpg`, `grandson.jpg`). Those three files are not in the repository. `shawl.jpg` is not a seed item. A browser that already loaded the seed needs **डेमो डेटा पुन्हा भरा**.
 - Nothing for the string review: Dhruv reviewed the rows on 2026-11-29.
 - The manual audio checklist in `docs/AUDIO_TEST_LOG.md`. It is blank. No home-try note.
 

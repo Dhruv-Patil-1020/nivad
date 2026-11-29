@@ -80,7 +80,7 @@ Touch mode, no microphone:
 
 The committed clips play in full on this path. A first run can take longer than 60 seconds. `?testTiming=1` shortens clips for tests; leave it off for a demo.
 
-The saved default is not touch mode. It asks for the microphone and still needs the **हो** tap. Sixteen seed items have a picture. **मुलगा**, **सून** and **नातू** stay as icons until a family adds a photo on the phone. `shawl.jpg` is in `public/demo/` for the add-an-item step and is not a seed item.
+The saved default is not touch mode. It asks for the microphone and still needs the **हो** tap. Sixteen seed items have a picture in the repository. **मुलगा**, **सून** and **नातू** show a picture only when this machine has the gitignored files `public/demo/son.jpg`, `daughter-in-law.jpg` and `grandson.jpg`. Those three files are not in the repository. `shawl.jpg` is for the add-an-item step and is not a seed item.
 
 ## What is real and what is not
 
@@ -95,7 +95,7 @@ The saved default is not touch mode. It asks for the microphone and still needs 
 | Keyboard: Tab, Enter, Space, Escape | works | `keyboard.spec.ts` in the Stage 8 run. |
 | Add, edit, delete an item with a photo and a family recording; data survives reload | works | `inventory.spec.ts`. Photos are re-encoded JPEG, long edge at most 1024 px (`src/storage/images.test.ts`). |
 | Nineteen seed items, loaded once | works | `src/domain/seed.ts`. Settings has **डेमो डेटा पुन्हा भरा**. |
-| Seed photographs | partly | `public/demo/` holds pictures for the object, food and comfort rows, plus a doctor (`ATTRIBUTION.md`). `seedPhotoUrl` is set only when that file exists. **मुलगा**, **सून** and **नातू** have no photo. The shawl is not a seed item. A browser that already has the old seed needs **डेमो डेटा पुन्हा भरा** in सेटिंग्ज to pick up the pictures. |
+| Seed photographs | partly | `public/demo/` holds pictures for the object, food and comfort rows, plus a doctor (`ATTRIBUTION.md`). `seedPhotoUrl` is set only when that file exists. **मुलगा**, **सून** and **नातू** use gitignored local files and are not in the repository. The shawl is not a seed item. A browser that already has the old seed needs **डेमो डेटा पुन्हा भरा** in सेटिंग्ज. |
 | Piper clips for the seed phrases | works | 32 mp3 files and `manifest.json` in `public/audio/mr/`. Speaker 3 (`mrt_02624`) was selected on 2026-11-29; backup is speaker 0. The wording and the committed clips were reviewed by Dhruv Patil, a Marathi speaker, on 2026-11-29 (`docs/MARATHI_STRINGS.md`). |
 | Voice chain: family recording, clip, Marathi browser voice, tone; never English | works | `src/audio/output/voiceChain.test.ts`. |
 | Ranking from confirmed choices and time of day; **का पहिलं?** | works | `src/domain/ranking.test.ts` and `History.test.tsx`. Rejected rows do not change the order. |
