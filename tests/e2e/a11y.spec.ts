@@ -1,4 +1,6 @@
-import { expectNoSeriousAxe } from './axe';
+import { expectNoAxeRules, expectNoSeriousAxe } from './axe';
+
+const runLandmarks = ['landmark-one-main', 'page-has-heading-one', 'region'];
 import { expect, test } from './fixture';
 import { startTouch } from './touch';
 
@@ -19,6 +21,7 @@ test('communicate scanning has no serious axe violations', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'वापरायची वस्तू' })).toBeVisible();
   await expect(page.locator('[data-flow-state="scan.speaking"], [data-flow-state="scan.listening"]')).toBeVisible();
   await expectNoSeriousAxe(page);
+  await expectNoAxeRules(page, runLandmarks);
 });
 
 test('communicate confirm has no serious axe violations', async ({ page }) => {
@@ -27,6 +30,7 @@ test('communicate confirm has no serious axe violations', async ({ page }) => {
   await page.getByRole('button', { name: 'काठी' }).click();
   await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
   await expectNoSeriousAxe(page);
+  await expectNoAxeRules(page, runLandmarks);
 });
 
 test('result has no serious axe violations', async ({ page }) => {
@@ -37,6 +41,7 @@ test('result has no serious axe violations', async ({ page }) => {
   await page.getByRole('button', { name: 'हो' }).click();
   await expect(page.locator('[data-flow-state="result"]')).toBeVisible();
   await expectNoSeriousAxe(page);
+  await expectNoAxeRules(page, runLandmarks);
 });
 
 test('inventory has no serious axe violations', async ({ page }) => {

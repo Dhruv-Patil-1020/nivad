@@ -300,3 +300,14 @@ describe('Communicate controls', () => {
     expect(onYes).toHaveBeenCalledOnce();
   });
 });
+
+describe('Communicate landmarks', () => {
+  it('renders one main landmark and exactly one h1 in every run state', () => {
+    for (const state of states()) {
+      const view = renderState(state);
+      expect(screen.getAllByRole('main'), flowStateName(state)).toHaveLength(1);
+      expect(screen.getAllByRole('heading', { level: 1 }), flowStateName(state)).toHaveLength(1);
+      view.unmount();
+    }
+  });
+});

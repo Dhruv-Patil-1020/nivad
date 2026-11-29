@@ -122,12 +122,15 @@ export function CommunicateView({
           ? 'readback'
           : 'speaking';
   const suggest = 'suggestTouch' in state && state.suggestTouch;
+  // These states render their own visible <h1>; every other state uses the level label as the page heading.
+  const ownHeading = state.kind === 'prompt' || state.kind === 'somethingElse' || state.kind === 'paused';
+  const level = levelLabel(state, ctx);
 
   return (
-    <div className="run" data-flow-state={state.kind === 'scan' ? `scan.${state.phase}` : state.kind} data-audio-state={audioState}>
+    <main className="run" data-flow-state={state.kind === 'scan' ? `scan.${state.phase}` : state.kind} data-audio-state={audioState}>
       <LiveRegion text={announcement.text} politeness={announcement.politeness} />
       <header className="run-header">
-        <p>{levelLabel(state, ctx)}</p>
+        {ownHeading ? <p>{level}</p> : <h1>{level}</h1>}
         {dots ? <ProgressDots index={dots.index} total={dots.total} /> : <span />}
       </header>
       {showLayers ? <MicMeter db={meter?.db ?? -80} threshold={meter?.threshold ?? null} /> : null}
@@ -234,6 +237,6 @@ export function CommunicateView({
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
