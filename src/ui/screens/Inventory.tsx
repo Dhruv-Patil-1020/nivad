@@ -1,6 +1,7 @@
 import { ArrowLeft, Pencil, Plus, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Button } from 'react-aria-components';
+import { clipUrlFor } from '../../audio/clips';
 import { categories } from '../../domain/categories';
 import { mr } from '../../domain/strings.mr';
 import type { Item } from '../../domain/types';
@@ -99,6 +100,12 @@ export function Inventory({ onBack, onAdd, onEdit }: InventoryProps) {
   );
 }
 
+function voiceBadge(item: Item): string {
+  if (item.recording && item.recording.size > 0) return mr['voice.family'];
+  if (item.seedClipKey && clipUrlFor(item.seedClipKey)) return mr['voice.computer'];
+  return mr['badge.no-voice'];
+}
+
 function ItemRow({
   item,
   fallbackIcon,
@@ -125,7 +132,7 @@ function ItemRow({
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-body-lg font-[600] break-words">{item.labelMr}</p>
-        {item.recording ? null : <p className="text-caption text-ink-muted">{mr['badge.no-voice']}</p>}
+        <p className="text-caption text-ink-muted">{voiceBadge(item)}</p>
       </div>
       {item.recording ? (
         <Button

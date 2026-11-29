@@ -23,7 +23,7 @@ npm run dev
 
 ## Status
 
-Work in progress. The vocal switch is in. The saved default stays `voice-caregiver-confirm` until the real-device counts in `docs/AUDIO_TEST_LOG.md` are filled in. Voice modes ask for the microphone on Start. Touch and caregiver modes do not. Noise suppression defaults to on; Settings can turn it off for a comparison.
+Work in progress. The vocal switch is in. Committed Marathi clips use Piper speaker 0 for now; that id was not chosen by listening, and the family has not reviewed the strings. The saved default stays `voice-caregiver-confirm` until the real-device counts in `docs/AUDIO_TEST_LOG.md` are filled in. Voice modes ask for the microphone on Start. Touch and caregiver modes do not. Noise suppression defaults to on; Settings can turn it off for a comparison.
 
 ## Test timing
 

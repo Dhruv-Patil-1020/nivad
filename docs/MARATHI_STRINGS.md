@@ -122,7 +122,10 @@ Every row is prefilled from the blueprint §6 and §9 and from the design system
 | err.mic-busy | मायक्रोफोन वापरता येत नाही. | The microphone could not be used. | Recording, device busy or unreadable (`NotReadableError`) | no | no |
 | err.clip | या वस्तूचा आवाज वाजला नाही. | This item's sound did not play. | Caregiver notice when a clip fails; the flow continues | no | no |
 | err.no-voice | या वस्तूचा आवाज नाही — रेकॉर्ड करा. | This item has no voice — please record it. | Visual-only fallback; caregiver prompt | no | no |
-| badge.no-voice | आवाज नाही | No voice | Inventory badge when an item has no recording | no | no |
+| badge.no-voice | आवाज नाही | No voice | Inventory badge when an item has no recording and no clip | no | no |
+| voice.family | घरचा आवाज | Family voice | Inventory badge when a family recording is stored | no | no |
+| voice.computer | संगणक आवाज | Computer voice | Inventory badge when a generated clip exists | no | no |
+| prompt.record | प्रश्न घरच्या आवाजात रेकॉर्ड करा | Record the question in a family voice | Settings, prompt recording | no | no |
 | err.offline | इंटरनेट नाही — बोलून शोधणं बंद आहे. | No internet — spoken search is off. | Offline; caregiver speech recognition only | no | no |
 | err.storage | माहिती साठवता आली नाही. | The information could not be stored. | Save failed (storage blocked or full) | no | no |
 | err.photo | फोटो उघडता आला नाही. पुन्हा प्रयत्न करा. | The photo could not be opened. Try again. | Photo picker | no | no |

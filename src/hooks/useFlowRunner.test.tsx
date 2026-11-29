@@ -6,7 +6,7 @@ import { mr } from '../domain/strings.mr';
 import { estimateMs } from '../domain/flow/timing';
 import { defaultSettings } from '../storage/settings';
 import type { Item } from '../domain/types';
-import { useFlowRunner, type AudioPort, type Clock, type MicPort } from './useFlowRunner';
+import { useFlowRunner, type AudioPort, type Clock, type MicPort, type SpeechPort } from './useFlowRunner';
 
 const manifest: ClipManifest = { urlFor: () => null };
 
@@ -17,6 +17,12 @@ function clock(): Clock {
     now: () => 1_700_000_000_000,
   };
 }
+
+const quietSpeech: SpeechPort = {
+  speak: () => Promise.resolve(),
+  cancel() {},
+  marathiAvailable: () => Promise.resolve(false),
+};
 
 function hangingAudio(): AudioPort {
   return {
@@ -41,7 +47,7 @@ describe('useFlowRunner', () => {
       settings: { ...defaultSettings, responseMode: 'touch' as const },
     };
     const { result } = renderHook(() =>
-      useFlowRunner({ snapshot, audio, clock: clock(), manifest, search: '' }),
+      useFlowRunner({ snapshot, audio, speech: quietSpeech, clock: clock(), manifest, search: '' }),
     );
 
     expect(result.current.state.kind).toBe('prompt');
@@ -74,7 +80,7 @@ describe('useFlowRunner', () => {
       },
     };
     const { result } = renderHook(() =>
-      useFlowRunner({ snapshot, audio, clock: clock(), manifest, search: '' }),
+      useFlowRunner({ snapshot, audio, speech: quietSpeech, clock: clock(), manifest, search: '' }),
     );
 
     await act(async () => {
@@ -117,6 +123,7 @@ describe('useFlowRunner', () => {
       useFlowRunner({
         snapshot,
         audio: hangingAudio(),
+        speech: quietSpeech,
         clock: timers,
         manifest,
         mic,

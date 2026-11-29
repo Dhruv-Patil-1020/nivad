@@ -11,3 +11,5 @@ blob-report/
 coverage/
 .DS_Store
 *.log
+scripts/tts/.venv/
+scripts/tts/.cache/

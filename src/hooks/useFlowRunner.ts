@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { cancelSpeech, getMarathiVoice, speak } from '../audio/output/browserTts';
 import { clipManifest } from '../audio/output/clipManifest';
 import { sharedPlayer, type AudioPlayer } from '../audio/output/player';
 import { resolveVoice, type ClipManifest, type ResolvedVoice } from '../audio/output/voiceChain';
@@ -9,12 +10,26 @@ import { buildFlowContext } from '../domain/flow/options';
 import { readRunOverride } from '../domain/flow/testOverride';
 import { cappedMs } from '../domain/flow/timing';
 import { mr } from '../domain/strings.mr';
-import type { Item, Settings } from '../domain/types';
+import type { Item, Settings, VoicePreference } from '../domain/types';
 import { addSelection } from '../storage/history';
 import { ensureSeed, listItems } from '../storage/items';
 import { getSettings, updateSettings } from '../storage/settings';
 
-export type AudioPort = Pick<AudioPlayer, 'unlock' | 'play' | 'stop' | 'on'>;
+export type AudioPort = Pick<AudioPlayer, 'unlock' | 'play' | 'stop' | 'on'> & {
+  playTone?(ms: number): Promise<void>;
+};
+
+export type SpeechPort = {
+  speak(text: string): Promise<void>;
+  cancel(): void;
+  marathiAvailable(): Promise<boolean>;
+};
+
+const browserSpeech: SpeechPort = {
+  speak,
+  cancel: cancelSpeech,
+  marathiAvailable: async () => Boolean(await getMarathiVoice()),
+};
 
 export type MicPort = {
   arm(): void;
@@ -50,6 +65,7 @@ export type FlowRunnerOptions = {
   snapshot?: RunnerSnapshot;
   load?: () => Promise<RunnerSnapshot>;
   audio?: AudioPort;
+  speech?: SpeechPort;
   mic?: MicPort;
   clock?: Clock;
   manifest?: ClipManifest;
@@ -69,10 +85,13 @@ function isAudioFailed(state: FlowState): boolean {
 
 export function useFlowRunner(options: FlowRunnerOptions = {}) {
   const audioRef = useRef<AudioPort>(options.audio ?? sharedPlayer());
+  const speechRef = useRef<SpeechPort>(options.speech ?? browserSpeech);
   const micRef = useRef<MicPort>(options.mic ?? noopMic);
   const clockRef = useRef<Clock>(options.clock ?? browserClock);
   const manifestRef = useRef<ClipManifest>(options.manifest ?? clipManifest);
+  const preferenceRef = useRef<VoicePreference>('family-first');
   audioRef.current = options.audio ?? audioRef.current;
+  speechRef.current = options.speech ?? speechRef.current;
   micRef.current = options.mic ?? micRef.current;
   clockRef.current = options.clock ?? clockRef.current;
   manifestRef.current = options.manifest ?? manifestRef.current;
@@ -132,7 +151,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
   const applyRef = useRef<(next: FlowState) => void>(() => undefined);
 
   const playCapped = useCallback(
-    async (voice: Exclude<ResolvedVoice, { kind: 'none' }>) => {
+    async (voice: Extract<ResolvedVoice, { kind: 'blob' | 'url' }>) => {
       const source = voice.kind === 'blob' ? { blob: voice.blob } : { url: voice.url };
       const cap = ctxRef.current?.clipCapMs;
       if (!cap) {
@@ -168,6 +187,8 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     async (effect: Extract<Effect, { type: 'play' }>, gen: number) => {
       setAudioState('playing');
       try {
+        const marathi = await speechRef.current.marathiAvailable();
+        if (generation.current !== gen) return;
         const voice = resolveVoice(
           {
             recording: effect.clip.recording,
@@ -175,11 +196,25 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
             labelMr: effect.labelMr,
           },
           manifestRef.current,
+          {
+            voices: marathi ? [{ lang: 'mr-IN' }] : [],
+            preference: preferenceRef.current,
+          },
         );
-        if (voice.kind === 'none') {
+        if (voice.kind === 'tone') {
           setCaption(voice.caption);
+          const tone = audioRef.current.playTone?.(150) ?? Promise.resolve();
           const ok = await wait(cappedMs(voice.estimateMs, ctxRef.current?.clipCapMs));
+          void tone;
           if (!ok || generation.current !== gen) return;
+          setAudioState('idle');
+          dispatchRef.current({ type: 'CLIP_ENDED' });
+          return;
+        }
+        if (voice.kind === 'speech') {
+          setCaption(null);
+          await speechRef.current.speak(voice.text);
+          if (generation.current !== gen) return;
           setAudioState('idle');
           dispatchRef.current({ type: 'CLIP_ENDED' });
           return;
@@ -244,6 +279,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     generation.current += 1;
     clearTimers();
     audioRef.current.stop();
+    speechRef.current.cancel();
     micRef.current.disarm();
     setAudioState('idle');
     setCaption(null);
@@ -269,6 +305,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       const override = readRunOverride(
         search ?? (typeof window === 'undefined' ? '' : window.location.search),
       );
+      preferenceRef.current = data.settings.voicePreference;
       const built = buildFlowContext({
         items: data.items,
         responseMode: override.mode ?? data.settings.responseMode,
@@ -295,6 +332,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       generation.current += 1;
       clearTimers();
       audioRef.current.stop();
+      speechRef.current.cancel();
       micRef.current.disarm();
     };
   }, [clearTimers, options.load, options.search, options.snapshot]);

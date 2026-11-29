@@ -3,5 +3,7 @@ dist
 .git
 playbook
 assets-incoming
+scripts/tts/.venv
+scripts/tts/.cache
 test-results
 playwright-report

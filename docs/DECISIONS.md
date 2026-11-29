@@ -50,3 +50,13 @@ Command: `npm view "$p" version license engines.node --json` for each package be
 ## D16 (2026-11-29)
 
 Decision: keep `noiseSuppression` defaulting to on, and store it on the settings row with `audioDebug`. The recorder calls `claimExclusive` before `getUserMedia`, which stops the switch stream first. Reason: blueprint §7.2 asks for the constraint and for one microphone owner. The automated Chrome run showed the suppressor gates `tv-babble.wav` (mostly digital silence). With suppression off, the same file stayed above a −45 dBFS gate and did not confirm. The product default is unchanged until a room trial says otherwise. Alternative: default the suppressor off on the basis of the fake-file run alone. Not taken.
+
+## D17 (2026-11-29)
+
+Decision: generate the committed Marathi clips with Piper speaker id **0** of `mr_IN-google-medium`, `length_scale` 1.1. Reason: a temporary choice so Stage 5 can ship clips. An assistant picked speaker 0 without listening. No row in `docs/MARATHI_STRINGS.md` was marked reviewed. Alternative: wait for a listened choice. Not taken, because Dhruv asked for speaker 0 now and a later replacement.
+
+Backlog: Dhruv will listen to the readback samples in `assets-incoming/speakers/spk0_readback.wav` through `spk8_readback.wav` and replace speaker 0 if he dislikes it. Regenerating is `scripts/tts/.venv/bin/python scripts/tts/generate_clips.py --mode clips --speaker <id>`.
+
+## D18 (2026-11-29)
+
+Decision: demo object photos, when Dhruv adds them, are CC BY 4.0. No photos of faces. There are no demo photos yet. Reason: Dhruv set the licence on 2026-11-29. Alternative: leave the photo licence unset. Not taken.

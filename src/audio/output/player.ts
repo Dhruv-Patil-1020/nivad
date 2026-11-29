@@ -22,6 +22,7 @@ export class AudioPlayer {
   private blobSeq = 0;
   private playId = 0;
   private node: AudioBufferSourceNode | null = null;
+  private tone: OscillatorNode | null = null;
   private finish: (() => void) | null = null;
   private readonly listeners: Record<'playing' | 'ended', Set<Listener>> = {
     playing: new Set(),
@@ -80,14 +81,67 @@ export class AudioPlayer {
     });
   }
 
+  /** Neutral 150 ms tone at −24 dBFS. Not speech. */
+  playTone(ms = 150): Promise<void> {
+    const id = ++this.playId;
+    this.stopNode(false);
+    this.stopTone();
+    const ctx = this.requireContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    gain.gain.value = 10 ** (-24 / 20);
+    osc.frequency.value = 440;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    this.tone = osc;
+    this.emit('playing');
+    return new Promise((resolve) => {
+      const finish = () => {
+        if (this.tone === osc) this.tone = null;
+        try {
+          gain.disconnect();
+        } catch {
+          /* already disconnected */
+        }
+        if (id === this.playId) this.emit('ended');
+        resolve();
+      };
+      osc.onended = finish;
+      try {
+        osc.start();
+        osc.stop(ctx.currentTime + ms / 1000);
+      } catch {
+        finish();
+      }
+    });
+  }
+
   stop(): void {
     this.playId += 1;
     const finish = this.finish;
     this.finish = null;
-    const hadNode = Boolean(this.node);
+    const hadNode = Boolean(this.node) || Boolean(this.tone);
     this.stopNode(false);
+    this.stopTone();
     if (hadNode) this.emit('ended');
     finish?.();
+  }
+
+  private stopTone(): void {
+    const osc = this.tone;
+    this.tone = null;
+    if (!osc) return;
+    osc.onended = null;
+    try {
+      osc.stop();
+    } catch {
+      /* already stopped */
+    }
+    try {
+      osc.disconnect();
+    } catch {
+      /* already disconnected */
+    }
   }
 
   private requireContext(): AudioContext {

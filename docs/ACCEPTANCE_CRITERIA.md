@@ -86,12 +86,12 @@ Status values used here: `pass`, `todo`.
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
-| M1 | `docs/MARATHI_STRINGS.md` marked reviewed by Dhruv before final generation. | todo | — |
-| M2 | `scripts/tts/generate_clips.py` regenerates every clip in `public/audio/mr/` from `scripts/tts/phrases.json`; the voice file revision and sha256 are recorded in `scripts/tts/README.md`. | todo | — |
-| M3 | Dhruv's chosen speaker ID recorded in `docs/DECISIONS.md`. | todo | — |
-| M4 | Voice chain order works: family recording → Piper clip → Marathi `speechSynthesis` → visual-only; never an English voice (unit test on voice selection with a fake voice list). | todo | — |
-| M5 | Family prompt recording ("काय हवंय आबा?") replaces the generic prompt when present. | todo | — |
-| M6 | `ATTRIBUTION.md` credits Piper and the voice dataset (CC BY-SA 4.0). | todo | — |
+| M1 | `docs/MARATHI_STRINGS.md` marked reviewed by Dhruv before final generation. | todo | 2026-11-29: every spoken row is still Reviewed: no. Dhruv explicitly asked to generate with speaker 0 anyway and not mark the rows reviewed. |
+| M2 | `scripts/tts/generate_clips.py` regenerates every clip in `public/audio/mr/` from `scripts/tts/phrases.json`; the voice file revision and sha256 are recorded in `scripts/tts/README.md`. | pass | `generate_clips.py --mode clips --speaker 0` wrote 32 mp3s and `manifest.json`. Voice commit `7d1912925c997866f80a3948d2122926c87a6058`. onnx sha256 `c6a6e32a2e0791e0651a2df6758c46d06f1edf7c7041a0c2671657836343ccf0`. json sha256 `69f67397abae6715d0f44366437817d7cbf8b3d72fe293be07d712f5979b05cc`. |
+| M3 | Dhruv's chosen speaker ID recorded in `docs/DECISIONS.md`. | pass | D17: speaker 0, temporary, not listened to. Backlog is to replace it after Dhruv hears the readback samples. |
+| M4 | Voice chain order works: family recording → Piper clip → Marathi `speechSynthesis` → visual-only; never an English voice (unit test on voice selection with a fake voice list). | pass | `voiceChain.test.ts`: family before clip; piper-first swaps them; `mr-IN` speaks; `en-US`, `hi-IN`, and an empty list fall through to the tone. |
+| M5 | Family prompt recording ("काय हवंय आबा?") replaces the generic prompt when present. | pass | `buildFlowContext` with `promptRecording` keeps that blob and omits `seedClipKey`. |
+| M6 | `ATTRIBUTION.md` credits Piper and the voice dataset (CC BY-SA 4.0). | pass | `ATTRIBUTION.md` names Piper GPL-3.0 as an offline tool, the voice commit, OpenSLR-64 CC BY-SA 4.0, and the clips as CC BY-SA 4.0. |
 
 ### G6: Ranking (Stage 6)
 

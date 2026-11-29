@@ -17,6 +17,7 @@ import type { ResponseMode } from '../../domain/types';
 import { useSettings } from '../../hooks/useSettings';
 import { resetDemoData } from '../../storage/items';
 import { updateSettings } from '../../storage/settings';
+import { VoiceRecorder } from '../components/VoiceRecorder';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -147,6 +148,20 @@ export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
         >
           {mr['debug.title']}
         </Switch>
+        <section className="flex flex-col gap-3">
+          <h3 className="text-body-lg font-[650]">{mr['prompt.record']}</h3>
+          <VoiceRecorder
+            recording={settings.promptRecording}
+            recordingMime={settings.promptRecordingMime}
+            onChange={(result) =>
+              void patch(
+                result
+                  ? { promptRecording: result.blob, promptRecordingMime: result.mime }
+                  : { promptRecording: undefined, promptRecordingMime: undefined },
+              )
+            }
+          />
+        </section>
         <BigButton variant="secondary" onPress={onCalibrate}>
           {mr['settings.recalibrate']}
         </BigButton>
