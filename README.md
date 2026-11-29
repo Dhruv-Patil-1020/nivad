@@ -150,6 +150,4 @@ The production npm graph and the GPL/AGPL check are in `docs/LICENCES.md`. Voice
 
 ## Built with
 
-The build was done with AI coding agents in Cursor.
-
-Wispr Flow: waiting for Dhruv to confirm.
+The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
