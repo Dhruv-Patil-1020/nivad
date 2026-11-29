@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Nivad (निवड) — pitch deck, India Runs on Voice Round 2</title>
+<style>
+  @font-face {
+    font-family: 'Noto Sans Devanagari';
+    src: url('fonts/noto-sans-devanagari-devanagari-wght-normal.woff2') format('woff2');
+    font-weight: 100 900;
+    unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF;
+  }
+  @font-face {
+    font-family: 'Noto Sans Devanagari';
+    src: url('fonts/noto-sans-devanagari-latin-wght-normal.woff2') format('woff2');
+    font-weight: 100 900;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  :root {
+    --bg: #FBF7F0; --surface: #FFFFFF; --sunk: #F2ECE2; --ink: #1C1B19; --muted: #55524C;
+    --line: #D9D1C4; --primary: #0B5D5A; --primary-soft: #DCEFEC; --listen: #7A3C00;
+    --possible: #1F3A93; --confirm: #145C2E; --confirm-soft: #E3F3E7; --danger: #A1251B;
+  }
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #e9e4da; }
+  body { font-family: 'Noto Sans Devanagari', system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { width: 1280px; height: 720px; background: var(--bg); position: relative; overflow: hidden; padding: 52px 64px 64px; display: flex; flex-direction: column; page-break-after: always; break-after: page; margin: 0 auto 24px; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  @media print { html, body { background: var(--bg); } .slide { margin: 0; } }
+  .tag { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; font-size: 15px; font-weight: 650; letter-spacing: .02em; color: var(--primary); background: var(--primary-soft); border-radius: 999px; padding: 6px 14px; margin-bottom: 14px; }
+  h1 { font-size: 40px; line-height: 1.2; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+  h2 { font-size: 21px; line-height: 1.35; font-weight: 650; color: var(--primary); margin-bottom: 8px; }
+  p, li { font-size: 19px; line-height: 1.5; }
+  .lead { font-size: 22px; line-height: 1.5; color: var(--ink); max-width: 1000px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; line-height: 1.45; color: var(--muted); }
+  .mr { font-weight: 650; }
+  ul { padding-left: 22px; } li { margin-bottom: 6px; }
+  .footer { position: absolute; left: 64px; right: 64px; bottom: 22px; display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; flex: 1; min-height: 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; }
+  .phones { display: flex; gap: 18px; align-items: flex-start; }
+  .phone { width: 122px; flex: none; }
+  .phone img { width: 122px; height: auto; border-radius: 14px; border: 1px solid var(--line); display: block; background: var(--surface); }
+  .phone p { font-size: 13.5px; line-height: 1.35; margin-top: 6px; color: var(--muted); }
+  .phone p b { color: var(--ink); font-weight: 650; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.4; }
+  th { text-align: left; font-weight: 650; color: var(--primary); border-bottom: 2px solid var(--primary); padding: 7px 10px 7px 0; }
+  td { border-bottom: 1px solid var(--line); padding: 7px 10px 7px 0; vertical-align: top; }
+  .num { font-size: 34px; font-weight: 700; color: var(--primary); line-height: 1.1; }
+  .stat { margin-bottom: 14px; }
+  .stat p { font-size: 16px; line-height: 1.4; }
+  .estimate { border: 2px dashed var(--listen); background: #FFF6EA; border-radius: 16px; padding: 16px 20px; }
+  .estimate .num { color: var(--listen); }
+  .pill { display: inline-block; font-size: 13px; font-weight: 650; border-radius: 999px; padding: 2px 10px; margin-right: 6px; }
+  .pill.ok { background: var(--confirm-soft); color: var(--confirm); }
+  .pill.no { background: #FBE7E4; color: var(--danger); }
+  .pill.plan { background: #FFF1E0; color: var(--listen); }
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 2px 0 12px; }
+  .step { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .step b { display: block; color: var(--primary); font-size: 14px; margin-bottom: 4px; }
+  .step > span { font-size: 16px; line-height: 1.35; display: block; }
+  .layers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .layer { border-radius: 14px; padding: 12px 14px; border: 2px solid var(--line); background: var(--surface); }
+  .layer b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .layer span { font-size: 15px; line-height: 1.35; color: var(--muted); display: block; }
+  .layer.l1 { border-color: var(--line); } .layer.l2 { border-color: var(--listen); } .layer.l3 { border-style: dashed; border-color: var(--possible); } .layer.l4 { border-color: var(--confirm); background: var(--confirm-soft); }
+  .title-slide { justify-content: center; }
+  .title-slide h1 { font-size: 64px; margin-bottom: 18px; }
+  .brand { font-size: 28px; font-weight: 700; color: var(--primary); margin-bottom: 26px; }
+  .quote { font-size: 26px; line-height: 1.5; border-left: 6px solid var(--primary); padding-left: 22px; max-width: 900px; }
+  .links p { font-size: 18px; line-height: 1.6; }
+  .links a { color: var(--primary); text-decoration: none; font-weight: 650; }
+  .phase { border-left: 4px solid var(--primary); padding: 2px 0 2px 16px; margin-bottom: 16px; }
+  .phase h2 { margin-bottom: 4px; }
+  .phase p, .phase li { font-size: 17px; }
+  .src li { font-size: 13.5px; line-height: 1.45; margin-bottom: 4px; word-break: break-all; }
+</style>
+</head>
+<body>
+
+<!-- 1. Title -->
+<section class="slide title-slide">
+  <div class="brand">निवड · Nivad</div>
+  <h1>One familiar choice at a time.</h1>
+  <p class="quote">When someone understands what is said but cannot name what they want, Nivad walks through <b>their own things</b> in Marathi, and they choose with one sound or one tap. Nothing is spoken as a request until it is confirmed.</p>
+  <div class="links" style="margin-top:34px">
+    <p>Working prototype · Track: Everyday access · Language: Marathi</p>
+    <p>Code: <a>github.com/Dhruv-Patil-1020/nivad</a> (public) · Live: <a>dhruv-patil-1020.github.io/nivad</a></p>
+    <p class="muted">Dhruv Patil · Scaler × Wispr Flow — India Runs on Voice, Round 2</p>
+  </div>
+  <div class="footer"><span>Nivad is a communication aid. It is not therapy, diagnosis or treatment.</span><span>1</span></div>
+</section>
+
+<!-- 2. Problem -->
+<section class="slide">
+  <span class="tag">1 · Problem and solution</span>
+  <h1>The guessing game</h1>
+  <div class="grid2" style="grid-template-columns: 1.15fr .85fr">
+    <div>
+      <p class="lead">My grandfather wanted his walking stick. He understood us. He could not say the word. We guessed spectacles, then water, then everything else, and he grew frustrated.</p>
+      <h2 style="margin-top:22px">Who has this problem</h2>
+      <ul>
+        <li>Adults who <b>understand</b> what is said but <b>cannot name</b> what they want, after a stroke or another neurological illness. Many can still make a sound or a tap.</li>
+        <li>The family members and hired attendants beside them, who guess one idea at a time.</li>
+      </ul>
+      <h2 style="margin-top:14px">Why guessing fails</h2>
+      <ul>
+        <li>The guesses come from the caregiver's head, in random order. The right item may never be offered.</li>
+        <li>Picture-board apps expect the person to navigate pages, and most boards are generic, not his own things.</li>
+      </ul>
+    </div>
+    <div class="card" style="align-self:start">
+      <h2>What already works in care</h2>
+      <p style="font-size:17px">Speech-language professionals use <b>partner-assisted scanning</b>: the partner offers options one at a time, always including "something else", and reads the choice back.</p>
+      <p class="small" style="margin-top:8px">Source: Burkhart, partner-assisted auditory scanning ("systematize 20 Questions").</p>
+      <p style="font-size:17px; margin-top:14px">People with severe aphasia matched words to <b>their own photos</b> far more accurately than to generic photos or icons: 97% vs 54% vs 33% (n = 8).</p>
+      <p class="small" style="margin-top:8px">Source: McKelvey et al. 2010, small study.</p>
+      <p style="font-size:17px; margin-top:14px"><b>Nivad turns that practice into a spoken, personal, Marathi routine on a phone.</b></p>
+    </div>
+  </div>
+  <div class="footer"><span>No medical details of any family member are used in this deck.</span><span>2</span></div>
+</section>
+
+<!-- 3. Solution flow -->
+<section class="slide">
+  <span class="tag">1 · Problem and solution</span>
+  <h1>How Nivad works: one end-to-end flow</h1>
+  <div class="flow">
+    <div class="step"><b>1 · Start</b><span>Caregiver taps <span class="mr">काय हवंय? — सुरू करा</span>. Nivad asks <span class="mr">काय हवंय?</span></span></div>
+    <div class="step"><b>2 · Categories</b><span>Spoken in Marathi one at a time: things to use, food and drink, body and comfort, a person, something else.</span></div>
+    <div class="step"><b>3 · His own things</b><span>Items with family photos and family voice recordings, one at a time.</span></div>
+    <div class="step"><b>4 · Possible choice</b><span>A short sound ("हा") or a tap marks it. Read back: <span class="mr">काठी… बरोबर?</span></span></div>
+    <div class="step"><b>5 · Confirmed</b><span>Caregiver taps <span class="mr">हो</span> (default). Result: <span class="mr">आबांनी हे निवडलं</span></span></div>
+  </div>
+  <div class="phones">
+    <div class="phone"><img src="img/category.png" alt="Category scan screen"><p><b>Listening</b>, one category</p></div>
+    <div class="phone"><img src="img/item.png" alt="Item screen"><p><b>One item</b> at a time</p></div>
+    <div class="phone"><img src="img/confirm.png" alt="Confirm screen"><p><b>Read-back</b>, then हो / नाही</p></div>
+    <div class="phone"><img src="img/result.png" alt="Result screen"><p><b>Confirmed</b> request</p></div>
+    <div class="card" style="flex:1; padding:14px 18px">
+      <h2 style="font-size:18px">Safety built into the flow</h2>
+      <div class="layers" style="grid-template-columns:1fr 1fr; gap:8px">
+        <div class="layer l1"><b>Sound</b><span>level meter moves</span></div>
+        <div class="layer l2"><b>Possible response</b><span>a short burst, 150–1500 ms</span></div>
+        <div class="layer l3"><b>Selection</b><span>"हे?", read back</span></div>
+        <div class="layer l4"><b>Confirmed</b><span>only after हो (or a 2nd sound in voice-only mode)</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Screens captured from the live prototype on 29 Nov 2026. Seed items show icons until a family adds photos.</span><span>3</span></div>
+</section>
+
+<!-- 4. What is built -->
+<section class="slide">
+  <span class="tag">1 · Problem and solution</span>
+  <h1>What is built, and how it is verified</h1>
+  <div class="grid2">
+    <div>
+      <table>
+        <tr><th>Built and working</th><th>Evidence in the repo</th></tr>
+        <tr><td>Touch flow to a confirmed request</td><td>Playwright, local build and Docker</td></tr>
+        <tr><td>Sound marks a possible choice; read-back</td><td>Fake-microphone browser tests</td></tr>
+        <tr><td>Family inventory: photo, Marathi label, family voice</td><td>Survives reload (IndexedDB)</td></tr>
+        <tr><td>32 Marathi clips; never an English voice</td><td>Voice-chain unit tests</td></tr>
+        <tr><td>Time-of-day ordering from confirmed choices</td><td>Ranking unit tests</td></tr>
+        <tr><td>Stop, reject, something else, keyboard</td><td>Browser tests</td></tr>
+        <tr><td>Docker: <code>docker compose up</code>, no keys, no .env</td><td>Fresh clone from GitHub</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="stat"><div class="num">102 / 102</div><p>unit tests (Vitest), 29 Nov 2026</p></div>
+      <div class="stat"><div class="num">68 / 68</div><p>browser tests (Playwright), local build and Docker</p></div>
+      <div class="stat"><div class="num">0</div><p>serious or critical accessibility violations (axe) on 8 screens; person-facing text contrast ≥ 7:1</p></div>
+      <div class="stat"><div class="num">5,798</div><p>meaningful original lines of code (non-blank, non-comment, excluding tests)</p></div>
+      <p class="small">Counts are from the commands in the README; run them on a fresh clone to check.</p>
+    </div>
+  </div>
+  <div class="footer"><span>No AI model and no API key are used at runtime.</span><span>4</span></div>
+</section>
+
+<!-- 5. Who it is for -->
+<section class="slide">
+  <span class="tag">2 · Who it is for — users and scale</span>
+  <h1>Who it is for</h1>
+  <div class="grid2" style="grid-template-columns: 1fr 1fr 1fr; gap:24px">
+    <div>
+      <h2>The user and the operator</h2>
+      <p style="font-size:17px"><b>User:</b> an adult who understands what is said, cannot name what they want, and can still make a sound or a tap.</p>
+      <p style="font-size:17px; margin-top:10px"><b>Operator:</b> the family caregiver or hired attendant beside them. Bedridden adults in one Indian study had about <b>3 caregivers</b> each; none of the hired helpers were trained.</p>
+      <p class="small" style="margin-top:6px">Source: Chandigarh study of 100 bedridden adults (PMC3180935).</p>
+      <p style="font-size:17px; margin-top:10px"><b>First segment:</b> Marathi-speaking families in Maharashtra, reached through speech-language therapists and stroke-support groups. Not yet sized.</p>
+    </div>
+    <div>
+      <h2>Evidence (population figures)</h2>
+      <div class="stat"><div class="num" style="font-size:28px">9.38 million</div><p>people living after stroke in India (GBD 2021). <b>Context, not users.</b></p></div>
+      <div class="stat"><div class="num" style="font-size:28px">27.9–40.4%</div><p>of acute-stroke patients had aphasia in Indian hospital series (Delhi, Kolkata); 42–48% of those were expressive-type.</p></div>
+      <div class="stat"><div class="num" style="font-size:28px">770,800</div><p>people with Parkinson's in India (GBD 2019).</p></div>
+      <div class="stat"><div class="num" style="font-size:28px">15,311</div><p>registered audiologists and speech therapists, one combined category (RCI 2023-24).</p></div>
+    </div>
+    <div>
+      <div class="estimate">
+        <h2 style="color:var(--listen)">Model, not a count</h2>
+        <div class="num" style="font-size:30px">≈ 0.2–1.1 million</div>
+        <p style="font-size:16px">Indian adults who understand but cannot reliably say what they want (central guess ≈ 0.5 million).</p>
+        <p class="small" style="margin-top:8px">9.38M × 10–20% chronic aphasia × 20–45% expressive-type, plus Parkinson's 770,800 × 3.5–22% severe/profound speech impairment, plus ALS ≈ 5–20k. The weakest input is the chronic-aphasia share: there is no Indian community study.</p>
+      </div>
+      <p class="small" style="margin-top:12px">Dementia (≈ 8.8M) is excluded: comprehension declines too. Full source list on the last slide.</p>
+    </div>
+  </div>
+  <div class="footer"><span>Every number above carries its source; the estimate is the author's arithmetic.</span><span>5</span></div>
+</section>
+
+<!-- 6. Dependencies -->
+<section class="slide">
+  <span class="tag">3 · Dependencies — voice tools, models, services, cost</span>
+  <h1>Dependencies: small, local and free to run</h1>
+  <div class="grid2" style="grid-template-columns: 1.35fr .65fr">
+    <table>
+      <tr><th>Piece</th><th>What it does</th><th>Where it runs</th><th>Cost</th></tr>
+      <tr><td>Web Audio API</td><td>Sound detector: level threshold, burst length, cooldown. Not speech recognition</td><td>On the phone</td><td>₹0</td></tr>
+      <tr><td>Piper voice <code>mr_IN-google-medium</code></td><td>32 Marathi clips, generated once and committed. Data: OpenSLR-64, CC BY-SA 4.0</td><td>Offline tool; Piper (GPL-3.0) is not shipped</td><td>₹0</td></tr>
+      <tr><td>MediaRecorder</td><td>Family records each item's name in their own voice</td><td>On the phone</td><td>₹0</td></tr>
+      <tr><td>Browser Marathi voice</td><td>Only if no recording or clip exists; never English</td><td>On the phone, if available</td><td>₹0</td></tr>
+      <tr><td>IndexedDB (Dexie)</td><td>Photos, recordings, history, settings</td><td>On the phone</td><td>₹0</td></tr>
+      <tr><td>React, TypeScript, Vite</td><td>The app</td><td>Static files</td><td>₹0</td></tr>
+      <tr><td>Docker (nginx) / GitHub Pages</td><td>Serves the static build on port 3000 / the live link</td><td>Server holds no family data</td><td>₹0</td></tr>
+    </table>
+    <div>
+      <div class="card">
+        <h2>What it does not use</h2>
+        <ul style="font-size:17px">
+          <li>No AI model at runtime</li>
+          <li>No API keys, no .env</li>
+          <li>No cloud speech recognition</li>
+          <li>No accounts, no backend</li>
+        </ul>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Cost per family</h2>
+        <p style="font-size:17px">₹0 today on a phone the family already owns. Static hosting on a free tier.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Licences: app MIT; clips CC BY-SA 4.0; font OFL-1.1; no GPL/AGPL runtime dependency (docs/LICENCES.md).</span><span>6</span></div>
+</section>
+
+<!-- 7. Risks -->
+<section class="slide">
+  <span class="tag">3 · Dependencies — risks and fallbacks</span>
+  <h1>Risks, fallbacks and what is measured</h1>
+  <div class="grid2" style="grid-template-columns: 1.2fr .8fr">
+    <table style="font-size:15px; align-self:start">
+      <tr><th>Risk</th><th>Fallback in the prototype</th></tr>
+      <tr><td>TV, talking or a cough looks like a choice</td><td>Sounds over 1.5 s count as noise. Mic is off while Nivad speaks (+400 ms). A sound only marks a <b>possible</b> choice; the default needs the caregiver's <b>हो</b></td></tr>
+      <tr><td>A real response is missed</td><td>Per-device calibration; adjustable listening time; touch mode; caregiver mode</td></tr>
+      <tr><td>Microphone blocked or missing</td><td>Clear Marathi message and one tap to <span class="mr">स्पर्श वापरा</span> (touch)</td></tr>
+      <tr><td>No Marathi voice on the phone</td><td>Family recording → committed clip → Marathi browser voice → silent tone. Never English</td></tr>
+      <tr><td>Comprehension assumed too quickly</td><td>Not a software fix: a speech-language therapist should guide use</td></tr>
+    </table>
+    <div>
+      <div class="card" style="padding:16px 20px">
+        <h2 style="font-size:19px">Measured (automated, fake microphone files)</h2>
+        <ul style="font-size:15px">
+          <li>Short burst → possible choice and read-back; two bursts confirm only in voice-only mode</li>
+          <li>Silence → no selection</li>
+          <li>TV noise file, suppression off → 0 confirmations. One earlier noise file with suppression on did confirm, so the default waits for हो</li>
+        </ul>
+      </div>
+      <div class="card" style="margin-top:10px; padding:14px 20px; border-color: var(--listen)">
+        <h2 style="font-size:19px; color:var(--listen)">Not yet measured</h2>
+        <p style="font-size:15px">Real-room counts ("हा" out of 20; TV on, 10 runs) and any test with a person who cannot speak. No clinical validation.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Source: docs/AUDIO_TEST_LOG.md and the test suite in the repository.</span><span>7</span></div>
+</section>
+
+<!-- 8. Launch plan -->
+<section class="slide">
+  <span class="tag">4 · Launch plan — first users and growth</span>
+  <h1>Launch plan: small, supervised, honest</h1>
+  <div class="grid2">
+    <div>
+      <div class="phase"><h2>Now · December 2026</h2><p>Share the live link with our own family and 3–5 caregiver households we know. Caregivers photograph their person's own things, record the names, and note time-to-item against guessing. Not a clinical study.</p></div>
+      <div class="phase"><h2>Next · January–February 2027</h2><p>Ask a speech-language therapist to review the flow, the Marathi wording and who it should not be used for. Then a 10-family pilot through Pune rehabilitation and stroke-support channels (planned; none contacted yet).</p></div>
+      <div class="phase"><h2>Later</h2><p>Hindi and other language packs; a printable "how he says yes" card for new attendants; home-care agencies and hospital wards as distribution partners.</p></div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>What we will measure</h2>
+        <ul style="font-size:17px">
+          <li>Seconds to the right item, compared with guessing</li>
+          <li>Wrong selections and rejections per run</li>
+          <li>How often <span class="mr">दुसरं काही</span> is needed</li>
+          <li>Whether the Marathi audio is understood</li>
+          <li>Caregiver confidence and therapist feedback</li>
+        </ul>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>How first users find it</h2>
+        <p style="font-size:17px">A link and a QR code on a bedside card; no app store, no account. Free for families.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>No partnership, endorsement or pilot is claimed; every step above is a plan.</span><span>8</span></div>
+</section>
+
+<!-- 9. Competitors -->
+<section class="slide">
+  <span class="tag">Context · existing tools</span>
+  <h1>What exists already, honestly</h1>
+  <table style="font-size:15.5px">
+    <tr><th style="width:18%">Product</th><th style="width:38%">Has</th><th>Lacks for this job</th></tr>
+    <tr><td>Avaz (India)</td><td>Marathi and Hindi, own photos, recorded voice</td><td>No built-in spoken funnel, no voice switch, English interface</td></tr>
+    <tr><td>Jellow Care (IIT Bombay)</td><td>English, Hindi, Marathi; preset sentences; one-touch yes/no</td><td>Fixed phrases the person starts; no family photo funnel</td></tr>
+    <tr><td>Ace Centre Echo</td><td>Spoken (auditory) scanning tree</td><td>No sound switch, no photos, iOS only, Marathi not stated</td></tr>
+    <tr><td>Voxetu</td><td>Microphone "breath" switch for yes</td><td>No spoken scanning, no photo inventory, Marathi not stated (vendor claims)</td></tr>
+    <tr><td>Ryan's Voice</td><td>Listens to the partner; suggested replies plus yes/no/help/wait</td><td>iOS; Indian languages not listed; no re-selection check</td></tr>
+    <tr><td>Vocable</td><td>Free, open source; answers spoken yes/no and either-or questions</td><td>Listening mode is English only</td></tr>
+    <tr><td>iOS Switch Control (sound)</td><td>Fixed mouth sounds as switches</td><td>System-wide, not a vocabulary; "हा" is not one of the sounds</td></tr>
+  </table>
+  <p style="margin-top:16px; font-size:17px">Each piece exists somewhere. We found no product that combines a caregiver-started spoken walk-through in Marathi, the person's own photographed things, a sound as the switch, and a read-back confirmation. We do not claim to be first.</p>
+  <div class="footer"><span>Checked 27–28 Nov 2026 against each product's own page or store listing (links on the last slide).</span><span>9</span></div>
+</section>
+
+<!-- 10. Limits -->
+<section class="slide">
+  <span class="tag">Honest status</span>
+  <h1>What is not done yet</h1>
+  <div class="grid2">
+    <div>
+      <h2>Limits today</h2>
+      <ul>
+        <li>No test with a person who cannot speak; no clinical validation</li>
+        <li>Real-room microphone counts are not measured; the default therefore waits for the caregiver's <span class="mr">हो</span></li>
+        <li>The Marathi voice (Piper speaker 0) was chosen as a placeholder, without a listening review</li>
+        <li>The repository ships icons, not photos; families add their own</li>
+        <li>Data lives in one phone's browser; no backup or sync</li>
+        <li>Sound detection is not speech recognition and cannot tell a "हा" from a cough</li>
+      </ul>
+    </div>
+    <div class="card" style="align-self:start">
+      <h2>What Nivad will never claim</h2>
+      <ul style="font-size:17px">
+        <li>That it treats aphasia or improves recovery</li>
+        <li>That it knows what someone intends</li>
+        <li>That a detected sound is consent or a decision</li>
+        <li>That it replaces a speech-language therapist</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer"><span>The README's "What is real and what is not" table lists every feature with its evidence.</span><span>10</span></div>
+</section>
+
+<!-- 11. Close -->
+<section class="slide title-slide">
+  <div class="brand">निवड · Nivad</div>
+  <h1 style="font-size:52px">Communication shouldn't begin with guessing.</h1>
+  <p class="quote">Nivad helps people communicate what they need, one familiar choice at a time.</p>
+  <div class="links" style="margin-top:30px">
+    <p>Code: <a>github.com/Dhruv-Patil-1020/nivad</a> · Run: <code>docker compose up --build</code> → localhost:3000</p>
+    <p>Live: <a>dhruv-patil-1020.github.io/nivad</a></p>
+    <p class="muted">Built with AI coding agents in Cursor; prompts dictated with Wispr Flow.</p>
+  </div>
+  <div class="footer"><span>Dhruv Patil · Pune</span><span>11</span></div>
+</section>
+
+<!-- 12. Sources -->
+<section class="slide">
+  <span class="tag">Sources</span>
+  <h1 style="font-size:32px">Sources</h1>
+  <ul class="src">
+    <li>GBD 2021 stroke, India (people living after stroke, sum of subtypes): https://www.thelancet.com/cms/10.1016/S1474-4422(24)00369-7/attachment/221cc60c-4b50-4a37-9096-c1ba8c5fc9ac/mmc1.pdf</li>
+    <li>Bohra et al. 2015, aphasia in acute stroke, Delhi: https://pmc.ncbi.nlm.nih.gov/articles/PMC4683882/</li>
+    <li>Lahiri et al. 2020, aphasia in acute stroke, Kolkata: https://doi.org/10.1080/02687038.2019.1630597</li>
+    <li>Pedersen et al. 2004, aphasia type at one year: https://neuropsykolog.dk/artikler/Pedersen_2004_Aphasia.pdf</li>
+    <li>GBD 2019 neurological disorders, India (Parkinson's, motor neuron disease): https://www.thelancet.com/journals/langlo/article/PIIS2214-109X(21)00164-9/fulltext</li>
+    <li>Ho et al. 1999, speech impairment in Parkinson's: https://pubmed.ncbi.nlm.nih.gov/22387592/</li>
+    <li>LASI-DAD dementia prevalence (excluded): https://alz-journals.onlinelibrary.wiley.com/doi/10.1002/alz.12928</li>
+    <li>Rehabilitation Council of India, Annual Report 2023-24: https://cdnbbsr.s3waas.gov.in/s34f4eeef3a8c90dfceaddd5c6d64e4ebb/uploads/2025/07/202507141090347321.pdf</li>
+    <li>Caregivers of bedridden adults, Chandigarh: https://pmc.ncbi.nlm.nih.gov/articles/PMC3180935/</li>
+    <li>Burkhart, partner-assisted auditory scanning: https://lindaburkhart.com/wp-content/uploads/2016/07/Isaac_instructional_06.pdf</li>
+    <li>McKelvey et al. 2010, personal photos in AAC: https://pubs.asha.org/doi/10.1044/1058-0360(2009/08-0021)</li>
+    <li>Piper voices, mr_IN-google-medium (OpenSLR-64, CC BY-SA 4.0): https://huggingface.co/rhasspy/piper-voices</li>
+    <li>Avaz: https://avazapp.freshdesk.com/support/solutions/articles/11000104968 · Jellow Care: https://www.jellow.org/jellow-care.php · Echo: https://docs.acecentre.org.uk/products/echo/access-methods</li>
+    <li>Voxetu: https://voxetu.com/ · Ryan's Voice: https://rockshoretechnologies.com/ryans-voice · Vocable: https://www.vocable.app/ · iOS Switch Control: https://support.apple.com/en-ca/guide/iphone/iphc9d32b862/ios</li>
+  </ul>
+  <div class="footer"><span>Population estimate method: docs/DECK_TEXT_FINAL.md in the repository.</span><span>12</span></div>
+</section>
+
+</body>
+</html>
