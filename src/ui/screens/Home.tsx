@@ -4,7 +4,7 @@ import { unlockAudio } from '../../audio/output/player';
 import { readRunOverride } from '../../domain/flow/testOverride';
 import { mr } from '../../domain/strings.mr';
 import type { ResponseMode } from '../../domain/types';
-import { useSettings } from '../../hooks/useSettings';
+import { useSettingsState } from '../../hooks/useSettings';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import type { View } from '../navigation';
@@ -21,8 +21,10 @@ const modeCopy: Record<ResponseMode, string> = {
 };
 
 export function Home({ onNavigate }: HomeProps) {
-  const settings = useSettings();
-  const modeLine = settings.calibration
+  const { settings, loaded } = useSettingsState();
+  const modeLine = !loaded
+    ? ''
+    : settings.calibration
     ? `${modeCopy[settings.responseMode]} · ${mr['mode.calibrated']}`
     : modeCopy[settings.responseMode];
   return (
@@ -82,7 +84,9 @@ export function Home({ onNavigate }: HomeProps) {
             {mr['nav.guess']}
           </BigButton>
         </div>
-        <p className="text-center text-caption text-ink-muted">{modeLine}</p>
+        <p className="min-h-[1.5em] text-center text-caption text-ink-muted" data-mode-line={loaded ? 'loaded' : 'loading'}>
+          {modeLine}
+        </p>
       </div>
     </AppShell>
   );

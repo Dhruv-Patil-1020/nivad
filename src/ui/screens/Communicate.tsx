@@ -6,7 +6,7 @@ import { currentOption, flowStateName, keyAction } from '../../domain/flow/selec
 import type { CategoryId } from '../../domain/types';
 import type { Event, MicErrorReason } from '../../domain/flow/events';
 import { useFlowRunner } from '../../hooks/useFlowRunner';
-import { useSettings } from '../../hooks/useSettings';
+import { useSettingsState } from '../../hooks/useSettings';
 import { useVocalSwitch } from '../../hooks/useVocalSwitch';
 import { LiveRegion } from '../components/LiveRegion';
 import { StopButton } from '../components/StopButton';
@@ -20,7 +20,7 @@ type CommunicateProps = {
 };
 
 export function Communicate({ initialGuessId = null, onHome, onAddItem }: CommunicateProps) {
-  const settings = useSettings();
+  const { settings, loaded: settingsLoaded } = useSettingsState();
   const [touchNow, setTouchNow] = useState(false);
   const [micError, setMicError] = useState<MicErrorReason | null>(null);
   const search = typeof window === 'undefined' ? '' : window.location.search;
@@ -28,7 +28,7 @@ export function Communicate({ initialGuessId = null, onHome, onAddItem }: Commun
   const mode = touchNow ? 'touch' : (override.mode ?? settings.responseMode);
   const dispatchRef = useRef<(event: Event) => void>(() => undefined);
   const vocal = useVocalSwitch({
-    enabled: isVoiceMode(mode),
+    enabled: settingsLoaded && isVoiceMode(mode),
     noiseSuppression: settings.noiseSuppression,
     onSound: () => dispatchRef.current({ type: 'SOUND' }),
     onSustained: () => dispatchRef.current({ type: 'SUSTAINED_NOISE' }),
