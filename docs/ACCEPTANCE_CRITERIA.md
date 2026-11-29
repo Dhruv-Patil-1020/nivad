@@ -2,24 +2,24 @@
 
 Stage 0 copy of `playbook/ACCEPTANCE_CRITERIA.md`. The playbook file is unchanged. Every table has a Status column and an Evidence column for what this repository has actually shown. Where the playbook already had an Evidence column, that text is kept as "Required evidence". A criterion passes only with evidence: a command and its output, a test name and result, or a screenshot path. "Should work" is a fail.
 
-Status values used here: `pass`, `todo`.
+Status values used here: `pass`, `partial`, `todo`. `partial` means this stage checked the criterion and it is not fully met.
 
 ## Competition gates (G-COMP). Must all pass before submission
 
 | ID | Criterion | Required evidence | Status | Evidence |
 |---|---|---|---|---|
-| C1 | Repository is public on GitHub | `gh repo view --json visibility` shows `PUBLIC`; URL opens in a logged-out browser | todo | — |
-| C2 | `docker-compose.yml` at repo root | `ls docker-compose.yml` | pass | `ls -l docker-compose.yml` → `-rw-r--r--@ 1 dhruvpatil staff 106 Nov 28 23:37 docker-compose.yml` (repo root). Re-checked 2026-11-29 01:43 IST. |
-| C3 | Compose exposes the app port that reaches the app (`3000:3000` by default) | `docker compose config` shows ports; `curl -fsS http://localhost:3000` returns HTML containing `<html lang="mr"` and the app root | pass | 2026-11-29 01:43 IST: `docker compose config` ports `target: 3000`, `published: "3000"`. `curl -fsS -D - http://localhost:3000/` → `HTTP/1.1 200 OK`, body starts `<!doctype html>` / `<html lang="mr">`. `bash scripts/verify-compose.sh` checked `lang="mr"` and `id="root"`. |
-| C4 | Server binds to all interfaces in the container | nginx `listen 3000;` (no `127.0.0.1`); `docker compose exec nivad sh -c "netstat -tln \|\| ss -tln"` shows `0.0.0.0:3000` or `:::3000` | pass | 2026-11-29 01:43 IST: `docker compose exec nivad sh -c "netstat -tln || ss -tln"` printed `tcp 0 0 0.0.0.0:3000 0.0.0.0:* LISTEN`. `docker compose ps` ports: `0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp`. |
-| C5 | Main screen loads (not a default nginx page or a blank page) | Playwright test `home.spec.ts` against `http://localhost:3000` finds the heading "निवड" and the start button | pass | 2026-11-29 01:43 IST, container up: `npx playwright test tests/e2e/home.spec.ts tests/e2e/flow-touch.spec.ts --project=docker` → `✓ 1 [docker] › tests/e2e/home.spec.ts:3:1 › home screen @smoke (459ms)`. |
-| C6 | Starts without secrets and without `.env` | Fresh clone in `/tmp`, no `.env` present, `docker compose up --build -d` succeeds; `.env.example` exists and contains only safe placeholders | pass | 2026-11-29 01:45 IST: tar copy of the tree to `/tmp/nivad-stage3` (no `.git`, no `node_modules`). `test ! -e .env` printed `NO_ENV_OK`. `E2E=0 bash scripts/verify-compose.sh` exit 0: `nivad-stage3-nivad-1` `Up 10 seconds (healthy)`, ports `0.0.0.0:3000->3000/tcp`, curl 200 with `lang="mr"`, then `docker compose down`. `.env.example` is still only the comment and `NIVAD_PORT=3000`. This was a file copy, not `git clone`. |
-| C7 | No credentials committed | `scripts/check-secrets.sh` (git grep for key/token/secret/password patterns and `.env`) prints nothing suspicious | todo | — |
-| C8 | 300+ meaningful original lines | `node scripts/count-lines.mjs` reports non-blank, non-comment lines in `src/` excluding tests and generated files; number written in README | todo | — |
+| C1 | Repository is public on GitHub | `gh repo view --json visibility` shows `PUBLIC`; URL opens in a logged-out browser | todo | 2026-11-29 13:49 IST: `git remote -v` printed nothing. `gh repo view --json visibility,url` printed `no git remotes found`. No repository was created. Visibility was not changed. |
+| C2 | `docker-compose.yml` at repo root | `ls docker-compose.yml` | pass | 2026-11-29 13:49 IST: `ls -l docker-compose.yml` → `-rw-r--r--@ 1 dhruvpatil staff 106 Nov 28 23:37 docker-compose.yml`. |
+| C3 | Compose exposes the app port that reaches the app (`3000:3000` by default) | `docker compose config` shows ports; `curl -fsS http://localhost:3000` returns HTML containing `<html lang="mr"` and the app root | pass | 2026-11-29 13:49 IST: `docker compose config` shows `target: 3000`, `published: "3000"`. `curl -fsS -D - http://localhost:3000/` → `HTTP/1.1 200 OK`, `Content-Length: 637`. Body starts `<!doctype html>` and `<html lang="mr">`, and contains `id="root"`. `bash scripts/verify-compose.sh` the same afternoon exited 0 after checking `lang="mr"` and `id="root"`. |
+| C4 | Server binds to all interfaces in the container | nginx `listen 3000;` (no `127.0.0.1`); `docker compose exec nivad sh -c "netstat -tln \|\| ss -tln"` shows `0.0.0.0:3000` or `:::3000` | pass | 2026-11-29 13:49 IST: `nginx.conf` line 2 is `listen 3000;` with no `127.0.0.1`. `docker compose exec nivad sh -c "netstat -tln || ss -tln"` printed `tcp 0 0 0.0.0.0:3000 0.0.0.0:* LISTEN`. The same output also listed `127.0.0.11:36015`, which is not the app port. `docker compose ps` ports: `0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp`. |
+| C5 | Main screen loads (not a default nginx page or a blank page) | Playwright test `home.spec.ts` against `http://localhost:3000` finds the heading "निवड" and the start button | pass | 2026-11-29 13:49 IST, container up: `npx playwright test tests/e2e/home.spec.ts --project=docker` → `✓  1 [docker] › tests/e2e/home.spec.ts:4:1 › home screen @smoke (667ms)` and `1 passed (1.5s)`. |
+| C6 | Starts without secrets and without `.env` | Fresh clone in `/tmp`, no `.env` present, `docker compose up --build -d` succeeds; `.env.example` exists and contains only safe placeholders | partial | Earlier evidence was a tar copy to `/tmp/nivad-stage3`, not `git clone`. `.env.example` is one comment and `NIVAD_PORT=3000`. The git-clone check is `scripts/fresh-clone-test.sh`. Its output is not in this row yet. |
+| C7 | No credentials committed | `scripts/check-secrets.sh` (git grep for key/token/secret/password patterns and `.env`) prints nothing suspicious | pass | 2026-11-29 13:46 IST: `bash scripts/check-secrets.sh` printed `check-secrets: ok` and no other line. `git ls-files | grep -E '(^|/)\.env$'` printed nothing (`NO_TRACKED_ENV`). `.env.example` is one comment and `NIVAD_PORT=3000`. |
+| C8 | 300+ meaningful original lines | `node scripts/count-lines.mjs` reports non-blank, non-comment lines in `src/` excluding tests and generated files; number written in README | pass | 2026-11-29 13:46 IST: `node scripts/count-lines.mjs` printed `meaningful lines: 5782`. README "Tech and licences" records 5782. |
 | C9 | Core interaction works end to end | Playwright `flow-touch.spec.ts` passes in Docker build; video shows it live | pass | 2026-11-29 01:43 IST, against the container: `✓ 2 [docker] › tests/e2e/flow-touch.spec.ts:4:1 › touch flow reaches a confirmed result without the microphone (3.0s)` and `2 passed (3.9s)`. The public video is not recorded. |
 | C10 | Video ≤ 3:00, public or unlisted, shows the product working | Dhruv checks duration and opens the link logged out | todo | — |
 | C11 | Deck PDF readable with the four required sections | `deck/Nivad-pitch.pdf` opens; slide titles: "Problem and solution", "Who it is for", "Dependencies, costs, risks and fallbacks", "Launch plan" | todo | — |
-| C12 | README instructions verified by following them literally | Final audit log in `docs/AUDIT_REPORT.md` | todo | — |
+| C12 | README instructions verified by following them literally | Final audit log in `docs/AUDIT_REPORT.md` | partial | 2026-11-29 13:49 IST: Docker instructions were followed on this tree. `bash scripts/verify-compose.sh` exited 0, and curl against http://localhost:3000 returned the app HTML. `docs/AUDIT_REPORT.md` does not exist. `npm test` and `npm run test:e2e` were not re-run in this stage. The `git clone <url>` line has no real URL. |
 
 ## Stage gates
 
@@ -124,10 +124,10 @@ Status values used here: `pass`, `todo`.
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
-| P1 | C1–C8 pass. `scripts/verify-compose.sh` and `scripts/fresh-clone-test.sh` exist and pass. | todo | — |
-| P2 | README final: problem, one-line pitch, run steps, demo steps, what is real / not real, measured audio results, privacy, limits, licences, built-with-Wispr-Flow note (only if true), line count. | todo | — |
-| P3 | Dependency licence summary in `docs/LICENCES.md`; no GPL/AGPL runtime dependencies. | todo | — |
-| P4 | `docs/DEMO_SCRIPT.md` and deck text drafted. | todo | — |
+| P1 | C1–C8 pass. `scripts/verify-compose.sh` and `scripts/fresh-clone-test.sh` exist and pass. | partial | C2–C8 pass on the evidence in those rows. C1 does not. `bash scripts/verify-compose.sh` exited 0 on 2026-11-29 13:49 IST. `scripts/fresh-clone-test.sh` exists. Its git-clone result is recorded when that command has been run. |
+| P2 | README final: problem, one-line pitch, run steps, demo steps, what is real / not real, measured audio results, privacy, limits, licences, built-with-Wispr-Flow note (only if true), line count. | pass | `README.md` has the required sections. The pitch line matches the stage text. Line count 5782. Audio numbers are copied from `docs/AUDIO_TEST_LOG.md`. The room table is described as blank. Built with says AI coding agents in Cursor, then `Wispr Flow: waiting for Dhruv to confirm.` It does not say Wispr Flow was used. |
+| P3 | Dependency licence summary in `docs/LICENCES.md`; no GPL/AGPL runtime dependencies. | pass | 2026-11-29 13:46 IST: `npm ls --omit=dev --all --json` and each package's `license` field. 22 production packages. No licence string contained GPL or AGPL. `docs/LICENCES.md` lists them. Piper GPL-3.0 is not in that graph. |
+| P4 | `docs/DEMO_SCRIPT.md` and deck text drafted. | pass | `docs/DEMO_SCRIPT.md` is a 3:00 script. `docs/DECK_TEXT.md` has the ten slides and a claims table. Neither file is a video or a PDF. |
 
 ### G10: Independent audit
 

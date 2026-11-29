@@ -4,12 +4,12 @@ Copied from `playbook/SESSION_HANDOFF.md` in Stage 0. A new session resumes from
 
 ## Current state
 
-- **Updated:** 2026-11-29 13:31 IST by session: build
-- **Current stage:** 8, PASS for Q1–Q6. Stage 5 M1 is still unreviewed. Speaker 0 is still temporary. A6 is still blank.
-- **Last passing gate:** G8. G6 remains PASS. G5 is PASS except M1. G4 is PASS except A6. G1–G3 remain PASS. G7 is not started.
-- **Last commit:** `test: stage 8 end-to-end, accessibility and layout verification`. This file is in that commit. Hash: `git log -1 --format=%H` on branch `main`.
+- **Updated:** 2026-11-29 13:49 IST by session: build
+- **Current stage:** 9, PARTIAL. P2, P3, and P4 are met. P1 is not, because C1 is not public. C6 is waiting on `scripts/fresh-clone-test.sh`. C12 is partial. Stage 10 is not open.
+- **Last passing gate:** G8 (Q1–Q6). G9 is not a pass. G6 remains PASS. G5 is PASS except M1. G4 is PASS except A6. G1–G3 remain PASS. G7 is not started.
+- **Last commit:** still the Stage 8 commit until this packaging commit is made. Branch `main`. Hash at the start of this stage: `c3062d7c83ec91b69d615d1308c07d08331adc86`.
 - **Branch:** `main`
-- **Remote:** none yet, visibility not published
+- **Remote:** none. `git remote -v` printed nothing. `gh repo view --json visibility,url` printed `no git remotes found`. No repository was created. Nothing was pushed. Visibility was not changed.
 
 ## Evidence for the last gate
 
@@ -29,6 +29,22 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 | build | `npm run build` | Exit 0. `vite v8.4.0` `✓ built in 261ms`. |
 | compose | `bash scripts/verify-compose.sh` | Exit 0. Printed `e2e smoke skipped`, then `8. docker compose down`. |
 | smoke | `npm run test:e2e:docker -- --grep @smoke` with compose up | `✓ 1 [docker] › tests/e2e/home.spec.ts:4:1 › home screen @smoke (527ms)` and `1 passed (1.2s)`. |
+
+## Stage 9 evidence so far
+
+| Check | Command | Result |
+|---|---|---|
+| Secrets | `bash scripts/check-secrets.sh` | `check-secrets: ok`. No tracked `.env`. |
+| Working tree before edits | `git status --porcelain=v1` | Empty. |
+| `.env.example` | `cat .env.example` | Comment plus `NIVAD_PORT=3000`. |
+| Large tracked files | `git ls-files \| xargs du -h \| sort -h \| tail -20` | Largest are `tests/fixtures/audio/silence.wav` and `tv-babble.wav` at 1.8M. |
+| Lines | `node scripts/count-lines.mjs` | `meaningful lines: 5782` |
+| Licences | `npm ls --omit=dev --all --json` | 22 production packages. No GPL or AGPL licence string. |
+| Compose | `bash scripts/verify-compose.sh` | Exit 0 at 13:49 IST. Healthy. `e2e smoke skipped`. Then `docker compose down`. |
+| Ports and HTML | `docker compose config`, curl | `published: "3000"`. `HTTP/1.1 200 OK`. `<html lang="mr">`. `id="root"`. |
+| Bind | `docker compose exec nivad sh -c "netstat -tln \|\| ss -tln"` | `0.0.0.0:3000` LISTEN. |
+| Home | `npx playwright test tests/e2e/home.spec.ts --project=docker` | `1 passed (1.5s)`. |
+| Fresh clone | `bash scripts/fresh-clone-test.sh /Users/dhruvpatil/Projects/nivad` | Not run yet. The script clones committed history, so this row is filled after the commit that contains the script. |
 
 ## Known defects (not fixed)
 
@@ -51,17 +67,21 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 
 ## Next tasks (in order)
 
-1. Stage 7 stays closed. Its prompt requires G0–G6 and G8 all PASS. G8 is PASS. A6 and M1 are still open, so G4 and G5 are not fully PASS.
-2. Dhruv listens to the readback samples and replaces speaker 0 if he dislikes it.
-3. Family review of `docs/MARATHI_STRINGS.md`.
-4. A6 real-device log. Object photos into `assets-incoming/` (no faces), then a photo-map proposal.
+1. Do not start Stage 10. G9 is PARTIAL. C1 is not public, C6's git clone is not quoted yet, and C12 has no audit report.
+2. After Dhruv says yes or no: create the GitHub repository or leave it local. A second yes is required before any public visibility change. Then push. None of that was done.
+3. Dhruv confirms or rejects the Wispr Flow sentence. Until then the README line stays `Wispr Flow: waiting for Dhruv to confirm.`
+4. Family review of `docs/MARATHI_STRINGS.md`. Speaker listen. A6 room log. Object photos.
+5. Stage 7 stays closed. A6 and M1 are still open, so G4 and G5 are not fully PASS.
 
 ## Waiting on Dhruv
 
+- GitHub: create the repository, yes or no. Not created.
+- Public visibility: yes or no. Not changed.
+- Wispr Flow: confirm whether that sentence may be written as fact. It is not written as fact.
+- Object photos. `public/demo/` has no photos.
+- Review of `docs/MARATHI_STRINGS.md`. Rows are still unreviewed.
 - Listen to `spk0_readback.wav` through `spk8_readback.wav` and say whether speaker 0 stays.
-- Review of `docs/MARATHI_STRINGS.md`. All rows are Reviewed: no.
-- The manual audio checklist.
-- 8–12 object photos. The directory exists and is empty of photos (speaker WAVs are there and gitignored).
+- The manual audio checklist in `docs/AUDIO_TEST_LOG.md`. It is blank. No home-try note.
 
 ## Do not touch
 
