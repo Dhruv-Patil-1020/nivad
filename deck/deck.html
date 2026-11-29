@@ -220,7 +220,7 @@
     <table>
       <tr><th>Piece</th><th>What it does</th><th>Where it runs</th><th>Cost</th></tr>
       <tr><td>Web Audio API</td><td>Sound detector: level threshold, burst length, cooldown. Not speech recognition</td><td>On the phone</td><td>₹0</td></tr>
-      <tr><td>Piper voice <code>mr_IN-google-medium</code></td><td>32 Marathi clips, generated once and committed. Data: OpenSLR-64, CC BY-SA 4.0</td><td>Offline tool; Piper (GPL-3.0) is not shipped</td><td>₹0</td></tr>
+      <tr><td>Piper voice <code>mr_IN-google-medium</code></td><td>32 Marathi clips, speaker 3, committed. Training data: OpenSLR-64, CC BY-SA 4.0</td><td>Offline tool; Piper (GPL-3.0-or-later) is not shipped</td><td>₹0</td></tr>
       <tr><td>MediaRecorder</td><td>Family records each item's name in their own voice</td><td>On the phone</td><td>₹0</td></tr>
       <tr><td>Browser Marathi voice</td><td>Only if no recording or clip exists; never English</td><td>On the phone, if available</td><td>₹0</td></tr>
       <tr><td>IndexedDB (Dexie)</td><td>Photos, recordings, history, settings</td><td>On the phone</td><td>₹0</td></tr>
@@ -243,7 +243,7 @@
       </div>
     </div>
   </div>
-  <div class="footer"><span>Licences: app MIT; clips CC BY-SA 4.0; font OFL-1.1; no GPL/AGPL runtime dependency (docs/LICENCES.md).</span><span>6</span></div>
+  <div class="footer"><span>Licences: app MIT; OpenSLR-64 training data CC BY-SA 4.0; font OFL-1.1; no GPL/AGPL runtime dependency. No separate clip-output licence was found (ATTRIBUTION.md, docs/LICENCES.md).</span><span>6</span></div>
 </section>
 
 <!-- 7. Risks -->
@@ -335,7 +335,7 @@
       <ul>
         <li>No test with a person who cannot speak; no clinical validation</li>
         <li>Real-room microphone counts are not measured; the default therefore waits for the caregiver's <span class="mr">हो</span></li>
-        <li>The Marathi voice (Piper speaker 0) was chosen as a placeholder, without a listening review</li>
+        <li>The Marathi voice is Piper speaker 3 (<code>mrt_02624</code>), selected by listening on 29 Nov 2026. Backup is speaker 0. Committed clip pronunciation was approved by a fluent Marathi speaker the same day. <code>docs/MARATHI_STRINGS.md</code> is not family-reviewed.</li>
         <li>The repository ships icons, not photos; families add their own</li>
         <li>Data lives in one phone's browser; no backup or sync</li>
         <li>Sound detection is not speech recognition and cannot tell a "हा" from a cough</li>

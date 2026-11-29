@@ -1,168 +1,225 @@
-# Deck text
+# Deck text (final)
 
-Slide copy for a later PDF. This file is not the PDF. `deck/Nivad-pitch.pdf` does not exist. No live URL and no video URL exist. The repository has no remote.
+Text source for `deck/Nivad-pitch.pdf` (12 pages, built from `deck/deck.html` by `node deck/build-pdf.mjs`). Updated 29 Nov 2026.
 
-Every figure is copied from a named file or labelled estimate. This session did not re-open the external PDFs. Population arithmetic is the author's estimate in `~/Documents/wispr-round2/Nivad-v2-guessing-game.md`. It is not a count of Nivad users. 9.38 million and 8.8 million are not presented as users.
+- **Repository:** https://github.com/Dhruv-Patil-1020/nivad (public).
+- **Live link:** https://dhruv-patil-1020.github.io/nivad/ (static build of `main`).
+- **Video:** added to the README and the submission form after upload.
 
-No home-try note exists. Room rows in `docs/AUDIO_TEST_LOG.md` are blank.
+**Required sections**, as the slide tags show them:
+1. Problem and solution (slides 2–4)
+2. Who it is for — users and scale (slide 5)
+3. Dependencies — voice tools, models, services, cost, risks and fallbacks (slides 6–7)
+4. Launch plan — first users and growth (slide 8)
+
+Population figures are copied from the cited sources. The 0.2–1.1 million range is the author's model, not a published count. 9.38 million and 8.8 million are context, not users.
 
 ## 1. Title
 
-**निवड · Nivad: Ask by voice, answer with one sound**
+**निवड · Nivad — One familiar choice at a time.**
 
-When someone understands everything but can't name what they want, Nivad walks through their own things in Marathi, and they choose with one sound: 'हा'.
+When someone understands what is said but cannot name what they want, Nivad walks through their own things in Marathi, and they choose with one sound or one tap. Nothing is spoken as a request until it is confirmed.
 
-Dhruv Patil.
+Working prototype · Track: Everyday access · Language: Marathi. Code (public) and live link as above. Footer: Nivad is a communication aid. It is not therapy, diagnosis or treatment.
 
-Repository URL: https://github.com/Dhruv-Patil-1020/nivad (public).
+## 2. Problem and solution — The guessing game
 
-## 2. Problem and solution
+My grandfather wanted his walking stick. He understood us. He could not say the word. We guessed spectacles, then water, then everything else, and he grew frustrated.
 
-**Problem and solution**
+**Who has this problem:**
+- Adults who understand what is said but cannot name what they want, after a stroke or another neurological illness. Many can still make a sound or a tap.
+- The family members and hired attendants beside them, who guess one idea at a time.
 
-Problem: people who understand but can't name what they want; families guess. One line of the story: he understands the question, and the family still guesses the thing.
+**Why guessing fails:**
+- The guesses come from the caregiver's head, in random order. The right item may never be offered.
+- Picture-board apps expect the person to navigate pages, and most boards are generic, not his own things.
 
-Solution: a spoken walk through his own things, one sound as the answer, then confirmation. Screenshot: `docs/screenshots/stage3-result.png` (Playwright touch run, result line **आबांनी हे निवडलं**). The seed has no photographs.
+**What already works in care:**
+- **Partner-assisted scanning.** The partner offers options one at a time, always including "something else", and reads the choice back (Burkhart).
+- **Personal photos.** People with severe aphasia matched words to their own photos far more accurately than to generic photos or icons: 97% vs 54% vs 33% (McKelvey et al. 2010, n = 8).
 
-## 3. Problem and solution (how it works)
+Nivad turns that practice into a spoken, personal, Marathi routine on a phone. No medical details of any family member are used.
 
-**Problem and solution (how it works)**
+## 3. Problem and solution — How Nivad works
 
-Five steps in the app:
+Five steps:
+1. The caregiver taps **काय हवंय? — सुरू करा**. Nivad asks **काय हवंय?**
+2. Categories are spoken one at a time.
+3. His own things are offered, with family photos and family voice recordings.
+4. A short sound ("हा") or a tap marks a possible choice. Nivad reads it back: **काठी… बरोबर?**
+5. The caregiver taps **हो** (the default). The result is **आबांनी हे निवडलं**.
 
-1. Tap **काय हवंय? — सुरू करा**.
-2. Spoken categories, one at a time.
-3. Spoken items, one at a time.
-4. A short sound or a tap marks a possible choice. Read-back, for example **काठी… बरोबर?**.
-5. Confirmation. The default mode asks the caregiver to tap **हो**. The result line follows.
+Four screenshots from the live prototype: category, item, read-back/confirm, result.
 
-Four layers, from the screen and the reducer: the meter is a sound, **ऐकलं** is a possible response, **हे?** is the selection, and the result line is the confirmed request. A timeout or **नाही** does not confirm.
+**Safety layers:**
+- **Sound:** the meter moves.
+- **Possible response:** a burst of 150–1500 ms.
+- **Selection:** **हे?**, then read-back.
+- **Confirmed:** only after **हो**, or after a second sound in voice-only mode.
 
-## 4. Who it is for
+## 4. Problem and solution — What is built, and how it is verified
 
-**Who it is for**
-
-Primary users: families and hired attendants of adults who understand but cannot express what they want.
-
-Scale, estimate, not a published headcount: about 0.2–1.1 million Indian adults, central guess about 0.5 million. Method, copied from the v2 note:
-
-- Stroke input 9.38 million (GBD 2021, sum of subtypes) times an assumed 10–20% with chronic aphasia times an assumed 20–45% with an expressive-type profile is about 0.19–0.84 million. The 9.38 million figure is not the user count. The v2 note says the 10–20% chronic share has no Indian community study.
-- Parkinson's input 770,800 (GBD 2019) times an assumed 3.5–22% is about 27,000–170,000. That product is part of the same estimate. It is not a Nivad measurement.
-- Dementia prevalence is a poor fit for this task and is not added as users.
-
-Context, not a user count: 15,311 registered audiologists and speech therapists in one combined category (RCI annual report 2023-24, as cited in the v2 note).
-
-A cited caregiver figure in the v2 note, not measured here: about 3 caregivers per bedridden adult. Source URL below.
-
-## 5. Dependencies, costs, risks and fallbacks
-
-**Dependencies, costs, risks and fallbacks**
-
-Voice tools and models:
-
-| Piece | Where it runs | Cost in this prototype |
-|---|---|---|
-| Web Audio sound detection | On the device | ₹0 |
-| Piper `mr_IN-google-medium` clips, generated offline, committed as files | Not inside the container | ₹0 to run the site. Training data CC BY-SA 4.0. The Piper program is GPL-3.0 and is not shipped |
-| Family recordings | `MediaRecorder` in the browser | ₹0 |
-| Marathi `speechSynthesis` | Only if the browser has a Marathi voice | ₹0 |
-| Caregiver speech recognition | Not built | — |
-| IndexedDB | On the device | ₹0 |
-| Static hosting | nginx in Docker locally | Hosting cost: not yet measured |
-
-Cost per family: ₹0 for this prototype's software. Hosting cost: not yet measured.
-
-## 6. Dependencies, costs, risks and fallbacks
-
-**Dependencies, costs, risks and fallbacks**
-
-| Risk | Fallback in this repo |
+| Built and working | Evidence |
 |---|---|
-| A noise burst is treated as a choice | Bursts longer than `maxBurstMs` (1500) become sustained noise, not a selection (`src/audio/input/detector.ts`). The mic is disarmed while audio plays, plus a 400 ms tail. Confirm is a separate step. Default mode is `voice-caregiver-confirm`. |
-| A real response is missed | Calibration screen. Touch mode **स्पर्शाने निवड**. If the microphone is denied, **स्पर्श वापरा**. |
-| No Marathi voice on the device | Family recording, then the committed clip, then a tone. Not an English voice (`src/audio/output/voiceChain.ts`). |
-| Comprehension assumed too quickly | Not handled by the software. Do not treat the app as a clinical judgement. |
+| Touch flow to a confirmed request | Playwright, local build and Docker |
+| A sound marks a possible choice; read-back | Fake-microphone browser tests |
+| Family inventory: photo, Marathi label, family voice | Survives reload (IndexedDB) |
+| 32 Marathi clips; never an English voice | Voice-chain unit tests |
+| Time-of-day ordering from confirmed choices | Ranking unit tests |
+| Stop, reject, something else, keyboard | Browser tests |
+| `docker compose up` with no keys and no `.env` | Fresh clone from GitHub |
 
-Measured audio, from `docs/AUDIO_TEST_LOG.md` only:
+**Counts:**
+- 102 / 102 unit tests.
+- 68 / 68 browser tests.
+- 0 serious or critical axe violations on 8 screens; person-facing contrast ≥ 7:1.
+- 5,798 meaningful lines of code.
 
-- Automated, fake files, 2026-11-29, n as in that log. `mic-tv` with noise suppression off: result count 0, confirm count 0, one spec. An earlier noise-only file with suppression on reached a confirmed काठी (the log does not give an n for that earlier file).
-- Quiet-room "हा" out of 20, television for 2 minutes, caregiver speech, fan, self-trigger, and 10 full runs with the television on: **not measured**. The cells are empty.
-- No home-try numbers.
+No AI model and no API key are used at runtime.
 
-## 7. Launch plan
+## 5. Who it is for — users and scale
 
-**Launch plan**
+**The user and the operator:**
+- **User:** an adult who understands what is said, cannot name what they want, and can still make a sound or a tap.
+- **Operator:** the family caregiver or hired attendant beside them. In one Indian study, bedridden adults had about 3 caregivers each, and none of the hired helpers were trained (Chandigarh, n = 100).
+- **First segment:** Marathi-speaking families in Maharashtra, reached through speech-language therapists and stroke-support groups. Not yet sized.
 
-First users: one family, a private try. Report only what happened. That try has not been written up. No home-try note is in the repo.
+**Evidence (population figures):**
+- 9.38 million people living after stroke in India (GBD 2021, sum of subtypes). Context, not users.
+- Aphasia in 27.9% (Delhi) and 40.4% (Kolkata) of acute-stroke patients in Indian hospital series. Of those, 42–48% were expressive-type.
+- 770,800 people with Parkinson's in India (GBD 2019).
+- 15,311 registered audiologists and speech therapists, counted as one combined category (RCI 2023-24).
 
-Then, planned and not started: 10 families through a Pune speech-language pathology school and stroke support groups. No organisation is named here, because this session has no record of one that Dhruv has already contacted. "10" is a plan, not a count of conversations.
+**Model, not a count:** about 0.2–1.1 million Indian adults understand speech but cannot reliably say what they want. The central guess is about 0.5 million. Method:
+- **Stroke:** 9.38M × 10–20% with chronic aphasia × 20–45% expressive-type ≈ 0.19–0.84M.
+- **Parkinson's:** 770,800 × 3.5–22% with severe or profound speech impairment ≈ 27k–170k.
+- **ALS/MND:** ≈ 5k–20k.
+- **Weakest input:** the chronic-aphasia share, because there is no Indian community study.
+- **Excluded:** dementia (≈ 8.8M), because comprehension also declines.
 
-Metrics to collect later, not yet collected: time to the right item compared with guessing; successful requests per week; caregiver confidence; feedback from a speech-language pathologist.
+## 6. Dependencies — voice tools, models, services, cost
 
-Later, labelled future: a Hindi pack, a communication passport, hospital or ICU and home-care partners. A modelled ICU-bed figure of about 95,000 is a model in the v2 note, not a count of beds and not a user count.
+| Piece | What it does | Where it runs | Cost |
+|---|---|---|---|
+| Web Audio API | Sound detector: level threshold, burst length, cooldown. Not speech recognition | On the phone | ₹0 |
+| Piper voice `mr_IN-google-medium` | 32 Marathi clips, speaker 3, committed. Training data: OpenSLR-64, CC BY-SA 4.0 | Offline tool; Piper (GPL-3.0-or-later) is not shipped | ₹0 |
+| MediaRecorder | The family records each item's name in their own voice | On the phone | ₹0 |
+| Browser Marathi voice | Used only if no recording or clip exists; never English | On the phone, if available | ₹0 |
+| IndexedDB (Dexie) | Photos, recordings, history, settings | On the phone | ₹0 |
+| React, TypeScript, Vite | The app | Static files | ₹0 |
+| Docker (nginx) / GitHub Pages | Serves the static build on port 3000, or as the live link | The server holds no family data | ₹0 |
 
-## 8. What is real today
+What it does not use: an AI model at runtime, API keys or `.env`, cloud speech recognition, accounts, or a backend.
 
-**What is real today**
+Cost per family: ₹0 today, on a phone the family already owns. Static hosting runs on a free tier.
 
-Same split as the README table. Works in tests: touch flow, fake-microphone voice flow, caregiver-confirm default, inventory, clips, ranking, keyboard, Docker files. Not built: seed photos, caregiver speech recognition, room microphone log, public repository, video, this deck as a PDF.
+Licences: app MIT; OpenSLR-64 training data CC BY-SA 4.0; font OFL-1.1; no GPL/AGPL runtime dependency. No separate clip-output licence was found (`ATTRIBUTION.md`, `docs/LICENCES.md`).
 
-`node scripts/count-lines.mjs` on 2026-11-29 reported `meaningful lines: 5782`.
+## 7. Dependencies — risks and fallbacks
 
-Stage 8 handoff, 2026-11-29 13:29 IST, not re-run for this text: Vitest `97 passed (97)`. Playwright `66 passed (46.9s)`. axe: 0 serious or critical on the screens named in that handoff. This packaging stage's own Docker result is in `docs/SESSION_HANDOFF.md` after the scripts run.
+| Risk | Fallback in the prototype |
+|---|---|
+| TV, talking or a cough looks like a choice | Sounds longer than 1.5 s count as noise. The mic is off while Nivad speaks, plus 400 ms. A sound only marks a possible choice, and the default needs the caregiver's **हो** |
+| A real response is missed | Per-device calibration; adjustable listening time; touch mode; caregiver mode |
+| Microphone blocked or missing | A clear Marathi message and one tap to **स्पर्श वापरा** |
+| No Marathi voice on the phone | Family recording → committed clip → Marathi browser voice → silent tone. Never English |
+| Comprehension assumed too quickly | Not a software fix: a speech-language therapist should guide use |
 
-## 9. Competitors, honestly
+**Measured** (automated, fake microphone files, `docs/AUDIO_TEST_LOG.md`):
+- A short burst gives a possible choice and a read-back.
+- Two bursts confirm only in voice-only mode.
+- Silence gives no selection.
+- The TV noise file with noise suppression off gave 0 confirmations. One earlier noise file with suppression on did confirm, which is why the default waits for **हो**.
 
-**Competitors, honestly**
+**Not yet measured:** real-room counts ("हा" out of 20; TV on, 10 runs), and any test with a person who cannot speak. No clinical validation.
 
-No "first" and no "only" for Nivad. Rows are what the source note says each product has and lacks for this job.
+## 8. Launch plan — first users and growth
 
-| Product | Has | Lacks, as stated in the source |
+- **Now (December 2026).** Share the live link with our own family and 3–5 caregiver households we know. Caregivers photograph their person's own things, record the names, and note time-to-item against guessing. This is not a clinical study.
+- **Next (January–February 2027).** Ask a speech-language therapist to review the flow, the Marathi wording, and who it should not be used for. Then run a 10-family pilot through Pune rehabilitation and stroke-support channels. This is planned; none have been contacted yet.
+- **Later.** Hindi and other language packs; a printable "how he says yes" card for new attendants; home-care agencies and hospital wards as distribution partners.
+
+**Metrics:**
+- Seconds to the right item, compared with guessing.
+- Wrong selections and rejections per run.
+- How often **दुसरं काही** is needed.
+- Whether the Marathi audio is understood.
+- Caregiver confidence and therapist feedback.
+
+**How first users find it:** a link and a QR code on a bedside card. No app store, no account, free for families.
+
+No partnership, endorsement or pilot is claimed.
+
+## 9. Context — what exists already
+
+| Product | Has | Lacks for this job |
 |---|---|---|
-| Avaz | Marathi and Hindi, own photos, recorded voice | No built-in spoken funnel, no voice switch, English UI |
-| Jellow Care | English, Hindi, and Marathi; preset sentences; one-touch yes/no; keyboard; Google TTS | Own photos and recording unverified in the source note. Described there as patient-initiated fixed phrases, without partner listening |
-| Ace Centre Echo | Auditory scanning tree | No sound switch, no photos, iOS only, Marathi unverified |
-| Voxetu | Microphone "breath" switch for yes | No spoken scanning, no photo inventory, Marathi not stated. Vendor claims only |
-| Ryan's Voice | On-device listening; suggested replies plus yes, no, help, and wait | Indian languages not listed in the source note. iOS. The note says no re-selection check |
-| iOS Switch Control sound actions | Fixed sounds used as switches | System-wide, not a vocabulary. "हा" is not one of the sounds |
+| Avaz (India) | Marathi and Hindi, own photos, recorded voice | No built-in spoken funnel, no voice switch, English interface |
+| Jellow Care (IIT Bombay) | English, Hindi, Marathi; preset sentences; one-touch yes/no | Fixed phrases the person starts; no family photo funnel |
+| Ace Centre Echo | Spoken (auditory) scanning tree | No sound switch, no photos, iOS only, Marathi not stated |
+| Voxetu | Microphone "breath" switch for yes | No spoken scanning, no photo inventory, Marathi not stated (vendor claims) |
+| Ryan's Voice | Listens to the partner; suggested replies plus yes/no/help/wait | iOS; Indian languages not listed; no re-selection check |
+| Vocable | Free, open source; answers spoken yes/no and either-or questions | Listening mode is English only |
+| iOS Switch Control (sound) | Fixed mouth sounds as switches | System-wide, not a vocabulary; "हा" is not one of the sounds |
 
-## 10. Close
+Each piece exists somewhere. We found no product that combines all of these:
+- a caregiver-started spoken walk-through in Marathi;
+- the person's own photographed things;
+- a sound as the switch;
+- a read-back confirmation.
 
-निवड · Nivad. When someone understands everything but can't name what they want, Nivad walks through their own things in Marathi, and they choose with one sound: 'हा'.
+We do not claim to be first. The products were checked on 27–28 Nov 2026 against each product's own page or store listing.
 
-Repository: https://github.com/Dhruv-Patil-1020/nivad (public). Video: not recorded. Live link: not published.
+## 10. Honest status — what is not done yet
 
-Contact: no public address is written in this file.
+**Limits today:**
+- No test with a person who cannot speak; no clinical validation.
+- Real-room microphone counts are not measured, so the default waits for the caregiver's **हो**.
+- The Marathi voice is Piper speaker 3 (`mrt_02624`), selected by listening on 29 Nov 2026. Backup is speaker 0. Committed clip pronunciation was approved by a fluent Marathi speaker the same day. The phrase list in `docs/MARATHI_STRINGS.md` is not family-reviewed.
+- The repository ships icons, not photos; families add their own.
+- Data lives in one phone's browser, with no backup or sync.
+- Sound detection is not speech recognition and cannot tell a "हा" from a cough.
 
-The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
+**Never claimed:**
+- That it treats aphasia or improves recovery.
+- That it knows what someone intends.
+- That a detected sound is consent or a decision.
+- That it replaces a speech-language therapist.
+
+## 11. Close
+
+**Communication shouldn't begin with guessing.** Nivad helps people communicate what they need, one familiar choice at a time.
+
+- Code: the repository above. Run `docker compose up --build`, then open localhost:3000.
+- Live: the link above.
+- Built with AI coding agents in Cursor; prompts dictated with Wispr Flow.
+
+## 12. Sources
+
+See the claims table below. Every URL also appears on slide 12.
 
 ## Claims
 
 | Claim | Source | Estimate? |
 |---|---|---|
-| One-line pitch | README, required wording | N |
-| Default mode `voice-caregiver-confirm`; `listenMs` 3500 | `src/storage/settings.ts` | N |
-| Burst longer than 1500 ms is sustained; tail guard 400 ms | `src/audio/input/detector.ts` `detectorDefaults` | N |
-| Meaningful lines 5782 | `node scripts/count-lines.mjs`, 2026-11-29 | N |
-| Vitest 97 passed; Playwright 66 passed; axe 0 serious or critical; contrast 25 pairs, lowest person-facing 7.02 | `docs/SESSION_HANDOFF.md` Stage 8, 2026-11-29 13:29 IST | N |
-| Automated audio figures (dBFS, frame counts, result count 0 on `mic-tv`, one earlier noise-only confirm) | `docs/AUDIO_TEST_LOG.md` | N |
-| False confirmed requests with a television, 10 room runs | `docs/AUDIO_TEST_LOG.md` manual row, empty | Not measured |
-| About 0.2–1.1 million Indian adults, central guess about 0.5 million | `~/Documents/wispr-round2/Nivad-v2-guessing-game.md` arithmetic | Y |
-| 9.38 million living after stroke, GBD 2021, sum of subtypes. Not the user count | https://www.thelancet.com/cms/10.1016/S1474-4422(24)00369-7/attachment/221cc60c-4b50-4a37-9096-c1ba8c5fc9ac/mmc1.pdf via the v2 note | N as a copied source figure; Y if used as users (do not) |
-| 10–20% chronic aphasia and 20–45% expressive-type, producing about 0.19–0.84 million | v2 note arithmetic. The note says the chronic share has no Indian community study | Y |
-| Parkinson's 770,800, GBD 2019 | https://www.thelancet.com/journals/langlo/article/PIIS2214-109X(21)00164-9/fulltext via the v2 note | N as a copied source figure |
-| 3.5% and 18.5% speech-impairment split, and the 3.5–22% band used in the estimate | https://pubmed.ncbi.nlm.nih.gov/22387592/ via the v2 note; the band is the note's arithmetic | Y for the band and the 27,000–170,000 product |
-| 8.8 million dementia figure | https://alz-journals.onlinelibrary.wiley.com/doi/10.1002/alz.12928 via the v2 note. Poor fit. Not a user count | N as a copied source figure; do not use as users |
-| 15,311 registered audiologists and speech therapists, one combined category, RCI 2023-24 | https://cdnbbsr.s3waas.gov.in/s34f4eeef3a8c90dfceaddd5c6d64e4ebb/uploads/2025/07/202507141090347321.pdf via the v2 note | N as copied. This session did not re-read the PDF |
-| About 3 caregivers per bedridden adult | https://pmc.ncbi.nlm.nih.gov/articles/PMC3180935/ via the v2 note | N as copied from that citation. Not measured by Nivad |
-| About 95,000 ICU beds | https://www.medrxiv.org/content/10.1101/2020.06.16.20132787v1.full via the v2 note, which calls it a model | Y (model, not a census) |
-| 10 families, Pune school, stroke groups | Launch plan in this file | Y. Plan only. No organisation named |
-| Avaz has / lacks | https://avazapp.freshdesk.com/support/solutions/articles/11000104968 via the v2 note | N |
-| Jellow Care has / lacks | https://www.jellow.org/jellow-care.php via `~/Documents/wispr-round2/Nivad-decision-report.md` | N |
-| Ace Centre Echo has / lacks | https://docs.acecentre.org.uk/products/echo/access-methods via the v2 note | N |
-| Voxetu has / lacks | https://voxetu.com/ via the v2 note | N |
-| Ryan's Voice has / lacks | https://rockshoretechnologies.com/ryans-voice via `~/Documents/wispr-round2/Nivad-decision-report.md` | N |
-| iOS Switch Control sound actions | https://support.apple.com/en-ca/guide/iphone/iphc9d32b862/ios via the v2 note | N |
-| Prototype software cost ₹0; hosting not yet measured | This file, from the unpaid local stack. No invoice | N for ₹0 software tools listed; hosting is not measured |
-| GitHub URL | https://github.com/Dhruv-Patil-1020/nivad, `gh repo view` visibility `PUBLIC` on 2026-11-29 14:09 IST | N |
-| Video URL, live URL | Not recorded. Not published | N |
+| Default mode `voice-caregiver-confirm`; listen time 3.5 s | `src/storage/settings.ts` | N |
+| Bursts over 1500 ms are noise; 400 ms tail guard | `src/audio/input/detector.ts` | N |
+| 102 unit tests, 68 browser tests, 0 serious/critical axe; landmark rules clean on run screens | Release run, 29 Nov 2026 ~17:30 IST (`npm test`, `npx playwright test`) | N |
+| 5,798 meaningful lines | `node scripts/count-lines.mjs`, 29 Nov 2026 | N |
+| Live link works end to end | `node scripts/verify-live.mjs`, 29 Nov 2026 17:31 IST | N |
+| Automated audio results | `docs/AUDIO_TEST_LOG.md` | N |
+| Real-room counts | Empty rows in `docs/AUDIO_TEST_LOG.md` | Not measured |
+| 9.38 million living after stroke (context, not users) | https://www.thelancet.com/cms/10.1016/S1474-4422(24)00369-7/attachment/221cc60c-4b50-4a37-9096-c1ba8c5fc9ac/mmc1.pdf | N |
+| Aphasia 27.9% Delhi | https://pmc.ncbi.nlm.nih.gov/articles/PMC4683882/ | N |
+| Aphasia 40.4% Kolkata | https://doi.org/10.1080/02687038.2019.1630597 | N |
+| Aphasia type at one year | https://neuropsykolog.dk/artikler/Pedersen_2004_Aphasia.pdf | N |
+| Parkinson's 770,800 | https://www.thelancet.com/journals/langlo/article/PIIS2214-109X(21)00164-9/fulltext | N |
+| Severe/profound speech impairment in Parkinson's (3.5% + 18.5%) | https://pubmed.ncbi.nlm.nih.gov/22387592/ | N (non-Indian cohort) |
+| Dementia ≈ 8.8M, excluded | https://alz-journals.onlinelibrary.wiley.com/doi/10.1002/alz.12928 | N |
+| 15,311 audiologists and speech therapists | https://cdnbbsr.s3waas.gov.in/s34f4eeef3a8c90dfceaddd5c6d64e4ebb/uploads/2025/07/202507141090347321.pdf | N |
+| About 3 caregivers per bedridden adult | https://pmc.ncbi.nlm.nih.gov/articles/PMC3180935/ | N |
+| Partner-assisted auditory scanning | https://lindaburkhart.com/wp-content/uploads/2016/07/Isaac_instructional_06.pdf | N |
+| Personal photos 97% / 54% / 33% | https://pubs.asha.org/doi/10.1044/1058-0360(2009/08-0021) | N (n = 8) |
+| 0.2–1.1 million adults | Author's arithmetic above | **Y** |
+| Competitor rows | Avaz https://avazapp.freshdesk.com/support/solutions/articles/11000104968 · Jellow Care https://www.jellow.org/jellow-care.php · Echo https://docs.acecentre.org.uk/products/echo/access-methods · Voxetu https://voxetu.com/ · Ryan's Voice https://rockshoretechnologies.com/ryans-voice · Vocable https://www.vocable.app/ · iOS https://support.apple.com/en-ca/guide/iphone/iphc9d32b862/ios | N (checked 27–28 Nov 2026) |
+| Launch steps and the 10-family pilot | This plan | **Y** (plan only) |

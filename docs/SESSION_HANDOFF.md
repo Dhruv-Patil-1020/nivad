@@ -6,7 +6,7 @@ Copied from `playbook/SESSION_HANDOFF.md` in Stage 0. A new session resumes from
 
 - **Updated:** 2026-11-29 17:50 IST by session: release (assistant in Cursor)
 - **Current stage:** release. Audit fixes committed (`da4de63`, `4d63e25`, `f740979`, `01675c5`). Live link on GitHub Pages from the `gh-pages` branch (`scripts/deploy-pages.sh`, `scripts/verify-live.mjs`). Deck PDF `deck/Nivad-pitch.pdf` (12 pages) from `deck/deck.html`.
-- **Open:** demo video (Dhruv), real-room microphone rows, speaker review, family string review, optional object photos.
+- **Open:** demo video (Dhruv), real-room microphone rows, family string review (`docs/MARATHI_STRINGS.md`), optional object photos.
 - **Regression at release:** typecheck 0; Vitest 102/102; Playwright 68/68 (52.4 s).
 - **Branch:** `main`. **Remote:** https://github.com/Dhruv-Patil-1020/nivad, PUBLIC. Push as Dhruv-Patil-1020 through `gh auth git-credential` (plain `git push` authenticates as another account and is refused).
 
@@ -50,12 +50,12 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 | ID | Description | Severity | Workaround | Planned fix |
 |---|---|---|---|---|
 | M1 | Spoken strings are not family-reviewed | — | Clips exist anyway | Dhruv marks the column, then regenerate if the text changes |
-| Speaker | Speaker 0 was not listened to | — | Samples are in `assets-incoming/speakers/` | Dhruv picks another id and regenerates |
+| Speaker | — | — | Speaker 3 (`mrt_02624`) is committed; clip pronunciation approved by a fluent Marathi speaker 2026-11-29. Backup speaker 0 clips are in `/tmp/nivad-mr-backup-speaker0-20261129` outside the repo | Switch to speaker 0 only if Dhruv requests it |
 | A6 | Room microphone trials are blank | — | Default stays `voice-caregiver-confirm` | Fill `docs/AUDIO_TEST_LOG.md` |
 
 ## Decisions made this stage
 
-- D17: speaker 0, temporary. D18: future demo photos are CC BY 4.0; none are in the repo; no faces.
+- D17: speaker 0, temporary. D19: speaker 3 (`mrt_02624`) selected 2026-11-29, backup speaker 0. D18: future demo photos are CC BY 4.0; none are in the repo; no faces.
 - Voice chain: family recording, then manifest clip, then a Marathi browser voice, then a 150 ms tone. `piper-first` swaps the first two.
 - Docker does not install Python or Piper.
 - Ranking uses only confirmed selections. Order is fixed for a run at START.
@@ -70,7 +70,7 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 1. Do not start Stage 10 from this session. C12 has no audit report. The public fresh-clone of `9c560e1` printed `PASS`.
 2. The repository is public: `https://github.com/Dhruv-Patil-1020/nivad`. Visibility was changed only after Dhruv's second yes.
 3. Wispr Flow is confirmed. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
-4. Family review of `docs/MARATHI_STRINGS.md`. Speaker listen. A6 room log. Object photos.
+4. Family review of `docs/MARATHI_STRINGS.md`. A6 room log. Object photos.
 5. Stage 7 stays closed. A6 and M1 are still open, so G4 and G5 are not fully PASS.
 
 ## Waiting on Dhruv
@@ -79,7 +79,6 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 - Wispr Flow is confirmed. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 - Object photos. `public/demo/` has no photos.
 - Review of `docs/MARATHI_STRINGS.md`. Rows are still unreviewed.
-- Listen to `spk0_readback.wav` through `spk8_readback.wav` and say whether speaker 0 stays.
 - The manual audio checklist in `docs/AUDIO_TEST_LOG.md`. It is blank. No home-try note.
 
 ## Do not touch

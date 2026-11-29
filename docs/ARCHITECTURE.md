@@ -18,7 +18,7 @@ Versions and licences were checked on npm on 28 Nov 2026 and re-checked in Stage
 | Storage | Dexie 4.4.7 + dexie-react-hooks 4.4.0 (Apache-2.0) | IndexedDB with typed tables, Blob storage for photos and recordings, live queries. Alternative: idb 8.0.4 (ISC, smaller, more code to write) |
 | Flow logic | Pure TypeScript reducer (no library) | Fully unit-testable, no dependency. Alternative: XState 5.33 (MIT), rejected to keep the dependency count and learning surface small |
 | Audio output | Web Audio API (`AudioContext`, `decodeAudioData`, `AudioBufferSourceNode.onended`) | Exact knowledge of when playback ends. This is critical for muting the microphone switch while the app speaks |
-| Marathi clips | Piper 1.8.0 (GPL-3.0) as an offline generation tool only; voice `mr_IN-google-medium` (9 speakers, 22,050 Hz, dataset OpenSLR-64 CC BY-SA 4.0, requires Piper ≥1.5) | Blueprint record, 27 Nov 2026 on this Mac: loads in 0.12 s, 40–70 ms per phrase. Clips are committed, so Docker never runs Python |
+| Marathi clips | Piper 1.8.0 (`GPL-3.0-or-later` in the installed package metadata) as an offline generation tool only; voice `mr_IN-google-medium` speaker 3 (9 speakers, 22,050 Hz). Licence layers are in `ATTRIBUTION.md` | Blueprint record, 27 Nov 2026 on this Mac: loads in 0.12 s, 40–70 ms per phrase. Clips are committed, so Docker never runs Python |
 | Family voice | MediaRecorder (`audio/webm;codecs=opus` in Chrome; `audio/mp4` in Safari) | Store MIME type with the Blob |
 | Browser TTS fallback | `speechSynthesis` only with a voice whose `lang` starts with `mr` | Chrome desktop on macOS has no Marathi voice (verified 27 Nov 2026). Never fall back to English |
 | Microphone switch | `getUserMedia` + `AnalyserNode` + a pure detector module | No model, works offline, any language |
@@ -44,7 +44,7 @@ nivad/
 ├─ playwright.config.ts
 ├─ index.html                # <html lang="mr">
 ├─ public/
-│  ├─ audio/mr/*.mp3         # Piper-generated fixed clips (CC BY-SA 4.0)
+│  ├─ audio/mr/*.mp3         # Piper speaker 3 clips; see ATTRIBUTION.md
 │  └─ demo/*.jpg             # object photos (EXIF stripped)
 ├─ src/
 │  ├─ main.tsx  App.tsx

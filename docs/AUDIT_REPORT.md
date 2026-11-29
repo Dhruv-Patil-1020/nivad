@@ -10,6 +10,8 @@ This session did not build the app. Findings below come from commands run here, 
 
 Fixes made: none.
 
+Later the same day, after this audit, the committed clips were regenerated with speaker 3 and `ATTRIBUTION.md` was revised. The findings below still describe commit `e775078`.
+
 ## Part A — Competition gates
 
 ### A1. Visibility
