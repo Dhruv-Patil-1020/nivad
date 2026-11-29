@@ -12,7 +12,7 @@ Status on each line is one of: todo, doing, done, cut.
 - [x] Stage 6 — Ranking (R1, R2, R3) — done
 - [ ] Stage 7 — Caregiver speech, P2 (V1, V2, V3) — todo
 - [x] Stage 8 — End-to-end quality (Q1, Q2, Q3, Q4, Q5, Q6) — done. Re-checked 2026-11-29 13:31 IST: Q1–Q6 pass.
-- [ ] Stage 9 — Packaging (P2, P3, P4 done; P1 partial because C1 is not public and the git-clone script result is recorded after it runs; C2–C5, C7, C8 pass; C6 partial until `scripts/fresh-clone-test.sh`; C12 partial, no `docs/AUDIT_REPORT.md`) — doing
+- [ ] Stage 9 — Packaging (P2, P3, P4 done; P1 partial because C1 is not public; C2–C8 pass, including fresh-clone `PASS` at 13:52 IST; C12 partial, no `docs/AUDIT_REPORT.md`) — doing
 - [ ] Stage 10 — Independent audit (G10: C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12 on a fresh clone) — todo
 - [ ] S-LIVE — GitHub Pages HTTPS link, P2 (no criterion ID in ACCEPTANCE_CRITERIA.md; related risk R18) — todo
 - [ ] S-DEMO — Demo mode and recording checklist (C9, C10) — todo

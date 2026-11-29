@@ -92,7 +92,7 @@ The saved default is not touch mode. It asks for the microphone and still needs 
 | Level meter, **ऐकलं**, **हे?**, confirmed result | works | `CommunicateView.test.tsx`. `mic-ha` and `mic-haha` in the Stage 8 run. |
 | Microphone denied offers **स्पर्श वापरा** | works | `mic-denied.spec.ts` in the Stage 8 run. |
 | Debug overlay **आवाज तपासणी** | works | Settings switch. `CommunicateView.tsx` renders it when `audioDebug` is on. It is off by default. |
-| Docker Compose serves the app on port 3000 with no `.env` | works | `bash scripts/verify-compose.sh` on 2026-11-29 13:49 IST exited 0. The container was healthy. Ports `0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp`. Curl saw `lang="mr"` and `id="root"`. The script printed `e2e smoke skipped`, then `8. docker compose down`. `scripts/fresh-clone-test.sh` is the git-clone form of that check. |
+| Docker Compose serves the app on port 3000 with no `.env` | works | `bash scripts/verify-compose.sh` on 2026-11-29 13:49 IST exited 0. At 13:52 IST, `bash scripts/fresh-clone-test.sh /Users/dhruvpatil/Projects/nivad` cloned that commit to `/tmp/nivad-fresh`, found no `.env`, printed a healthy container on `0.0.0.0:3000->3000/tcp`, then `PASS`. |
 | Hardware switch box | not built | No device driver under `src/`. Keyboard and the sound detector are the inputs that exist. |
 | Caregiver speech recognition | not built | `speech.google` is a string in `src/domain/strings.mr.ts`. No speech-recognition call under `src/`. |
 | Demo button that inserts sample history and sets a 4 s listen window | not built | **डेमो डेटा पुन्हा भरा** restores the seed. It does not insert history. Default `listenMs` is 3500. |

@@ -4,10 +4,10 @@ Copied from `playbook/SESSION_HANDOFF.md` in Stage 0. A new session resumes from
 
 ## Current state
 
-- **Updated:** 2026-11-29 13:49 IST by session: build
-- **Current stage:** 9, PARTIAL. P2, P3, and P4 are met. P1 is not, because C1 is not public. C6 is waiting on `scripts/fresh-clone-test.sh`. C12 is partial. Stage 10 is not open.
-- **Last passing gate:** G8 (Q1–Q6). G9 is not a pass. G6 remains PASS. G5 is PASS except M1. G4 is PASS except A6. G1–G3 remain PASS. G7 is not started.
-- **Last commit:** still the Stage 8 commit until this packaging commit is made. Branch `main`. Hash at the start of this stage: `c3062d7c83ec91b69d615d1308c07d08331adc86`.
+- **Updated:** 2026-11-29 13:53 IST by session: build
+- **Current stage:** 9, PARTIAL. P2, P3, and P4 are met. P1 is not, because C1 is not public. C2–C8 pass. C12 is partial. Stage 10 is not open.
+- **Last passing gate:** G8 (Q1–Q6). G9 is PARTIAL, not a pass. G6 remains PASS. G5 is PASS except M1. G4 is PASS except A6. G1–G3 remain PASS. G7 is not started.
+- **Packaging commit that was cloned:** `08ec389f1f74b635627e19d3edfee7ddd01896f3`, message `docs: stage 9 packaging, README, licences, scripts`. This handoff update is a later docs commit and was not cloned again.
 - **Branch:** `main`
 - **Remote:** none. `git remote -v` printed nothing. `gh repo view --json visibility,url` printed `no git remotes found`. No repository was created. Nothing was pushed. Visibility was not changed.
 
@@ -44,7 +44,7 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 | Ports and HTML | `docker compose config`, curl | `published: "3000"`. `HTTP/1.1 200 OK`. `<html lang="mr">`. `id="root"`. |
 | Bind | `docker compose exec nivad sh -c "netstat -tln \|\| ss -tln"` | `0.0.0.0:3000` LISTEN. |
 | Home | `npx playwright test tests/e2e/home.spec.ts --project=docker` | `1 passed (1.5s)`. |
-| Fresh clone | `bash scripts/fresh-clone-test.sh /Users/dhruvpatil/Projects/nivad` | Not run yet. The script clones committed history, so this row is filled after the commit that contains the script. |
+| Fresh clone | `bash scripts/fresh-clone-test.sh /Users/dhruvpatil/Projects/nivad` | 2026-11-29 13:52 IST. Printed `Cloning into '/tmp/nivad-fresh'...`, healthy `nivad-fresh-nivad-1` on `0.0.0.0:3000->3000/tcp`, `e2e smoke skipped`, `docker compose down`, then `PASS`. Clone HEAD `08ec389f1f74b635627e19d3edfee7ddd01896f3`. No `.env` in the clone. |
 
 ## Known defects (not fixed)
 
@@ -64,10 +64,11 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 - Person-facing primary is `#0b565a` so primary text on primary-soft stays at least 7:1.
 - At 320 px the confirm choices stack the icon above the word so हो, नाही, and थांबा stay in one row.
 - `?testTiming=1` caps read-back at 300 ms. `flow-touch.spec.ts` records `data-flow-state` in the page before it screenshots `possible`, so a slow screenshot cannot miss read-back and then let confirm time out.
+- Stage 9: no GitHub repository, no push, no visibility change. The README does not say a dictation tool was used.
 
 ## Next tasks (in order)
 
-1. Do not start Stage 10. G9 is PARTIAL. C1 is not public, C6's git clone is not quoted yet, and C12 has no audit report.
+1. Do not start Stage 10. G9 is PARTIAL. C1 is not public. C12 has no audit report. Fresh-clone of `08ec389` printed `PASS`.
 2. After Dhruv says yes or no: create the GitHub repository or leave it local. A second yes is required before any public visibility change. Then push. None of that was done.
 3. Dhruv confirms or rejects the Wispr Flow sentence. Until then the README line stays `Wispr Flow: waiting for Dhruv to confirm.`
 4. Family review of `docs/MARATHI_STRINGS.md`. Speaker listen. A6 room log. Object photos.
