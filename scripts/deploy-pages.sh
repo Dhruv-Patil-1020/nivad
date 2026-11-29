@@ -4,6 +4,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+root=$(pwd)
 repo_url=$(git remote get-url origin)
 sha=$(git rev-parse --short HEAD)
 out=$(mktemp -d)
@@ -15,8 +16,8 @@ restore_portraits() {
   local f
   for f in "${portraits[@]}"; do
     if [[ -f "$stash/$f" ]]; then
-      mkdir -p "$(dirname "$f")"
-      mv "$stash/$f" "$f"
+      mkdir -p "$root/$(dirname "$f")"
+      mv "$stash/$f" "$root/$f"
     fi
   done
   rm -rf "$stash"
