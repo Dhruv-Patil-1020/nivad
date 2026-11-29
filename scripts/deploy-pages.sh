@@ -10,6 +10,8 @@ out=$(mktemp -d)
 
 npm run typecheck
 VITE_BASE=/nivad/ npx vite build --outDir "$out" --emptyOutDir
+# These three files are gitignored family portraits. Vite still copies public/.
+rm -f "$out/demo/son.jpg" "$out/demo/daughter-in-law.jpg" "$out/demo/grandson.jpg"
 cp "$out/index.html" "$out/404.html"
 touch "$out/.nojekyll"
 

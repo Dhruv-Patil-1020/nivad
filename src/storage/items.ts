@@ -111,21 +111,38 @@ export async function deleteItem(id: string): Promise<void> {
   rememberWrite();
 }
 
+/** Add a demo picture onto a seed row that was saved before that file existed. */
+async function fillMissingSeedPhotos(now: number): Promise<boolean> {
+  let wrote = false;
+  for (const seed of buildSeedItems(now)) {
+    if (!seed.seedPhotoUrl) continue;
+    const row = await db.items.get(seed.id);
+    if (!row || row.photo || row.seedPhotoUrl === seed.seedPhotoUrl) continue;
+    row.seedPhotoUrl = seed.seedPhotoUrl;
+    row.updatedAt = now;
+    await db.items.put(row);
+    wrote = true;
+  }
+  return wrote;
+}
+
 export async function ensureSeed(now = Date.now()): Promise<void> {
   let wrote = false;
   await db.transaction('rw', db.items, db.settings, async () => {
     const existing = await db.settings.get('settings');
-    if (existing?.seededAt) return;
-    await db.items.bulkAdd(buildSeedItems(now).map(toStored));
-    await db.settings.put(
-      omitUndefined({
-        ...defaultSettings,
-        ...existing,
-        id: 'settings',
-        seededAt: now,
-      }),
-    );
-    wrote = true;
+    if (!existing?.seededAt) {
+      await db.items.bulkAdd(buildSeedItems(now).map(toStored));
+      await db.settings.put(
+        omitUndefined({
+          ...defaultSettings,
+          ...existing,
+          id: 'settings',
+          seededAt: now,
+        }),
+      );
+      wrote = true;
+    }
+    if (await fillMissingSeedPhotos(now)) wrote = true;
   });
   if (wrote) rememberWrite();
 }

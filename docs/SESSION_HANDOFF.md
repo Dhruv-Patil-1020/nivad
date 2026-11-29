@@ -4,8 +4,8 @@ Copied from `playbook/SESSION_HANDOFF.md` in Stage 0. A new session resumes from
 
 ## Current state
 
-- **Updated:** 2026-11-30 02:40 IST by session: familiar pictures for the remaining rows (assistant in Cursor)
-- **Current stage:** release. Audit fixes committed (`da4de63`, `4d63e25`, `f740979`, `01675c5`). Live link on GitHub Pages from the `gh-pages` branch (`scripts/deploy-pages.sh`, `scripts/verify-live.mjs`). Deck PDF `deck/Nivad-pitch.pdf` (12 pages) from `deck/deck.html`.
+- **Updated:** 2026-11-30 03:40 IST by session: live photos (assistant in Cursor)
+- **Current stage:** release. Audit fixes committed (`da4de63`, `4d63e25`, `f740979`, `01675c5`). Live link on GitHub Pages from the `gh-pages` branch (`scripts/deploy-pages.sh`, `scripts/verify-live.mjs`). That branch still served only `phone.jpg`, `remote.jpg`, and `specs.jpg` until the next deploy. `deploy-pages.sh` drops the three gitignored family portraits from the pages output. Deck PDF `deck/Nivad-pitch.pdf` (12 pages) from `deck/deck.html`.
 - **Open:** demo video (Dhruv), real-room microphone rows. Object photos for the five provided items are in `public/demo/`.
 - **Regression at release:** typecheck 0; Vitest 102/102; Playwright 68/68 (52.4 s).
 - **Branch:** `main`. **Remote:** https://github.com/Dhruv-Patil-1020/nivad, PUBLIC. Push as Dhruv-Patil-1020 through `gh auth git-credential` (plain `git push` authenticates as another account and is refused).

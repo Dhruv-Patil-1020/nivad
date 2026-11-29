@@ -87,4 +87,18 @@ describe('items', () => {
     expect((await getSettings()).seededAt).toEqual(expect.any(Number));
     expect((await getSettings()).responseMode).toBe('voice-caregiver-confirm');
   });
+
+  it('adds a demo photo to an old seed row and does not restore a deleted one', async () => {
+    await ensureSeed();
+    const stick = await db.items.get('seed.use.stick');
+    expect(stick?.seedPhotoUrl).toBe('demo/stick.jpg');
+    delete stick!.seedPhotoUrl;
+    await db.items.put(stick!);
+    await deleteItem('seed.use.radio');
+
+    await ensureSeed();
+
+    expect((await getItem('seed.use.stick'))?.seedPhotoUrl).toBe('demo/stick.jpg');
+    expect(await getItem('seed.use.radio')).toBeUndefined();
+  });
 });
