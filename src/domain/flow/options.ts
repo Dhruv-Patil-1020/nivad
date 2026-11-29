@@ -1,6 +1,7 @@
 import { categories } from '../categories';
+import { paginate, rankCategories, rankItems } from '../ranking';
 import { mr, type MarathiKey } from '../strings.mr';
-import type { CategoryId, Item, ResponseMode } from '../types';
+import type { CategoryId, Item, ResponseMode, Selection } from '../types';
 import type { ClipRefs, FlowCategory, FlowContext, Option } from './events';
 
 export const ELSE_ID = 'else';
@@ -79,6 +80,8 @@ export function allPages(ctx: FlowContext): Option[][] {
 
 export function buildFlowContext(input: {
   items: readonly Item[];
+  selections?: readonly Selection[];
+  now?: Date;
   responseMode: ResponseMode;
   cycles: number;
   itemsPerPage: number;
@@ -87,18 +90,23 @@ export function buildFlowContext(input: {
   promptRecording?: Blob;
 }): FlowContext {
   const perPage = Math.max(1, input.itemsPerPage);
+  const selections = input.selections ?? [];
+  const now = input.now ?? new Date();
   const built: FlowCategory[] = [];
-  for (const category of categories) {
-    const rows = input.items
-      .filter((item) => item.categoryId === category.id && !item.archived)
-      .slice()
-      .sort((a, b) => a.defaultOrder - b.defaultOrder || a.labelMr.localeCompare(b.labelMr, 'mr'));
+  for (const category of rankCategories(categories, input.items, selections, now)) {
+    const rows = rankItems(
+      input.items.filter((item) => item.categoryId === category.id),
+      selections,
+      now,
+    );
     if (rows.length === 0) continue;
-    const options = rows.map((row) => itemOption(row, category.resultClipKey));
-    const pages: Option[][] = [];
-    for (let start = 0; start < options.length; start += perPage) {
-      pages.push([...options.slice(start, start + perPage), backOption(category.id), elseOption()]);
-    }
+    const pages = paginate(rows, perPage).map((slots) =>
+      slots.map((slot) => {
+        if (slot.kind === 'item') return itemOption(slot.item, category.resultClipKey);
+        if (slot.kind === 'back') return backOption(category.id);
+        return elseOption();
+      }),
+    );
     built.push({ option: categoryOption(category), pages });
   }
   const promptClip: ClipRefs = input.promptRecording

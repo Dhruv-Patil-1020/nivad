@@ -90,6 +90,7 @@ Every row is prefilled from the blueprint §6 and §9 and from the design system
 | cal.skip | आता नको — स्पर्श वापरा | Not now — use touch | Calibration, always offered | no | no |
 | cal.warn | आवाज पुरेसा वेगळा नाही | The voice isn't distinct enough | Calibration when median peak − floor < 10 dB | no | no |
 | history.why | का पहिलं? | Why first? | History, top item | no | no |
+| history.rejected | नाकारलेले / पुष्टी नाही | Rejected / not confirmed | History, collapsed section | no | no |
 | history.why-example | सकाळी 5 वेळा निवडलं | Chosen 5 times in the morning | History explanation example | no | no |
 | history.confirmed | आजच्या निवडी | Today's choices | History, confirmed section | no | no |
 | history.other | नाही आणि वेळ संपली | No, and time ran out | History, rejected and unanswered | no | no |

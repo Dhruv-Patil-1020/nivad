@@ -97,9 +97,9 @@ Status values used here: `pass`, `todo`.
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
-| R1 | `ranking.test.ts`: bucket boundaries, score formula, ties, categories, pagination with "दुसरं काही" last. | todo | — |
-| R2 | Only `confirmed` selections affect order (test). | todo | — |
-| R3 | History screen shows "का पहिलं?" explanation for the top item. | todo | — |
+| R1 | `ranking.test.ts`: bucket boundaries, score formula, ties, categories, pagination with "दुसरं काही" last. | pass | 2026-11-29 `npm test`: `ranking.test.ts` covers 04:59/05:00, 10:59/11:00, 15:59/16:00, 20:59/21:00, the score formula, defaultOrder then Marathi collation, category sums, and pages that end मागे then दुसरं काही. Vitest `21` files, `91` tests. |
+| R2 | Only `confirmed` selections affect order (test). | pass | Same file: rejected and unconfirmed-timeout rows score 0 and do not outrank a confirmed item. |
+| R3 | History screen shows "का पहिलं?" explanation for the top item. | pass | `History.test.tsx` renders the heading का पहिलं? and `चहा: … वेळा निवडलं · एकूण 1`. |
 
 ### G7: Caregiver speech (Stage 7, P2)
 

@@ -10,8 +10,8 @@ import { buildFlowContext } from '../domain/flow/options';
 import { readRunOverride } from '../domain/flow/testOverride';
 import { cappedMs } from '../domain/flow/timing';
 import { mr } from '../domain/strings.mr';
-import type { Item, Settings, VoicePreference } from '../domain/types';
-import { addSelection } from '../storage/history';
+import type { Item, Selection, Settings, VoicePreference } from '../domain/types';
+import { addSelection, listSelections } from '../storage/history';
 import { ensureSeed, listItems } from '../storage/items';
 import { getSettings, updateSettings } from '../storage/settings';
 
@@ -56,6 +56,7 @@ export const browserClock: Clock = {
 export type RunnerSnapshot = {
   items: Item[];
   settings: Settings;
+  selections?: Selection[];
 };
 
 type WaitBox = { id: number; resolve: (ok: boolean) => void };
@@ -75,8 +76,8 @@ export type FlowRunnerOptions = {
 
 async function defaultLoad(): Promise<RunnerSnapshot> {
   await ensureSeed();
-  const [items, settings] = await Promise.all([listItems(), getSettings()]);
-  return { items, settings };
+  const [items, settings, selections] = await Promise.all([listItems(), getSettings(), listSelections()]);
+  return { items, settings, selections };
 }
 
 function isAudioFailed(state: FlowState): boolean {
@@ -308,6 +309,8 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       preferenceRef.current = data.settings.voicePreference;
       const built = buildFlowContext({
         items: data.items,
+        selections: data.selections ?? [],
+        now: new Date(clockRef.current.now()),
         responseMode: override.mode ?? data.settings.responseMode,
         cycles: data.settings.cycles,
         itemsPerPage: data.settings.itemsPerPage,

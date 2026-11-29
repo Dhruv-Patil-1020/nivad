@@ -89,6 +89,7 @@ export const mr = {
   "cal.skip": "आता नको — स्पर्श वापरा",
   "cal.warn": "आवाज पुरेसा वेगळा नाही",
   "history.why": "का पहिलं?",
+  "history.rejected": "नाकारलेले / पुष्टी नाही",
   "history.why-example": "सकाळी 5 वेळा निवडलं",
   "history.confirmed": "आजच्या निवडी",
   "history.other": "नाही आणि वेळ संपली",

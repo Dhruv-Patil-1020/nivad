@@ -9,7 +9,7 @@ Status on each line is one of: todo, doing, done, cut.
 - [x] Stage 4 — Microphone switch (A1, A2, A3, A4, A5, A7 done; A6 waiting on the real-device log) — done
 - [x] Stage 5 — Marathi audio (M2–M6 done; M1 still unreviewed; speaker 0 is temporary) — done
 - [ ] Backlog — Dhruv listens to `assets-incoming/speakers/spk*_readback.wav` and replaces Piper speaker 0 if he dislikes it — todo
-- [ ] Stage 6 — Ranking (R1, R2, R3) — todo
+- [x] Stage 6 — Ranking (R1, R2, R3) — done
 - [ ] Stage 7 — Caregiver speech, P2 (V1, V2, V3) — todo
 - [ ] Stage 8 — End-to-end quality (Q1, Q2, Q3, Q4, Q5, Q6) — todo
 - [ ] Stage 9 — Packaging (P1, P2, P3, P4; also C1–C8 and C12, re-checked at Stage 10) — todo
