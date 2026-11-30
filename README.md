@@ -11,7 +11,7 @@ How it works in one line: someone taps start, Nivad speaks one thing at a time, 
 | Code | https://github.com/Dhruv-Patil-1020/nivad |
 | Live page | https://dhruv-patil-1020.github.io/nivad/ |
 | Deck | `deck/Nivad-pitch.pdf` (11 pages) |
-| Video | Not uploaded. The script is `docs/DEMO_SCRIPT_FINAL.md`. |
+| Video | https://youtu.be/pQbZhefsIHA |
 
 ## Try it
 
@@ -43,7 +43,7 @@ If this browser already has an older list, open **सेटिंग्ज** and
 
 1. Open the live page (or http://localhost:3000) and tap **सगळं विचारा — सुरू करा**. Allow the microphone.
 2. Nivad says **काय हवंय?** and then the categories. When **वापरायची वस्तू** is on screen, say **हा**.
-3. When **काठी** is on screen, say **हा**. The screen shows **ऐकलं** and **हे?**, then Nivad reads **काठी… बरोबर?**
+3. When **काठी** is on screen, say **हा**. The screen shows **ऐकलं** and **हे?**, then Nivad says **काठी** and shows **बरोबर?** on screen.
 4. Say **हा** again, or tap **हो**. The result line reads **आबांनी हे निवडलं**.
 
 If the microphone is refused, the screen offers **स्पर्श वापरा**. That moves this browser tab to touch for the visit only; the saved mode stays voice. **आवाज पुन्हा वापरा** on the home screen switches back.
@@ -92,7 +92,7 @@ Typing is not required for a choice.
 - It does not send the list, the photos, or the microphone audio to a server. They stay in this browser (IndexedDB, name `nivad`).
 - The microphone needs HTTPS or localhost. A phone that opens the laptop over plain HTTP will not get it. If permission is refused, the screen offers **स्पर्श वापरा** for that visit only.
 - There is no separate hardware switch.
-- The YouTube demo is not uploaded yet.
+- The demo video is https://youtu.be/pQbZhefsIHA.
 
 Nivad is not for a medical decision or for consent.
 
