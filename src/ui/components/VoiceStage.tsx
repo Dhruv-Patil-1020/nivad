@@ -16,9 +16,7 @@ export function VoiceStage({ state = 'idle', level = 0 }: VoiceStageProps) {
       style={{ ['--voice-amp' as string]: String(amp) }}
       aria-hidden="true"
     >
-      <span className="voice-orb" />
-      <span className="voice-ring voice-ring-a" />
-      <span className="voice-ring voice-ring-b" />
+      <span className="namaskar-mark">🙏</span>
     </div>
   );
 }

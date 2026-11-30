@@ -295,7 +295,7 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .voice-stage[data-voice-stage='idle'] .voice-orb {
+  .voice-stage[data-voice-stage='idle'] .namaskar-mark {
     animation: voice-breathe 4.8s ease-in-out infinite;
   }
 
@@ -406,9 +406,17 @@ body {
   background: #faf4e8;
 }
 
-.home-card-art svg {
-  width: 78%;
-  height: 78px;
+.home-card-art img {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+}
+
+.namaskar-mark {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(4.5rem, 12vw, 7rem);
+  line-height: 1;
 }
 
 .home-card-label {

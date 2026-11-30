@@ -293,6 +293,13 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
     return state;
   }
 
+  if (event.type === 'OPEN_CATEGORY') {
+    if (state.kind !== 'prompt' && state.kind !== 'idle') return state;
+    const categoryIndex = ctx.categories.findIndex((category) => category.option.categoryId === event.categoryId);
+    if (categoryIndex < 0) return state;
+    return itemStart(categoryIndex, 0, { sustainedCount: 0, suggestTouch: false });
+  }
+
   if (event.type === 'RESTART') {
     if (state.kind === 'idle' || state.kind === 'stopped') return state;
     return { kind: 'prompt', audioFailed: false };

@@ -33,6 +33,14 @@ describe('navigationReducer', () => {
     });
   });
 
+  it('opens communicate inside one category', () => {
+    expect(navigationReducer(initialNav, { type: 'start-category', categoryId: 'food' })).toEqual({
+      ...initialNav,
+      view: 'communicate',
+      categoryId: 'food',
+    });
+  });
+
   it('opens communicate on a caregiver guess', () => {
     expect(navigationReducer(initialNav, { type: 'guess', itemId: 'seed.use.stick' })).toEqual({
       ...initialNav,

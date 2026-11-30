@@ -14,6 +14,7 @@ import type { View } from '../navigation';
 
 type HomeProps = {
   onNavigate: (view: View) => void;
+  onStartCategory?: (categoryId: CategoryId) => void;
 };
 
 const modeCopy: Record<ResponseMode, string> = {
@@ -30,7 +31,7 @@ const band: Record<CategoryId, string> = {
   person: 'home-card-person',
 };
 
-export function Home({ onNavigate }: HomeProps) {
+export function Home({ onNavigate, onStartCategory }: HomeProps) {
   const { settings, loaded } = useSettingsState();
   const modeLine = !loaded
     ? ''
@@ -64,7 +65,12 @@ export function Home({ onNavigate }: HomeProps) {
         </div>
         <div className="home-grid">
           {categories.map((category) => (
-            <button key={category.id} type="button" className={`home-card ${band[category.id]}`} onClick={start}>
+            <button
+              key={category.id}
+              type="button"
+              className={`home-card ${band[category.id]}`}
+              onClick={() => (onStartCategory ? onStartCategory(category.id) : start())}
+            >
               <span className="home-card-art">
                 <CategoryArt id={category.id} />
               </span>

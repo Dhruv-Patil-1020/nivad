@@ -31,13 +31,19 @@ export function App() {
   if (micDebug) return <MicDebug />;
 
   if (nav.view === 'home') {
-    return <Home onNavigate={go} />;
+    return (
+      <Home
+        onNavigate={go}
+        onStartCategory={(categoryId) => dispatch({ type: 'start-category', categoryId })}
+      />
+    );
   }
 
   if (nav.view === 'communicate') {
     return (
       <Communicate
         initialGuessId={nav.guessItemId}
+        initialCategoryId={nav.categoryId}
         onHome={() => go('home')}
         onAddItem={(categoryId) => dispatch({ type: 'new-item', categoryId, returnTo: 'communicate' })}
       />

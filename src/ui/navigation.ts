@@ -21,13 +21,15 @@ export type NavState = {
   editorCategory: CategoryId | null;
   editorReturn: 'inventory' | 'communicate';
   guessItemId: string | null;
+  categoryId: CategoryId | null;
 };
 
 export type NavEvent =
   | { type: 'go'; view: View }
   | { type: 'edit-item'; itemId: string }
   | { type: 'new-item'; categoryId?: CategoryId | null; returnTo?: 'inventory' | 'communicate' }
-  | { type: 'guess'; itemId: string };
+  | { type: 'guess'; itemId: string }
+  | { type: 'start-category'; categoryId: CategoryId };
 
 export const initialView: View = 'home';
 
@@ -37,6 +39,7 @@ export const initialNav: NavState = {
   editorCategory: null,
   editorReturn: 'inventory',
   guessItemId: null,
+  categoryId: null,
 };
 
 export function navigationReducer(state: NavState, event: NavEvent): NavState {
@@ -54,6 +57,8 @@ export function navigationReducer(state: NavState, event: NavEvent): NavState {
       };
     case 'guess':
       return { ...initialNav, view: 'communicate', guessItemId: event.itemId };
+    case 'start-category':
+      return { ...initialNav, view: 'communicate', categoryId: event.categoryId };
     default:
       return state;
   }

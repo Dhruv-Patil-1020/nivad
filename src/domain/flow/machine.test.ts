@@ -101,6 +101,14 @@ describe('flow reducer rules 1–21', () => {
     expect(effectsFor(categoryListening(touch), touch).some((effect) => effect.type === 'armMic')).toBe(false);
   });
 
+  it('opens one category and speaks that category first', () => {
+    const opened = step(step(initialState, { type: 'START' }), { type: 'OPEN_CATEGORY', categoryId: 'food' });
+    expect(opened).toMatchObject({ kind: 'scan', level: 'item', phase: 'speaking', categoryIndex: 1, index: 0 });
+    expect(currentOption(opened, touch)?.labelMr).toBe('पाणी');
+    const speaking = categorySpeaking();
+    expect(step(speaking, { type: 'OPEN_CATEGORY', categoryId: 'food' })).toBe(speaking);
+  });
+
   it('rule 4: listen timeout speaks the next option, then the next cycle, then pauses', () => {
     let state = categoryListening();
     state = step(state, { type: 'LISTEN_TIMEOUT' });

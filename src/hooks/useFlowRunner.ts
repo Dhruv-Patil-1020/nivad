@@ -11,7 +11,7 @@ import { buildFlowContext } from '../domain/flow/options';
 import { readRunOverride } from '../domain/flow/testOverride';
 import { cappedMs } from '../domain/flow/timing';
 import { mr } from '../domain/strings.mr';
-import type { Item, Selection, Settings, VoicePreference } from '../domain/types';
+import type { CategoryId, Item, Selection, Settings, VoicePreference } from '../domain/types';
 import { addSelection, listSelections } from '../storage/history';
 import { ensureSeed, listItems } from '../storage/items';
 import { getSettings, updateSettings } from '../storage/settings';
@@ -72,6 +72,7 @@ export type FlowRunnerOptions = {
   clock?: Clock;
   manifest?: ClipManifest;
   initialGuessId?: string | null;
+  initialCategoryId?: CategoryId | null;
   onStopped?: () => void;
 };
 
@@ -112,8 +113,10 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
   const logged = useRef(new Set<string>());
   const onStoppedRef = useRef(options.onStopped);
   const guessRef = useRef(options.initialGuessId ?? null);
+  const categoryRef = useRef(options.initialCategoryId ?? null);
   onStoppedRef.current = options.onStopped;
   guessRef.current = options.initialGuessId ?? null;
+  categoryRef.current = options.initialCategoryId ?? null;
 
   const clearTimers = useCallback(() => {
     for (const id of timers.current) clockRef.current.clearTimeout(id);
@@ -330,7 +333,9 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       ctxRef.current = built;
       setCtx(built);
       let next = reduce(initialState, { type: 'START' }, built);
-      if (guessRef.current) {
+      if (categoryRef.current) {
+        next = reduce(next, { type: 'OPEN_CATEGORY', categoryId: categoryRef.current }, built);
+      } else if (guessRef.current) {
         next = reduce(next, { type: 'CAREGIVER_GUESS', itemId: guessRef.current }, built);
       }
       stateRef.current = next;

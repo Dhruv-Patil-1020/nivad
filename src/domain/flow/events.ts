@@ -28,6 +28,7 @@ export type MicErrorReason = 'denied' | 'missing' | 'busy';
 
 export type Event =
   | { type: 'START' }
+  | { type: 'OPEN_CATEGORY'; categoryId: CategoryId }
   | { type: 'CLIP_ENDED' }
   | { type: 'LISTEN_TIMEOUT' }
   | { type: 'SOUND' }

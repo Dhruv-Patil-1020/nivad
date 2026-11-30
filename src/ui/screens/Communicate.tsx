@@ -15,11 +15,12 @@ import './communicate.css';
 
 type CommunicateProps = {
   initialGuessId?: string | null;
+  initialCategoryId?: CategoryId | null;
   onHome: () => void;
   onAddItem: (categoryId: CategoryId | null) => void;
 };
 
-export function Communicate({ initialGuessId = null, onHome, onAddItem }: CommunicateProps) {
+export function Communicate({ initialGuessId = null, initialCategoryId = null, onHome, onAddItem }: CommunicateProps) {
   const { settings, loaded: settingsLoaded } = useSettingsState();
   const [touchNow, setTouchNow] = useState(false);
   const [micError, setMicError] = useState<MicErrorReason | null>(null);
@@ -36,6 +37,7 @@ export function Communicate({ initialGuessId = null, onHome, onAddItem }: Commun
   });
   const runner = useFlowRunner({
     initialGuessId,
+    initialCategoryId,
     onStopped: onHome,
     mic: vocal.mic,
   });
