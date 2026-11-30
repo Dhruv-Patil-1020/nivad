@@ -1,4 +1,4 @@
-# निवड · Nivad
+<h1><img src="public/logo.png" alt="" width="52" height="52" align="absmiddle" /> निवड · Nivad</h1>
 
 When someone understands everything but can't name what they want, Nivad speaks his own list in Marathi. He chooses with one short sound: **हा**.
 
