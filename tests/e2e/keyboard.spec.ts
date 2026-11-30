@@ -13,7 +13,7 @@ async function tabTo(page: import('@playwright/test').Page, name: string): Promi
 
 test('keyboard selects and confirms the touch flow', async ({ page }) => {
   await page.goto('/?testTiming=1&mode=touch');
-  await tabTo(page, 'काय हवंय? — सुरू करा');
+  await tabTo(page, 'सगळं विचारा — सुरू करा');
   await page.keyboard.press('Enter');
 
   await tabTo(page, 'वापरायची वस्तू');
@@ -34,14 +34,14 @@ test('escape stops a run and returns home', async ({ page }) => {
   await startTouch(page);
   await expect(page.getByRole('button', { name: 'वापरायची वस्तू' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'काय हवंय? — सुरू करा' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' })).toBeVisible();
   await expect(page.locator('[data-audio-state="playing"]')).toHaveCount(0);
 });
 
 test('a real Tab press shows the focus ring on the start button', async ({ page }) => {
   await page.goto('/');
-  await tabTo(page, 'काय हवंय? — सुरू करा');
-  const ring = await page.getByRole('button', { name: 'काय हवंय? — सुरू करा' }).evaluate((element) => {
+  await tabTo(page, 'सगळं विचारा — सुरू करा');
+  const ring = await page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' }).evaluate((element) => {
     const style = getComputedStyle(element);
     return {
       focusVisible: element.matches(':focus-visible'),

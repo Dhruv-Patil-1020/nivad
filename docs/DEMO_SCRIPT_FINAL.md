@@ -42,11 +42,11 @@ No photos of anyone.
 
 > "This is Nivad, निवड: a Marathi communication aid. It walks through a person's own things, one at a time, and they answer with one sound or one tap. Nothing counts as a request until it's confirmed."
 
-On screen: the Home screen. Point at **काय हवंय? — सुरू करा** and the mode line. Caption: "Role-played. Not a patient."
+On screen: the Home screen. Point at **सगळं विचारा — सुरू करा** and the mode line. Caption: "Role-played. Not a patient."
 
 ### 0:35–1:35 · One continuous take: the core flow (no cuts)
 
-1. You tap **काय हवंय? — सुरू करा** and allow the microphone.
+1. You tap **सगळं विचारा — सुरू करा** and allow the microphone.
 2. Nivad speaks **काय हवंय?**, then **वापरायची वस्तू**. The listening ring shows **ऐकतोय…**.
 3. The volunteer says "**हा**". The meter jumps, **ऐकलं** flashes, and Nivad moves into the category.
    - Voice-over (quietly): "A sound only marks a possible choice."

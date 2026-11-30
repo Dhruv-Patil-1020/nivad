@@ -38,7 +38,7 @@ If this browser already has an older list, open **सेटिंग्ज** and
 ### One minute, no microphone
 
 1. Tap **सेटिंग्ज**, then **स्पर्शाने निवड**, then **मागे**.
-2. Tap **काय हवंय? — सुरू करा**.
+2. Tap **सगळं विचारा — सुरू करा**.
 3. When **वापरायची वस्तू** is on screen, tap it.
 4. When **काठी** is on screen, tap it.
 5. When **हो** is shown, tap it.
@@ -47,7 +47,7 @@ The result line reads **आबांनी हे निवडलं**.
 
 ![Result after a touch run chooses काठी. Playwright screenshot, not a photograph of a person.](docs/screenshots/stage3-result.png)
 
-What to look for: the page is in Marathi, the first button is **काय हवंय? — सुरू करा**, and the stick, water, tea, and doctor rows have pictures. On the public page, **मुलगा**, **सून**, and **नातू** stay icons.
+What to look for: the page is in Marathi, the first button is **सगळं विचारा — सुरू करा**, and the stick, water, tea, and doctor rows have pictures. On the public page, **मुलगा**, **सून**, and **नातू** stay icons.
 
 On 30 Nov 2026 a fresh Chrome visit to the live page loaded the stick picture from `/nivad/demo/stick.jpg`. The longer check log is `docs/SESSION_HANDOFF.md`. A real room, including with a television on, has not been counted.
 

@@ -4,7 +4,7 @@
  */
 export const mr = {
   "prompt.what": "काय हवंय?",
-  "prompt.start": "काय हवंय? — सुरू करा",
+  "prompt.start": "सगळं विचारा — सुरू करा",
   "prompt.family": "काय हवंय आबा?",
   "cat.use": "वापरायची वस्तू",
   "cat.food": "खाणं-पिणं",

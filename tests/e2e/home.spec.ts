@@ -4,8 +4,8 @@ import { expect, test } from './fixture';
 test('home screen @smoke', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'निवड' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'काय हवंय? — सुरू करा' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'वस्तू' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'वस्तू', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'इतिहास' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'सेटिंग्ज' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'थेट विचारा' })).toBeVisible();

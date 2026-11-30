@@ -7,8 +7,8 @@ import { startTouch } from './touch';
 test('home has no serious axe violations', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'निवड' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'काय हवंय? — सुरू करा' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'वस्तू' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'वस्तू', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'इतिहास' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'सेटिंग्ज' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'थेट विचारा' })).toBeVisible();
@@ -46,14 +46,14 @@ test('result has no serious axe violations', async ({ page }) => {
 
 test('inventory has no serious axe violations', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'वस्तू' }).click();
+  await page.getByRole('button', { name: 'वस्तू', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'वापरायची वस्तू' })).toBeVisible();
   await expectNoSeriousAxe(page);
 });
 
 test('item editor has no serious axe violations', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'वस्तू' }).click();
+  await page.getByRole('button', { name: 'वस्तू', exact: true }).click();
   await page.getByRole('button', { name: '+ नवीन वस्तू' }).click();
   await expect(page.getByRole('textbox', { name: 'नाव (मराठीत)' })).toBeVisible();
   await expectNoSeriousAxe(page);

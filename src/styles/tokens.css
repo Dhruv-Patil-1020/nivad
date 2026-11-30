@@ -1,52 +1,85 @@
 /*
- * Design tokens from the design system, sections 2–4.
- * Spacing stays on Tailwind's default 4px scale. There is no elevation.
+ * Warm Cotton & Brass.
+ * Filled buttons use a deeper terracotta and tulsi so white labels clear 7:1.
+ * #B84A27 and #D99B38 stay as the large-type and accent colours.
+ * Spacing stays on Tailwind's default 4px scale.
  */
 :root {
-  --color-bg: #fbf7f0;
-  --color-surface: #ffffff;
-  --color-surface-sunk: #f2ece2;
-  --color-ink: #1c1b19;
-  --color-ink-muted: #55524c;
-  --color-line: #d9d1c4;
-  --color-control-border: #7d7466;
-  --color-primary: #0b565a;
-  --color-primary-soft: #dcefec;
+  --color-bg: #f5ebe0;
+  --color-surface: #faf4e8;
+  --color-surface-sunk: #efe3ce;
+  --color-ink: #2b355a;
+  --color-ink-muted: #5c5348;
+  --color-line: #e4d5c0;
+  --color-control-border: #6b5c4c;
+  /* Filled controls stay darker than the mockup terracotta so cream and white text clear 7:1. */
+  --color-primary: #7a2e14;
+  --color-primary-hover: #6e2a14;
+  --color-primary-pressed: #642610;
+  --color-terracotta: #c2533c;
+  --color-primary-soft: #faf4e8;
+  --color-brass: #dda538;
+  --color-ochre: #dda538;
+  --color-sage: #7c8d71;
+  --color-band-use: #7a2e14;
+  --color-band-food: #5c3a12;
+  --color-band-body: #3e4a38;
+  --color-band-person: #2b355a;
+  --color-brass-ink: #6a4a12;
   --color-listen: #7a3c00;
-  --color-listen-soft: #fff1e0;
-  --color-possible: #1f3a93;
-  --color-confirm: #145c2e;
-  --color-confirm-soft: #e3f3e7;
-  --color-danger: #a1251b;
-  --color-danger-soft: #fbe7e4;
-  --color-focus: #0b565a;
+  --color-listen-soft: #f8ebd8;
+  --color-possible: #5c2e12;
+  --color-confirm: #24543e;
+  --color-confirm-hover: #1b4634;
+  --color-confirm-pressed: #143828;
+  --color-confirm-soft: #edf5ee;
+  --color-danger: #8e241c;
+  --color-danger-hover: #7d1f18;
+  --color-danger-pressed: #741c16;
+  --color-danger-soft: #f8e4de;
+  --color-focus: #1f1a17;
+  --color-badge: #ffffff;
 
-  --font-sans: "Noto Sans Devanagari Variable", system-ui, sans-serif;
+  --font-sans: "Mukta", "Noto Sans Devanagari Variable", system-ui, sans-serif;
 
-  --text-display: clamp(2.75rem, 7vw, 4.5rem);
-  --text-title: clamp(2rem, 4.5vw, 3rem);
-  --text-heading: 1.5rem;
+  --text-display: clamp(2.75rem, 7vw, 4rem);
+  --text-title: clamp(1.75rem, 4vw, 2.25rem);
+  --text-heading: 1.625rem;
   --text-body-lg: 1.25rem;
   --text-body: 1.125rem;
-  --text-caption: 1rem;
+  --text-caption: 1.125rem;
 
-  --leading-body: 1.45;
-  --leading-display: 1.25;
+  --leading-body: 1.55;
+  --leading-display: 1.55;
 
   --weight-display: 700;
-  --weight-title: 650;
-  --weight-heading: 650;
-  --weight-body-lg: 450;
-  --weight-body: 450;
-  --weight-caption: 500;
+  --weight-title: 700;
+  --weight-heading: 700;
+  --weight-body-lg: 500;
+  --weight-body: 500;
+  --weight-caption: 600;
   --weight-button: 600;
 
-  --radius-control: 12px;
-  --radius-stage: 20px;
+  --radius-control: 16px;
+  --radius-photo: 18px;
+  --radius-stage: 31px;
   --radius-pill: 999px;
-  --radius-person: 16px;
+  --radius-person: 20px;
+
+  --shadow-border:
+    0 0 0 1px oklch(0 0 0 / 0.06),
+    0 1px 2px -1px oklch(0 0 0 / 0.06),
+    0 2px 4px 0 oklch(0 0 0 / 0.04);
+  --shadow-border-hover:
+    0 0 0 1px oklch(0 0 0 / 0.08),
+    0 1px 2px -1px oklch(0 0 0 / 0.08),
+    0 2px 4px 0 oklch(0 0 0 / 0.06);
+  --shadow-lift:
+    0 0 0 1px oklch(0 0 0 / 0.05),
+    0 10px 24px -16px oklch(0.32 0.04 55 / 0.35);
 
   --motion-fade: 150ms;
+  --motion-press: 150ms;
   --motion-outline: 200ms;
   --motion-pulse: 1.2s;
 

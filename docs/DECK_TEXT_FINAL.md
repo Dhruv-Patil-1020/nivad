@@ -43,7 +43,7 @@ Nivad turns that practice into a spoken, personal, Marathi routine on a phone. N
 ## 3. Problem and solution — How Nivad works
 
 Five steps:
-1. The caregiver taps **काय हवंय? — सुरू करा**. Nivad asks **काय हवंय?**
+1. The caregiver taps **सगळं विचारा — सुरू करा**. Nivad asks **काय हवंय?**
 2. Categories are spoken one at a time.
 3. His own things are offered, with family photos and family voice recordings.
 4. A short sound ("हा") or a tap marks a possible choice. Nivad reads it back: **काठी… बरोबर?**

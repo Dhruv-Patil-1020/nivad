@@ -1,6 +1,6 @@
 # Nivad project brief
 
-Nivad (निवड) is a Marathi-first communication aid. The person it is for understands speech but cannot say what he wants. He can answer with "हा" or another short sound, and he can signal that he wants something. A family member taps "काय हवंय? — सुरू करा". Nivad speaks the categories one at a time in Marathi — वापरायची वस्तू, खाणं-पिणं, शरीर-आराम, माणूस, and दुसरं काही — then the items, with photos of his own belongings. He answers in the listening window with a sound, or by touch.
+Nivad (निवड) is a Marathi-first communication aid. The person it is for understands speech but cannot say what he wants. He can answer with "हा" or another short sound, and he can signal that he wants something. A family member taps "सगळं विचारा — सुरू करा". Nivad speaks the categories one at a time in Marathi — वापरायची वस्तू, खाणं-पिणं, शरीर-आराम, माणूस, and दुसरं काही — then the items, with photos of his own belongings. He answers in the listening window with a sound, or by touch.
 
 A sound is only a possible selection. Nivad reads it back ("काठी… बरोबर?"). Only a second sound (voice mode), a touch on हो, or a caregiver check confirms it. Silence is never a confirmation. The result screen shows the photo and "आबांनी हे निवडलं". "दुसरं काही" and "थांबा" are always available. थांबा stops the audio and disarms the microphone.
 

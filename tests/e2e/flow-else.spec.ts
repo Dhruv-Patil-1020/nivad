@@ -18,7 +18,7 @@ test('दुसरं काही at category level opens the panel, and a know
   await expect(page.getByRole('button', { name: 'पुन्हा सुरू करा' })).toBeVisible();
 
   await page.goto('/?testTiming=1&mode=touch');
-  await page.getByRole('button', { name: 'काय हवंय? — सुरू करा' }).click();
+  await page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' }).click();
   await page.getByRole('button', { name: 'खाणं-पिणं' }).click();
   await page.getByRole('button', { name: 'दुसरं काही' }).click();
   await page.getByRole('button', { name: 'नवीन वस्तू जोडा' }).click();

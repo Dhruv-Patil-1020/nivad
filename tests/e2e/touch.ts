@@ -15,7 +15,7 @@ export async function watchMicrophone(page: Page): Promise<void> {
 export async function startTouch(page: Page): Promise<void> {
   await watchMicrophone(page);
   await page.goto('/?testTiming=1&mode=touch');
-  await page.getByRole('button', { name: 'काय हवंय? — सुरू करा' }).click();
+  await page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' }).click();
 }
 
 export async function expectNoMicrophone(page: Page): Promise<void> {

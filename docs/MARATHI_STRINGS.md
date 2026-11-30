@@ -5,7 +5,7 @@ Every row is prefilled from the blueprint §6 and §9 and from the design system
 | Key | Marathi | English meaning | Where used | Spoken? | Reviewed by family (yes/no) |
 |---|---|---|---|---|---|
 | prompt.what | काय हवंय? | What do you want? | Communicate, `prompt` | yes | yes (Dhruv, 29 Nov 2026) |
-| prompt.start | काय हवंय? — सुरू करा | What do you want? — start | Home primary button | no | yes (Dhruv, 29 Nov 2026) |
+| prompt.start | सगळं विचारा — सुरू करा | What do you want? — start | Home primary button | no | yes (Dhruv, 29 Nov 2026) |
 | prompt.family | काय हवंय आबा? | What do you want, Aaba? | Family prompt recording; played before the generic prompt when present | yes | yes (Dhruv, 29 Nov 2026) |
 | cat.use | वापरायची वस्तू | Things to use | Category scan; level header | yes | yes (Dhruv, 29 Nov 2026) |
 | cat.food | खाणं-पिणं | Food and drink | Category scan; level header | yes | yes (Dhruv, 29 Nov 2026) |

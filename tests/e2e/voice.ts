@@ -24,7 +24,7 @@ async function readFloor(page: Page): Promise<number | null> {
 
 export async function startVoice(page: Page): Promise<void> {
   await page.goto('/?testTiming=1&mode=voice');
-  await page.getByRole('button', { name: 'काय हवंय? — सुरू करा' }).click();
+  await page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' }).click();
 }
 
 export async function seedQuietFloor(page: Page): Promise<void> {
