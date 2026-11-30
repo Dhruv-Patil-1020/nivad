@@ -1,6 +1,8 @@
 # Marathi clip generation
 
-Piper runs here, on a machine with Python. Docker never installs it. Generated mp3 files, once a speaker is chosen and the strings are reviewed, are committed under `public/audio/mr/`.
+Piper runs here, on a machine with Python. Docker never installs it.
+
+The clips committed in `public/audio/mr/` on 2026-11-30 are **not** this script’s output. They are Indic Tiny TTS Marathi, male voice `mr_lim_M`. See `ATTRIBUTION.md` and D20. Running `--mode clips` overwrites that set with Piper.
 
 ## Environment
 
@@ -22,7 +24,7 @@ uv pip install --python scripts/tts/.venv/bin/python piper-tts==1.8.0
 - Cached under `scripts/tts/.cache/` and reused if present
 - Synthesis uses `SynthesisConfig(speaker_id=…, length_scale=1.1)` from Piper 1.8.0 (`synthesize_wav`)
 
-Speaker ids are 0–8. Selected speaker: **3** (`mrt_02624`), chosen by Dhruv Patil on 2026-11-29 after one shared four-phrase audition of speakers 0–8. Backup speaker: **0** (`mrt_01523`). The committed clip set was approved by a fluent Marathi speaker on 2026-11-29. `docs/MARATHI_STRINGS.md` is still unreviewed.
+Speaker ids are 0–8. Speaker **3** (`mrt_02624`) was the committed voice on 2026-11-29. D20 replaced those files. Backup speaker **0** (`mrt_01523`) is still at `/tmp/nivad-mr-backup-speaker0-20261129`. Speaker 3 is at `/tmp/nivad-mr-backup-speaker3-20261130`.
 
 Samples for "काय हवंय?", "वापरायची वस्तू", and "काठी… बरोबर?" are written to `assets-incoming/speakers/` by:
 
@@ -30,7 +32,7 @@ Samples for "काय हवंय?", "वापरायची वस्तू
 scripts/tts/.venv/bin/python scripts/tts/generate_clips.py --mode samples
 ```
 
-Regenerate the committed clips with the selected speaker:
+Regenerate a Piper set, which replaces the Indic Tiny clips:
 
 ```bash
 scripts/tts/.venv/bin/python scripts/tts/generate_clips.py --mode clips --speaker 3

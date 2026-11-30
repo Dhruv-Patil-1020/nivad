@@ -67,7 +67,7 @@ The mode **आवाजाने निवड** lets a second sound confirm. Tha
 
 The demo list has pictures for the things to use, the food, the comfort rows, and **डॉक्टर**. **मुलगा**, **सून**, and **नातू** show a picture only on a machine that has the gitignored files `public/demo/son.jpg`, `daughter-in-law.jpg`, and `grandson.jpg`. Those three files are not in the repository and not on the live page.
 
-The voice used is, in order: a family recording if one was saved, then the committed Marathi clip, then a Marathi browser voice, then a short tone. An English voice is not used. The clips are Piper speaker 3 (`mrt_02624`), chosen on 2026-11-29. Piper is not in the app and not in the Docker image. There is no API key and no speech service.
+The voice used is, in order: a family recording if one was saved, then the committed Marathi clip, then a Marathi browser voice, then a short tone. An English voice is not used. The clips are synthetic, from Indic Tiny TTS Marathi, male voice `mr_lim_M`, approved by listening on 2026-11-30. The model is not in the app and not in the Docker image. There is no API key and no speech service. Credit is in `ATTRIBUTION.md`.
 
 Typing is not required for a choice.
 

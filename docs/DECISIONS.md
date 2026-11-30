@@ -63,6 +63,12 @@ Superseded for the committed clips by D19. The temporary speaker 0 files were ba
 
 Decision: regenerate the committed Marathi clips with Piper speaker id **3** (`mrt_02624`) of `mr_IN-google-medium`, `length_scale` 1.1. Backup speaker id is **0** (`mrt_01523`). Reason: Dhruv listened to speakers 0–8 speaking the same four existing phrases and selected 3. A fluent Marathi speaker approved the committed clip pronunciation on 2026-11-29. No row in `docs/MARATHI_STRINGS.md` was marked reviewed. Alternative: keep speaker 0. Not taken. Licence layers for the tool, the model repository, the ONNX file, the training data, and the generated clips are separated in `ATTRIBUTION.md`.
 
+Superseded for the committed clips by D20. The speaker 3 files were backed up outside the repository before replacement.
+
+## D20 (2026-11-30)
+
+Decision: replace the committed Marathi clips with Indic Tiny TTS Marathi, male voice `mr_lim_M`, runtime 0.3.0, ONNX, seed 0, snapshot `8f1bdbbd139fa69f2acf112992144ddb773c646d`. Loudnorm and the mp3 settings stay as in `scripts/tts/generate_clips.py`. Reason: Dhruv Patil listened on 2026-11-30 and approved this voice, including **जेवण** and the rest of the audition. Piper speaker 3 is backed up at `/tmp/nivad-mr-backup-speaker3-20261130`. Speaker 0 stays at `/tmp/nivad-mr-backup-speaker0-20261129`. The model’s licence says the LIMMITS 2024 male speaker’s consent for a voice-model release is not documented. Dhruv accepted that gap the same day. The weights are CC BY 4.0. Alternative: keep speaker 3. Not taken.
+
 ## D18 (2026-11-29)
 
 Decision: demo object photos, when Dhruv adds them, are CC BY 4.0. No photos of faces. There are no demo photos yet. Reason: Dhruv set the licence on 2026-11-29. Alternative: leave the photo licence unset. Not taken.

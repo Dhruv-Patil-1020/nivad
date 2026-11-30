@@ -2,7 +2,7 @@
 
 Checked 2026-11-29 13:46 IST with `npm ls --omit=dev --all --json`. Each licence string is the `license` field of that package's `package.json` under `node_modules/`. DevDependencies are not in this graph. `@axe-core/playwright` 4.14.1 is a devDependency and its field is `MPL-2.0`; it is not shipped in the production graph and it is not GPL or AGPL.
 
-**GPL/AGPL runtime dependencies: none.** No licence string in the 22 packages below contains GPL or AGPL.
+**GPL/AGPL runtime dependencies: none.** No licence string in the production packages below contains GPL or AGPL. Mukta was added as the reading face; Noto Sans Devanagari stays the fallback.
 
 Piper (`piper-tts` 1.8.0, `GPL-3.0-or-later` in the installed package metadata) is an offline clip generator. It is not an npm dependency and it is not copied into the image. See `ATTRIBUTION.md` for the model repository, the ONNX file, the training data, and the generated clips.
 
@@ -12,6 +12,7 @@ These are the `dependencies` in `package.json`.
 
 | Package | Version | Licence |
 |---|---|---|
+| `@fontsource/mukta` | 5.3.0 | OFL-1.1 |
 | `@fontsource-variable/noto-sans-devanagari` | 5.3.0 | OFL-1.1 |
 | `dexie` | 4.4.7 | Apache-2.0 |
 | `dexie-react-hooks` | 4.4.0 | Apache-2.0 |
@@ -49,6 +50,6 @@ Same `npm ls` tree. A package that is also direct is listed once, above.
 | Piece | Where it sits | Licence note |
 |---|---|---|
 | Nivad source | `LICENSE` | MIT |
-| Generated Marathi clips | `public/audio/mr/` | Speaker 3 (`mrt_02624`), regenerated 2026-11-29; pronunciation approved by a fluent Marathi speaker the same day. See `ATTRIBUTION.md`. No separate output licence was found. |
-| Piper and the voice file | used to generate clips, not in the image | Package metadata `GPL-3.0-or-later`. Repository card `mit`. Marathi training set OpenSLR-64 is CC BY-SA 4.0. Not a runtime npm dependency |
+| Generated Marathi clips | `public/audio/mr/` | Indic Tiny TTS Marathi, male voice `mr_lim_M`, 2026-11-30. Acoustic weights CC BY 4.0. Vocos MIT. Code MIT. LIMMITS male-speaker release consent is not documented; accepted by Dhruv Patil after listening. See `ATTRIBUTION.md`. |
+| Indic Tiny TTS and Piper | used to generate clips, not in the image | Tiny runtime 0.3.0 is not an npm dependency. Piper (`GPL-3.0-or-later` in the package metadata) generated the previous set, backed up outside the repo. Neither runs in the image |
 | Container build | `node:24-alpine`, then `nginx:1.30-alpine` | Base images, not npm packages in the list above |

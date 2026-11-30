@@ -220,7 +220,7 @@
     <table>
       <tr><th>Piece</th><th>What it does</th><th>Where it runs</th><th>Cost</th></tr>
       <tr><td>Web Audio API</td><td>Sound detector: level threshold, burst length, cooldown. Not speech recognition</td><td>On the phone</td><td>₹0</td></tr>
-      <tr><td>Piper voice <code>mr_IN-google-medium</code></td><td>32 Marathi clips, speaker 3, committed. Training data: OpenSLR-64, CC BY-SA 4.0</td><td>Offline tool; Piper (GPL-3.0-or-later) is not shipped</td><td>₹0</td></tr>
+      <tr><td>Indic Tiny TTS Marathi, male <code>mr_lim_M</code></td><td>32 Marathi clips, committed. Weights CC BY 4.0. Code and Vocos MIT</td><td>Offline generator; the model is not shipped</td><td>₹0</td></tr>
       <tr><td>MediaRecorder</td><td>Family records each item's name in their own voice</td><td>On the phone</td><td>₹0</td></tr>
       <tr><td>Browser Marathi voice</td><td>Only if no recording or clip exists; never English</td><td>On the phone, if available</td><td>₹0</td></tr>
       <tr><td>IndexedDB (Dexie)</td><td>Photos, recordings, history, settings</td><td>On the phone</td><td>₹0</td></tr>
@@ -335,7 +335,7 @@
       <ul>
         <li>No test with a person who cannot speak; no clinical validation</li>
         <li>Real-room microphone counts are not measured; the default therefore waits for the caregiver's <span class="mr">हो</span></li>
-        <li>The Marathi voice is Piper speaker 3 (<code>mrt_02624</code>), selected by listening on 29 Nov 2026. Backup is speaker 0. The wording and clips were reviewed by a Marathi speaker (the author) the same day</li>
+        <li>The Marathi voice is Indic Tiny TTS, male <code>mr_lim_M</code>, approved by listening on 30 Nov 2026. Piper speaker 3 is the backup. The LIMMITS speaker-release consent is undocumented; the author accepted that and credited the corpus</li>
         <li>Sixteen seed rows have a picture, including a drawn doctor. <span class="mr">मुलगा</span>, <span class="mr">सून</span> and <span class="mr">नातू</span> stay icons until a family adds a photo on the phone</li>
         <li>Data lives in one phone's browser; no backup or sync</li>
         <li>Sound detection is not speech recognition and cannot tell a "हा" from a cough</li>
@@ -383,7 +383,7 @@
     <li>Caregivers of bedridden adults, Chandigarh: https://pmc.ncbi.nlm.nih.gov/articles/PMC3180935/</li>
     <li>Burkhart, partner-assisted auditory scanning: https://lindaburkhart.com/wp-content/uploads/2016/07/Isaac_instructional_06.pdf</li>
     <li>McKelvey et al. 2010, personal photos in AAC: https://pubs.asha.org/doi/10.1044/1058-0360(2009/08-0021)</li>
-    <li>Piper voices, mr_IN-google-medium (OpenSLR-64, CC BY-SA 4.0): https://huggingface.co/rhasspy/piper-voices</li>
+    <li>Indic Tiny TTS Marathi, male mr_lim_M (CC BY 4.0; Vocos MIT): https://huggingface.co/sulabhkatiyar/indic-tiny-tts-marathi</li>
     <li>Avaz: https://avazapp.freshdesk.com/support/solutions/articles/11000104968 · Jellow Care: https://www.jellow.org/jellow-care.php · Echo: https://docs.acecentre.org.uk/products/echo/access-methods</li>
     <li>Voxetu: https://voxetu.com/ · Ryan's Voice: https://rockshoretechnologies.com/ryans-voice · Vocable: https://www.vocable.app/ · iOS Switch Control: https://support.apple.com/en-ca/guide/iphone/iphc9d32b862/ios</li>
   </ul>

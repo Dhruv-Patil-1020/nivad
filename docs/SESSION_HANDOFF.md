@@ -50,12 +50,12 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 | ID | Description | Severity | Workaround | Planned fix |
 |---|---|---|---|---|
 | M1 | Spoken strings reviewed by Dhruv, 2026-11-29 | — | Done | Re-review and regenerate if a string changes |
-| Speaker | — | — | Speaker 3 (`mrt_02624`) is committed; clip pronunciation approved by a fluent Marathi speaker 2026-11-29. Backup speaker 0 clips are in `/tmp/nivad-mr-backup-speaker0-20261129` outside the repo | Switch to speaker 0 only if Dhruv requests it |
+| Speaker | — | — | D20: Indic Tiny TTS male `mr_lim_M` is committed, approved by Dhruv 2026-11-30. Piper speaker 3 is in `/tmp/nivad-mr-backup-speaker3-20261130`. Speaker 0 remains in `/tmp/nivad-mr-backup-speaker0-20261129` | Do not regenerate with Piper unless Dhruv asks |
 | A6 | Room microphone trials are blank | — | Default stays `voice-caregiver-confirm` | Fill `docs/AUDIO_TEST_LOG.md` |
 
 ## Decisions made this stage
 
-- D17: speaker 0, temporary. D19: speaker 3 (`mrt_02624`) selected 2026-11-29, backup speaker 0. Checked again 2026-11-30: still speaker 3. No new clips were generated. D18: demo object photos are CC BY 4.0 and have no faces. The five provided object photos are now in `public/demo/`.
+- D17: speaker 0, temporary. D19: speaker 3 (`mrt_02624`) selected 2026-11-29, backup speaker 0. D20 (2026-11-30): those clips were replaced with Indic Tiny TTS male `mr_lim_M` after Dhruv listened. D18: demo object photos are CC BY 4.0 and have no faces. The five provided object photos are now in `public/demo/`.
 - Voice chain: family recording, then manifest clip, then a Marathi browser voice, then a 150 ms tone. `piper-first` swaps the first two.
 - Docker does not install Python or Piper.
 - Ranking uses only confirmed selections. Order is fixed for a run at START.
@@ -67,7 +67,7 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 
 ## Speaker 3 check (2026-11-30)
 
-Already speaker 3. No clips were regenerated.
+This check found speaker 3 still committed. D20, later the same day, replaced `public/audio/mr/` with Indic Tiny TTS male `mr_lim_M`. The table below is the state before that replacement.
 
 | What | File | Value |
 |---|---|---|
@@ -78,7 +78,7 @@ Already speaker 3. No clips were regenerated.
 | Manifest | `public/audio/mr/manifest.json` | clip file, text, and `ms` only. No speaker field |
 | App settings | `src/storage/settings.ts` | `voicePreference: 'family-first'` chooses the family recording before the Piper clip. It is not the Piper speaker id |
 
-The local voice config maps `"mrt_02624": 3`. Its `default_speaker_id` is 0. The clip command passes `--speaker 3`, so the committed set is speaker 3.
+The local Piper config maps `"mrt_02624": 3`. Its `default_speaker_id` is 0. That command is not how the current clips were made. D20 is the current set.
 
 ## Object photos (2026-11-30)
 

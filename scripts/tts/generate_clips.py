@@ -3,9 +3,9 @@
 
 Mode samples: one WAV per speaker (0–8) for three phrases, under assets-incoming/speakers/.
 Mode clips: every phrases.json line for one speaker, loudness-normalised mp3 in public/audio/mr/.
-The committed clips use speaker 3, selected 2026-11-29. Backup speaker is 0.
-Clip pronunciation was approved by a fluent Marathi speaker 2026-11-29.
-docs/MARATHI_STRINGS.md is still unreviewed.
+The committed clips are Indic Tiny TTS male `mr_lim_M` as of D20 (2026-11-30).
+Running `--mode clips` overwrites `public/audio/mr/` with Piper.
+Backup speaker is 0. Speaker 3 is backed up outside the repo.
 """
 
 from __future__ import annotations

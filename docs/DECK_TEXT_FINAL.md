@@ -102,7 +102,7 @@ No AI model and no API key are used at runtime.
 | Piece | What it does | Where it runs | Cost |
 |---|---|---|---|
 | Web Audio API | Sound detector: level threshold, burst length, cooldown. Not speech recognition | On the phone | ₹0 |
-| Piper voice `mr_IN-google-medium` | 32 Marathi clips, speaker 3, committed. Training data: OpenSLR-64, CC BY-SA 4.0 | Offline tool; Piper (GPL-3.0-or-later) is not shipped | ₹0 |
+| Indic Tiny TTS Marathi, male `mr_lim_M` | 32 Marathi clips, committed. Weights CC BY 4.0. Code and Vocos MIT | Offline generator; the model is not shipped | ₹0 |
 | MediaRecorder | The family records each item's name in their own voice | On the phone | ₹0 |
 | Browser Marathi voice | Used only if no recording or clip exists; never English | On the phone, if available | ₹0 |
 | IndexedDB (Dexie) | Photos, recordings, history, settings | On the phone | ₹0 |
@@ -175,7 +175,7 @@ We do not claim to be first. The products were checked on 27–28 Nov 2026 again
 **Limits today:**
 - No test with a person who cannot speak; no clinical validation.
 - Real-room microphone counts are not measured, so the default waits for the caregiver's **हो**.
-- The Marathi voice is Piper speaker 3 (`mrt_02624`), selected by listening on 29 Nov 2026. Backup is speaker 0. The wording and the committed clips were reviewed by a Marathi speaker (the author) the same day.
+- The Marathi voice is Indic Tiny TTS, male `mr_lim_M`, approved by listening on 30 Nov 2026. Piper speaker 3 is the backup. The LIMMITS speaker-release consent is undocumented; the author accepted that and credited the corpus.
 - Sixteen seed rows have a picture, including a drawn doctor. मुलगा, सून and नातू stay icons until a family adds a photo on the phone. The shawl file is not a seed item.
 - Data lives in one phone's browser, with no backup or sync.
 - Sound detection is not speech recognition and cannot tell a "हा" from a cough.
