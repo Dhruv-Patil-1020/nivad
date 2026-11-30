@@ -10,7 +10,7 @@ How it works in one line: someone taps start, Nivad speaks one thing at a time, 
 |---|---|
 | Code | https://github.com/Dhruv-Patil-1020/nivad |
 | Live page | https://dhruv-patil-1020.github.io/nivad/ |
-| Deck | `deck/Nivad-pitch.pdf` (12 pages) |
+| Deck | `deck/Nivad-pitch.pdf` (11 pages) |
 | Video | Not uploaded. The script is `docs/DEMO_SCRIPT_FINAL.md`. |
 
 ## Try it
