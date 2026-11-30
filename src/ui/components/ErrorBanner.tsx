@@ -17,12 +17,12 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className="flex gap-3 rounded-control border-l-2 border-solid border-danger bg-danger-soft p-4 text-ink"
+      className="flex gap-3 rounded-control border-l-4 border-solid border-danger bg-danger-soft p-4 text-ink"
     >
-      <Icon aria-hidden="true" absoluteStrokeWidth size={24} strokeWidth={2} className="mt-0.5 shrink-0 text-danger" />
+      <Icon aria-hidden="true" absoluteStrokeWidth size={28} strokeWidth={2} className="mt-1 shrink-0 text-danger" />
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-body text-ink">{message}</p>
-        <p className="text-body text-ink">{nextStep}</p>
+        <p className="text-body-lg font-[700] text-ink">{message}</p>
+        <p className="text-body-lg text-ink">{nextStep}</p>
         <p lang="en" className="text-caption text-ink">
           {english}
         </p>

@@ -52,9 +52,9 @@ export function MicDebug() {
   return (
     <AppShell personName={mr['person.default']} announcement={mr['debug.title']}>
       <div className="flex flex-col gap-4 py-6">
-        <h1 className="text-heading font-[650]">{mr['debug.title']}</h1>
+        <h1 className="text-heading font-[700]">{mr['debug.title']}</h1>
         <BigButton onPress={() => void start()}>{mr['debug.start']}</BigButton>
-        <p data-mic-db={db ?? ''} className="text-title font-[650]">
+        <p data-mic-db={db ?? ''} className="text-title font-[700]">
           {db === null ? '—' : `${db.toFixed(1)} dBFS`}
         </p>
         {error ? (

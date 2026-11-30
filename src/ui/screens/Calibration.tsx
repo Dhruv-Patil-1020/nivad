@@ -153,9 +153,9 @@ export function Calibration({ onDone, onSkip }: CalibrationProps) {
   return (
     <AppShell personName={mr['person.default']} announcement={mr['cal.quiet']}>
       <div className="flex flex-col gap-5 py-6">
-        <h2 className="text-heading font-[650]">{phase === 'ha' ? mr['cal.say-ha'] : mr['cal.quiet']}</h2>
+        <h2 className="text-heading font-[700]">{phase === 'ha' ? mr['cal.say-ha'] : mr['cal.quiet']}</h2>
         <MicMeter db={db} threshold={threshold} />
-        {phase === 'quiet' ? <p className="text-title font-[650]">{secondsLeft}</p> : null}
+        {phase === 'quiet' ? <p className="text-title font-[700]">{secondsLeft}</p> : null}
         {phase === 'ha' ? (
           <p className="text-body-lg">
             {mr.heard} {slots}/3
@@ -164,7 +164,7 @@ export function Calibration({ onDone, onSkip }: CalibrationProps) {
         {phase === 'idle' ? <BigButton onPress={() => void begin()}>{mr['cal.start']}</BigButton> : null}
         {phase === 'result' && score ? (
           <div className="flex flex-col gap-3">
-            <p className="text-title font-[650]">{score.warning ?? mr['cal.ok']}</p>
+            <p className="text-title font-[700]">{score.warning ?? mr['cal.ok']}</p>
             <p className="text-body">{modeLabel[score.recommendedMode]}</p>
             <p className="text-caption text-ink-muted">{Math.round(score.separationDb)} dB</p>
             <BigButton onPress={() => void save(score)}>{mr['editor.save']}</BigButton>

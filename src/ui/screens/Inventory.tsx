@@ -78,7 +78,7 @@ export function Inventory({ onBack, onAdd, onEdit }: InventoryProps) {
         ) : null}
         {grouped.map((group) => (
           <section key={group.category.id} className="flex flex-col gap-1">
-            <h2 className="text-heading font-[650]">{group.category.labelMr}</h2>
+            <h2 className="text-heading font-[700]">{group.category.labelMr}</h2>
             <ul>
               {group.rows.map((item) => (
                 <ItemRow
@@ -122,37 +122,39 @@ function ItemRow({
   const Icon = iconFor(item.icon ?? fallbackIcon);
 
   return (
-    <li className="flex items-center gap-3 border-b border-line py-3">
-      <div className="flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-sunk">
+    <li className="item-card">
+      <div className="item-photo">
         {src ? (
-          <img src={src} alt={item.labelMr} className="h-full w-full object-contain" />
+          <img src={src} alt="" className="content-photo" />
         ) : (
-          <Icon aria-hidden="true" size={32} className="text-ink-muted" />
+          <Icon aria-hidden="true" absoluteStrokeWidth size={32} strokeWidth={1.75} className="text-primary" />
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-body-lg font-[600] break-words">{item.labelMr}</p>
+        <p className="text-body-lg font-[700] break-words">{item.labelMr}</p>
         <p className="text-caption text-ink-muted">{voiceBadge(item)}</p>
       </div>
       {item.recording ? (
         <Button
           aria-label={`${mr['inventory.play']} ${item.labelMr}`}
-          className="inline-flex size-12 shrink-0 items-center justify-center rounded-control border-2 border-primary text-primary"
+          className="icon-button icon-button-primary"
           onPress={onPlay}
         >
-          <Volume2 aria-hidden="true" size={20} />
+          <Volume2 aria-hidden="true" absoluteStrokeWidth size={22} strokeWidth={2} />
+          <span>{mr['editor.play']}</span>
         </Button>
       ) : (
-        <span className="inline-flex size-12 shrink-0 items-center justify-center text-ink-muted" aria-hidden="true">
-          <VolumeX size={20} />
+        <span className="inline-flex size-14 shrink-0 items-center justify-center text-ink-muted" aria-hidden="true">
+          <VolumeX absoluteStrokeWidth size={22} strokeWidth={2} />
         </span>
       )}
       <Button
         aria-label={`${mr['inventory.edit']} ${item.labelMr}`}
-        className="inline-flex size-12 shrink-0 items-center justify-center rounded-control border-2 border-control-border text-ink"
+        className="icon-button"
         onPress={onEdit}
       >
-        <Pencil aria-hidden="true" size={20} />
+        <Pencil aria-hidden="true" absoluteStrokeWidth size={22} strokeWidth={2} />
+        <span>{mr['inventory.edit']}</span>
       </Button>
     </li>
   );

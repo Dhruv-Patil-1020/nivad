@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Button, type PressEvent } from 'react-aria-components';
 import type { LucideIcon } from 'lucide-react';
 
-export type BigButtonVariant = 'primary' | 'secondary' | 'danger' | 'confirm' | 'ghost';
+export type BigButtonVariant = 'primary' | 'secondary' | 'danger' | 'confirm' | 'ghost' | 'terracotta' | 'sand';
 export type BigButtonSize = 'person' | 'caregiver' | 'caregiver-sm';
 
 type BigButtonProps = {
@@ -19,16 +19,21 @@ type BigButtonProps = {
 };
 
 const iconSize: Record<BigButtonSize, number> = {
-  person: 40,
+  person: 36,
   caregiver: 24,
-  'caregiver-sm': 20,
+  'caregiver-sm': 22,
+};
+
+const iconStroke: Record<BigButtonSize, number> = {
+  person: 2.5,
+  caregiver: 2,
+  'caregiver-sm': 2,
 };
 
 const sizeClass: Record<BigButtonSize, string> = {
-  person:
-    'min-h-24 min-w-[140px] gap-3 rounded-person px-6 text-title font-[650]',
-  caregiver: 'min-h-14 gap-2 rounded-control px-6 text-body-lg font-[600]',
-  'caregiver-sm': 'min-h-12 gap-2 rounded-control px-4 text-body font-[600]',
+  person: 'min-h-24 min-w-[140px] gap-3 rounded-person px-6 text-title font-[700]',
+  caregiver: 'min-h-14 gap-2 rounded-control px-6 text-body-lg font-[700]',
+  'caregiver-sm': 'min-h-14 gap-2 rounded-control px-4 text-body font-[700]',
 };
 
 const focusRing =
@@ -37,34 +42,38 @@ const focusRing =
 const variantClass: Record<BigButtonVariant, string> = {
   primary: [
     focusRing,
-    'border-0 bg-primary text-white focus-visible:outline-ink',
-    'data-[pressed]:!bg-[#084A47] data-[hovered]:brightness-105',
-    'data-[disabled]:!bg-surface-sunk data-[disabled]:!text-ink-muted data-[disabled]:!brightness-100',
+    'border border-transparent bg-primary text-white shadow-[0_1px_2px_oklch(0_0_0/0.12)] focus-visible:outline-ink',
+    'data-[disabled]:!border-transparent data-[disabled]:!bg-surface-sunk data-[disabled]:!text-ink-muted data-[disabled]:shadow-none',
   ].join(' '),
   secondary: [
     focusRing,
     'border-2 border-primary bg-surface text-primary focus-visible:outline-focus',
-    'data-[pressed]:!border-primary data-[pressed]:!bg-primary-soft',
-    'data-[hovered]:bg-primary-soft/40',
     'data-[disabled]:!border-transparent data-[disabled]:!bg-surface-sunk data-[disabled]:!text-ink-muted',
   ].join(' '),
   danger: [
     focusRing,
-    'border-0 bg-danger text-white focus-visible:outline-ink',
-    'data-[pressed]:!bg-[#86201A] data-[hovered]:brightness-105',
-    'data-[disabled]:!bg-surface-sunk data-[disabled]:!text-ink-muted data-[disabled]:!brightness-100',
+    'border border-transparent bg-danger text-white shadow-[0_1px_2px_oklch(0_0_0/0.12)] focus-visible:outline-ink',
+    'data-[disabled]:!border-transparent data-[disabled]:!bg-surface-sunk data-[disabled]:!text-ink-muted data-[disabled]:shadow-none',
   ].join(' '),
   confirm: [
     focusRing,
-    'border-0 bg-confirm text-white focus-visible:outline-ink',
-    'data-[pressed]:!bg-[#0F4A25] data-[hovered]:brightness-105',
-    'data-[disabled]:!bg-surface-sunk data-[disabled]:!text-ink-muted data-[disabled]:!brightness-100',
+    'border border-transparent bg-confirm text-white shadow-[0_1px_2px_oklch(0_0_0/0.12)] focus-visible:outline-ink',
+    'data-[disabled]:!border-transparent data-[disabled]:!bg-surface-sunk data-[disabled]:!text-ink-muted data-[disabled]:shadow-none',
   ].join(' '),
   ghost: [
     focusRing,
-    'border-0 bg-transparent text-ink focus-visible:outline-focus',
-    'data-[pressed]:!bg-surface-sunk data-[hovered]:bg-surface-sunk/70',
+    'border border-transparent bg-transparent text-ink focus-visible:outline-focus',
     'data-[disabled]:!bg-surface-sunk data-[disabled]:!text-ink-muted',
+  ].join(' '),
+  terracotta: [
+    focusRing,
+    'border border-transparent bg-terracotta text-bg shadow-[0_1px_2px_oklch(0_0_0/0.12)] focus-visible:outline-ink',
+    'data-[disabled]:!border-transparent data-[disabled]:!bg-surface-sunk data-[disabled]:!text-ink-muted data-[disabled]:shadow-none',
+  ].join(' '),
+  sand: [
+    focusRing,
+    'border-2 border-ink bg-surface-sunk text-ink focus-visible:outline-focus',
+    'data-[disabled]:!border-transparent data-[disabled]:!bg-surface-sunk data-[disabled]:!text-ink-muted',
   ].join(' '),
 };
 
@@ -91,7 +100,7 @@ export function BigButton({
       data-variant={variant}
       data-size={size}
       className={classes(
-        'big-button inline-flex items-center justify-center text-center whitespace-normal transition-colors duration-[var(--motion-fade)]',
+        'big-button inline-flex items-center justify-center text-center whitespace-normal',
         'cursor-pointer data-[disabled]:cursor-not-allowed',
         sizeClass[size],
         variantClass[variant],
@@ -106,7 +115,7 @@ export function BigButton({
           aria-hidden="true"
           absoluteStrokeWidth
           size={iconSize[size]}
-          strokeWidth={2}
+          strokeWidth={iconStroke[size]}
           className="shrink-0"
         />
       ) : null}

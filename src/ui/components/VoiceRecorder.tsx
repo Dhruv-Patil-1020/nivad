@@ -112,10 +112,11 @@ export function VoiceRecorder({ recording, recordingMime, onChange }: VoiceRecor
           {recording ? (
             <Button
               aria-label={mr['editor.play']}
-              className="inline-flex size-12 items-center justify-center rounded-control border-2 border-primary text-primary"
+              className="icon-button icon-button-primary"
               onPress={() => void audioRef.current?.play()}
             >
-              <Play aria-hidden="true" size={20} />
+              <Play aria-hidden="true" absoluteStrokeWidth className="play-glyph" size={22} strokeWidth={2} />
+              <span>{mr['editor.play']}</span>
             </Button>
           ) : null}
         </div>

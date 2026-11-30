@@ -49,7 +49,7 @@ export function HistoryScreen({ onBack }: HistoryProps) {
           {mr['nav.back']}
         </BigButton>
         <section aria-label={mr['history.confirmed']} className="flex flex-col gap-3">
-          <h2 className="text-heading font-[650]">{mr['history.confirmed']}</h2>
+          <h2 className="text-heading font-[700]">{mr['history.confirmed']}</h2>
           {today.length === 0 ? <p className="text-body text-ink-muted">{mr['history.empty']}</p> : null}
           {today.map((row) => (
             <HistoryRow key={row.id} row={row} item={byId.get(row.itemId)} />
@@ -57,7 +57,7 @@ export function HistoryScreen({ onBack }: HistoryProps) {
         </section>
         {top.length > 0 ? (
           <section aria-label={mr['history.why']} className="flex flex-col gap-2">
-            <h2 className="text-heading font-[650]">{mr['history.why']}</h2>
+            <h2 className="text-heading font-[700]">{mr['history.why']}</h2>
             {top.map((item) => (
               <p key={item.id} data-why={item.id} className="text-body">
                 {item.labelMr}: {whyFirst(item, rows, now)}
@@ -66,7 +66,7 @@ export function HistoryScreen({ onBack }: HistoryProps) {
           </section>
         ) : null}
         <details className="flex flex-col gap-3">
-          <summary className="cursor-pointer text-heading font-[650]">{mr['history.rejected']}</summary>
+          <summary className="cursor-pointer text-heading font-[700]">{mr['history.rejected']}</summary>
           <div className="mt-3 flex flex-col gap-3">
             {other.length === 0 ? <p className="text-body text-ink-muted">{mr['history.empty']}</p> : null}
             {other.map((row) => (
@@ -85,15 +85,15 @@ function HistoryRow({ row, item }: { row: Selection; item: Item | undefined }) {
   const Icon = iconFor(item?.icon);
   const label = item?.labelMr ?? row.itemId;
   return (
-    <article data-outcome={row.outcome} className="flex items-center gap-3 rounded-control border border-line bg-surface px-4 py-3">
-      <div className="flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-sunk">
+    <article data-outcome={row.outcome} className="item-card">
+      <div className="item-photo">
         {src ? (
-          <img src={src} alt={label} className="h-full w-full object-contain" />
+          <img src={src} alt="" className="content-photo" />
         ) : (
-          <Icon aria-hidden="true" size={32} className="text-ink-muted" />
+          <Icon aria-hidden="true" absoluteStrokeWidth size={32} strokeWidth={1.75} className="text-primary" />
         )}
       </div>
-      <h3 className="min-w-0 flex-1 text-body-lg font-[650]">{label}</h3>
+      <h3 className="min-w-0 flex-1 text-body-lg font-[700]">{label}</h3>
       <p className="text-body text-ink-muted">
         {when(row.at)} · {methodLabel[row.method]}
       </p>

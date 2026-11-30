@@ -37,11 +37,11 @@ export function PhotoPicker({ photo, seedPhotoUrl, onPhoto, onError, onPending }
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex aspect-square max-h-64 w-full items-center justify-center overflow-hidden rounded-person bg-surface-sunk">
+      <div className="flex aspect-square max-h-72 w-full items-center justify-center overflow-hidden rounded-[18px] bg-surface-sunk">
         {preview ? (
-          <img src={preview} alt={mr['editor.preview']} className="h-full w-full object-contain" />
+          <img src={preview} alt={mr['editor.preview']} className="content-photo h-full w-full object-contain" />
         ) : (
-          <ImageIcon aria-hidden="true" size={64} className="text-ink-muted" />
+          <ImageIcon aria-hidden="true" absoluteStrokeWidth size={64} strokeWidth={1.75} className="text-primary" />
         )}
       </div>
       <div className="flex flex-wrap gap-3">
@@ -52,7 +52,7 @@ export function PhotoPicker({ photo, seedPhotoUrl, onPhoto, onError, onPending }
             void accept(files);
           }}
         >
-          <BigButton variant="secondary" size="caregiver-sm" icon={Camera} isDisabled={pending}>
+          <BigButton variant="secondary" icon={Camera} isDisabled={pending}>
             {mr['editor.camera']}
           </BigButton>
         </FileTrigger>
@@ -62,7 +62,7 @@ export function PhotoPicker({ photo, seedPhotoUrl, onPhoto, onError, onPending }
             void accept(files);
           }}
         >
-          <BigButton variant="secondary" size="caregiver-sm" icon={ImageIcon} isDisabled={pending}>
+          <BigButton variant="secondary" icon={ImageIcon} isDisabled={pending}>
             {mr['editor.gallery']}
           </BigButton>
         </FileTrigger>

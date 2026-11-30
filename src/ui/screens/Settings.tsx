@@ -90,13 +90,13 @@ export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
         <BigButton variant="ghost" size="caregiver-sm" icon={ArrowLeft} onPress={onBack}>
           {mr['nav.back']}
         </BigButton>
-        <h2 className="text-heading font-[650]">{mr['nav.settings']}</h2>
+        <h2 className="text-heading font-[700]">{mr['nav.settings']}</h2>
         {error ? (
           <ErrorBanner message={error} nextStep={mr['editor.save']} english="Could not save the settings." />
         ) : null}
         <TextField value={name} onChange={setDraft} className="flex flex-col gap-2">
-          <Label className="text-body font-[600]">{mr['settings.person']}</Label>
-          <Input className="min-h-14 rounded-control border border-control-border bg-surface px-4 text-body-lg" />
+          <Label className="text-body-lg font-[700]">{mr['settings.person']}</Label>
+          <Input className="field-input" />
         </TextField>
         <BigButton onPress={() => void saveName()}>{mr['editor.save']}</BigButton>
         <RadioGroup
@@ -109,9 +109,9 @@ export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
             <Radio
               key={mode}
               value={mode}
-              className="flex cursor-pointer flex-col gap-1 rounded-control border border-control-border bg-surface px-4 py-3 data-[selected]:bg-primary-soft"
+              className="option-radio option-radio-stack"
             >
-              <span className="text-body-lg font-[650]">{modeTitle[mode]}</span>
+              <span className="text-body-lg font-[700]">{modeTitle[mode]}</span>
               <span className="text-caption text-ink-muted">{modeExplain[mode]}</span>
             </Radio>
           ))}
@@ -126,31 +126,37 @@ export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
           className="flex flex-col gap-2"
         >
           <div className="flex items-baseline justify-between gap-3">
-            <Label className="text-body font-[600]">{mr['settings.listen']}</Label>
+            <Label className="text-body-lg font-[700]">{mr['settings.listen']}</Label>
             <SliderOutput className="text-body">
               {({ state }) => `${secondsLabel(state.values[0]!)} ${mr['settings.seconds']}`}
             </SliderOutput>
           </div>
-          <SliderTrack className="relative h-3 rounded-pill bg-surface-sunk">
-            <SliderThumb className="top-1/2 size-7 rounded-pill border-2 border-primary bg-surface" />
+          <SliderTrack className="slider-track">
+            <SliderThumb className="slider-thumb top-1/2" />
           </SliderTrack>
         </Slider>
         <Switch
           isSelected={settings.noiseSuppression}
           onChange={(selected) => void patch({ noiseSuppression: selected })}
-          className="flex items-center justify-between gap-4 text-body"
+          className="switch-row"
         >
-          {mr['settings.noise']}
+          <span className="switch-track" aria-hidden="true">
+            <span className="switch-thumb" />
+          </span>
+          <span>{mr['settings.noise']}</span>
         </Switch>
         <Switch
           isSelected={settings.audioDebug}
           onChange={(selected) => void patch({ audioDebug: selected })}
-          className="flex items-center justify-between gap-4 text-body"
+          className="switch-row"
         >
-          {mr['debug.title']}
+          <span className="switch-track" aria-hidden="true">
+            <span className="switch-thumb" />
+          </span>
+          <span>{mr['debug.title']}</span>
         </Switch>
         <section className="flex flex-col gap-3">
-          <h3 className="text-body-lg font-[650]">{mr['prompt.record']}</h3>
+          <h3 className="text-body-lg font-[700]">{mr['prompt.record']}</h3>
           <VoiceRecorder
             recording={settings.promptRecording}
             recordingMime={settings.promptRecordingMime}

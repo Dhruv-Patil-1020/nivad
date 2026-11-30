@@ -1,5 +1,11 @@
 export type LevelFrame = { t: number; db: number };
 
+/** 0–1 paint level from the noise floor. The detector threshold is not involved. */
+export function visualLevel(db: number, floor: number): number {
+  if (!Number.isFinite(db) || !Number.isFinite(floor)) return 0;
+  return Math.min(1, Math.max(0, (db - floor) / 28));
+}
+
 /** RMS of a time-domain block, in dBFS. The 1e-9 floor keeps silence finite. */
 export function rmsToDb(samples: ArrayLike<number>): number {
   if (samples.length === 0) return 20 * Math.log10(1e-9);

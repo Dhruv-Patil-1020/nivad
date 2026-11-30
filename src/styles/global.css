@@ -89,6 +89,7 @@ body {
 .big-button,
 .choice-cell,
 .stage-button,
+.bed-pill,
 .option-radio,
 .switch-row {
   -webkit-tap-highlight-color: transparent;
@@ -123,6 +124,14 @@ body {
   background-color: var(--color-surface-sunk);
 }
 
+.big-button[data-variant='terracotta'][data-pressed]:not([data-disabled]) {
+  background-color: #b34732;
+}
+
+.big-button[data-variant='sand'][data-pressed]:not([data-disabled]) {
+  background-color: #e4d3b4;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .big-button[data-variant='primary'][data-hovered]:not([data-pressed]):not([data-disabled]) {
     background-color: var(--color-primary-hover);
@@ -142,6 +151,14 @@ body {
 
   .big-button[data-variant='ghost'][data-hovered]:not([data-pressed]):not([data-disabled]) {
     background-color: color-mix(in srgb, var(--color-surface-sunk) 70%, transparent);
+  }
+
+  .big-button[data-variant='terracotta'][data-hovered]:not([data-pressed]):not([data-disabled]) {
+    background-color: #b34732;
+  }
+
+  .big-button[data-variant='sand'][data-hovered]:not([data-pressed]):not([data-disabled]) {
+    background-color: #e7d8c0;
   }
 
   .choice-cell[data-hovered]:not([data-pressed]) {
@@ -295,6 +312,20 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .voice-stage {
+    view-transition-name: nivad-voice;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0s;
+  }
+
+  ::view-transition-group(nivad-voice) {
+    animation-duration: 300ms;
+    animation-timing-function: ease-out;
+  }
+
   .voice-stage[data-voice-stage='idle'] .namaskar-mark {
     animation: voice-breathe 4.8s ease-in-out infinite;
   }
@@ -751,6 +782,9 @@ body {
 
   .listen-ring {
     animation: none;
+  }
+
+  .listen-ring {
     outline: 6px solid var(--color-listen);
   }
 

@@ -35,7 +35,7 @@ export function ListeningIndicator({ name, text }: ListeningIndicatorProps) {
               : '');
   return (
     <div data-state={name} className={`listen-pill listen-pill-${name}`}>
-      <Icon aria-hidden="true" size={28} strokeWidth={2} />
+      <Icon aria-hidden="true" absoluteStrokeWidth size={28} strokeWidth={2.25} />
       {label ? <span>{label}</span> : null}
     </div>
   );

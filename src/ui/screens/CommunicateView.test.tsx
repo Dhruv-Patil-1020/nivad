@@ -292,6 +292,57 @@ describe('Communicate controls', () => {
     expect(onYes).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps upcoming items visual and shows the family banner after हा', () => {
+    const specs: Item = { ...stick, id: 'specs', labelMr: 'चष्मा', defaultOrder: 1 };
+    const rich = buildFlowContext({
+      items: [stick, specs],
+      responseMode: 'touch',
+      cycles: 1,
+      itemsPerPage: 4,
+      listenMs: 2500,
+    });
+    const prompt = reduce(initialState, { type: 'START' }, rich);
+    const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, rich);
+    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'use' }, rich);
+    const listening = reduce(items, { type: 'CLIP_ENDED' }, rich);
+    const view = render(
+      <CommunicateView
+        state={listening}
+        ctx={rich}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        {...actions()}
+      />,
+    );
+    expect(screen.getByText(mr.listen)).toBeInTheDocument();
+    expect(screen.getByText('चष्मा', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'चष्मा' })).not.toBeInTheDocument();
+    view.unmount();
+
+    const confirm = reduce(
+      reduce(reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, rich), { type: 'CLIP_ENDED' }, rich),
+      { type: 'CLIP_ENDED' },
+      rich,
+    );
+    const result = reduce(confirm, { type: 'CONFIRM_YES', source: 'touch' }, rich);
+    render(
+      <CommunicateView
+        state={result}
+        ctx={rich}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        {...actions()}
+      />,
+    );
+    // The result screen no longer stamps the word हा. The voice mark is a row of bars, and the family banner stays.
+    expect(screen.queryByText('हा')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.bed-wave i').length).toBeGreaterThan(0);
+    expect(screen.getByText(mr['result.told'])).toBeInTheDocument();
+    expect(screen.getByText(mr['result.line'])).toBeInTheDocument();
+  });
+
   it('accepts a pointer on हो immediately when the confirm guard is 0', async () => {
     const user = userEvent.setup({ delay: null });
     const onYes = vi.fn();

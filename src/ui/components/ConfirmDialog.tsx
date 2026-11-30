@@ -31,16 +31,16 @@ export function ConfirmDialog({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
     >
-      <Dialog className="w-full max-w-md rounded-stage border border-line bg-surface p-6 text-ink outline-none">
-        <Heading slot="title" className="text-heading font-[650]">
+      <Dialog className="modal-card">
+        <Heading slot="title" className="text-heading">
           {title}
         </Heading>
-        {body ? <p className="mt-3 text-body">{body}</p> : null}
+        {body ? <p className="mt-3 text-body-lg">{body}</p> : null}
         <div className="mt-6 flex flex-wrap gap-3">
-          <BigButton variant="secondary" size="caregiver-sm" onPress={onCancel}>
+          <BigButton variant="secondary" onPress={onCancel}>
             {cancelLabel}
           </BigButton>
-          <BigButton variant={danger ? 'danger' : 'primary'} size="caregiver-sm" onPress={onConfirm}>
+          <BigButton variant={danger ? 'danger' : 'primary'} onPress={onConfirm}>
             {confirmLabel}
           </BigButton>
         </div>

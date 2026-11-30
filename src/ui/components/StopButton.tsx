@@ -4,11 +4,12 @@ import { BigButton } from './BigButton';
 
 type StopButtonProps = {
   onPress: () => void;
+  size?: 'person' | 'caregiver';
 };
 
-export function StopButton({ onPress }: StopButtonProps) {
+export function StopButton({ onPress, size = 'person' }: StopButtonProps) {
   return (
-    <BigButton variant="danger" size="person" icon={Square} className="run-action" onPress={onPress}>
+    <BigButton variant="sand" size={size} icon={Square} className="run-action bed-stop" onPress={onPress}>
       {mr.stop}
     </BigButton>
   );

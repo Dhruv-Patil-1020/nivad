@@ -1,11 +1,13 @@
 type ProgressDotsProps = {
   index: number;
   total: number;
+  className?: string;
+  quiet?: boolean;
 };
 
-export function ProgressDots({ index, total }: ProgressDotsProps) {
+export function ProgressDots({ index, total, className, quiet = false }: ProgressDotsProps) {
   return (
-    <div className="flex items-center gap-2 text-body-lg text-ink">
+    <div className={className ?? 'flex items-center gap-2 text-body-lg text-ink'} aria-hidden={quiet || undefined}>
       <span>
         {index} / {total}
       </span>
@@ -13,10 +15,11 @@ export function ProgressDots({ index, total }: ProgressDotsProps) {
         {Array.from({ length: total }, (_, dot) => (
           <span
             key={dot}
+            data-dot={dot === index - 1 ? 'current' : 'rest'}
             className={
               dot === index - 1
-                ? 'inline-block h-2.5 w-2.5 rounded-full bg-ink'
-                : 'inline-block h-2.5 w-2.5 rounded-full border-2 border-control-border'
+                ? 'inline-block size-3.5 rounded-full bg-ink'
+                : 'inline-block size-3.5 rounded-full border-2 border-control-border'
             }
           />
         ))}

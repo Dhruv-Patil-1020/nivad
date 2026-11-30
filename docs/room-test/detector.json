@@ -1,0 +1,84 @@
+{
+  "at": "2026-11-29T13:18:17.670Z",
+  "note": "detector armed for the whole recording (worst case). uncalibrated = adaptive floor with defaults; calibrated = fixed floor and margin from a 3 s quiet + 3 synthetic \"ha\" calibration made at the start, per noise-suppression setting",
+  "calibrations": {
+    "true": {
+      "failed": false,
+      "floor": -50.75605877246586,
+      "haPeakDb": -27.563980311202208,
+      "separationDb": 23.192078461263655,
+      "marginDb": 11.596039230631828,
+      "thresholdDb": -39.16001954183403,
+      "mode": "voice"
+    },
+    "false": {
+      "failed": true,
+      "burstsFound": 0,
+      "floor": -41.12125501198727
+    }
+  },
+  "results": [
+    {
+      "condition": "quiet room, nothing played",
+      "noiseSuppression": true,
+      "seconds": 120,
+      "level": {
+        "frames": 6079,
+        "medianDb": -44.1,
+        "p95Db": -30.1,
+        "maxDb": -20.1
+      },
+      "uncalibrated": {
+        "bursts": 39,
+        "sustained": 10
+      },
+      "calibrated": {
+        "bursts": 37,
+        "sustained": 5
+      }
+    },
+    {
+      "condition": "synthetic \"ha\" x20, noise suppression on",
+      "noiseSuppression": true,
+      "seconds": 100,
+      "level": {
+        "frames": 5075,
+        "medianDb": -42.7,
+        "p95Db": -29.2,
+        "maxDb": -17.9
+      },
+      "uncalibrated": {
+        "bursts": 25,
+        "sustained": 11,
+        "trials": 20,
+        "detected": 8,
+        "burstsOutsideTrials": 17
+      },
+      "calibrated": {
+        "bursts": 30,
+        "sustained": 4,
+        "trials": 20,
+        "detected": 8,
+        "burstsOutsideTrials": 21
+      }
+    },
+    {
+      "condition": "synthetic \"ha\" x20, noise suppression off",
+      "noiseSuppression": false,
+      "seconds": 100,
+      "level": {
+        "frames": 5075,
+        "medianDb": -43.1,
+        "p95Db": -31.3,
+        "maxDb": -22.1
+      },
+      "uncalibrated": {
+        "bursts": 20,
+        "sustained": 1,
+        "trials": 20,
+        "detected": 5,
+        "burstsOutsideTrials": 15
+      }
+    }
+  ]
+}

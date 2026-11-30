@@ -18,9 +18,9 @@ export function Result({ option }: ResultProps) {
     <div className="result-card">
       <div className="stage-frame result-frame">
         {src ? (
-          <img src={src} alt={option.labelMr} className="stage-photo-img" />
+          <img src={src} alt={option.labelMr} className="stage-photo-img content-photo" />
         ) : (
-          <Icon aria-hidden="true" size={96} className="text-ink-muted" />
+          <Icon aria-hidden="true" absoluteStrokeWidth size={112} strokeWidth={1.75} className="text-confirm" />
         )}
       </div>
       <p className="result-time">

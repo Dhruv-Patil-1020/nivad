@@ -1,29 +1,22 @@
-import { Check, Plus, RotateCw } from 'lucide-react';
+import { Plus, RotateCw } from 'lucide-react';
 import { useRef } from 'react';
 import type { PressEvent } from 'react-aria-components';
 import type { FlowContext, FlowState, MicErrorReason } from '../../domain/flow/events';
 import {
   announcementFor,
-  confirmHint,
   controlsFor,
-  currentOption,
   errorSentence,
   levelLabel,
-  progress,
-  readbackLine,
 } from '../../domain/flow/selectors';
 import { mr } from '../../domain/strings.mr';
 import { BigButton } from '../components/BigButton';
-import { ConfirmBar } from '../components/ConfirmBar';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { MicMeter } from '../components/MicMeter';
 import type { MeterReading } from '../../hooks/useVocalSwitch';
-import { ListeningIndicator } from '../components/ListeningIndicator';
 import { LiveRegion } from '../components/LiveRegion';
-import { OptionStage } from '../components/OptionStage';
-import { ProgressDots } from '../components/ProgressDots';
 import { StopButton } from '../components/StopButton';
-import { Result } from './Result';
+import type { VoiceLevelSource } from '../components/VoiceCanvas';
+import { BedsideFlow } from './BedsideFlow';
 
 export type CommunicateActions = {
   onSelect: (optionId: string) => void;
@@ -58,7 +51,24 @@ type CommunicateViewProps = CommunicateActions & {
   heard?: boolean;
   debug?: { floor: number | null; events: string[] } | null;
   confirmPointerGuardMs?: number;
+  level?: VoiceLevelSource;
 };
+
+const quietLevel: VoiceLevelSource = { readLevel: () => 0 };
+
+type BedsideState = Extract<FlowState, { kind: 'prompt' | 'scan' | 'possible' | 'readback' | 'confirm' | 'result' }>;
+
+/** Spoken steps share one bedside layout. The remaining states are plain caregiver screens. */
+function isBedside(state: FlowState): state is BedsideState {
+  return (
+    state.kind === 'prompt' ||
+    state.kind === 'scan' ||
+    state.kind === 'possible' ||
+    state.kind === 'readback' ||
+    state.kind === 'confirm' ||
+    state.kind === 'result'
+  );
+}
 
 const errorEnglish: Record<MicErrorReason, string> = {
   denied: 'Microphone blocked. Use touch, or allow the mic in browser settings.',
@@ -85,6 +95,7 @@ export function CommunicateView({
   onAddItem,
   onUseTouch,
   confirmPointerGuardMs: guardMs = CONFIRM_POINTER_GUARD_MS,
+  level = quietLevel,
 }: CommunicateViewProps) {
   const confirmOpenedAt = useRef<number | null>(null);
   const confirmWasOpen = useRef(false);
@@ -109,29 +120,47 @@ export function CommunicateView({
   }
 
   const controls = controlsFor(state);
-  const option = currentOption(state, ctx);
-  const dots = progress(state, ctx);
+
+  if (isBedside(state)) {
+    return (
+      <BedsideFlow
+        state={state}
+        ctx={ctx}
+        resultLine={resultLine}
+        audioState={audioState}
+        caption={caption}
+        showLayers={showLayers}
+        meter={meter}
+        heard={heard}
+        debug={debug}
+        level={level}
+        onSelect={onSelect}
+        onSomethingElse={onSomethingElse}
+        onYes={onConfirmPress(onYes)}
+        onNo={onConfirmPress(onNo)}
+        onStop={onStop}
+        onRestart={onRestart}
+        onUseTouch={onUseTouch}
+      />
+    );
+  }
+
   const announcement = announcementFor(state, ctx, resultLine);
-  const hint = state.kind === 'confirm' ? confirmHint(state.heardHa, ctx.responseMode) : '';
-  const frame =
-    state.kind === 'scan'
-      ? state.phase
-      : state.kind === 'possible'
-        ? 'possible'
-        : state.kind === 'readback' || state.kind === 'confirm'
-          ? 'readback'
-          : 'speaking';
-  const suggest = 'suggestTouch' in state && state.suggestTouch;
-  // These states render their own visible <h1>; every other state uses the level label as the page heading.
-  const ownHeading = state.kind === 'prompt' || state.kind === 'somethingElse' || state.kind === 'paused';
-  const level = levelLabel(state, ctx);
+  // These states render their own visible heading; every other state uses the level label as the page heading.
+  const ownHeading = state.kind === 'somethingElse' || state.kind === 'paused';
+  const levelName = levelLabel(state, ctx);
 
   return (
-    <main className="run" data-flow-state={state.kind === 'scan' ? `scan.${state.phase}` : state.kind} data-audio-state={audioState}>
+    <main
+      className="run"
+      data-flow-state={state.kind}
+      data-audio-state={audioState}
+      data-voice={controls.indicator ?? 'idle'}
+    >
       <LiveRegion text={announcement.text} politeness={announcement.politeness} />
       <header className="run-header">
-        {ownHeading ? <p>{level}</p> : <h1>{level}</h1>}
-        {dots ? <ProgressDots index={dots.index} total={dots.total} /> : <span />}
+        {ownHeading ? <p>{levelName}</p> : <h1>{levelName}</h1>}
+        <span />
       </header>
       {showLayers ? <MicMeter db={meter?.db ?? -80} threshold={meter?.threshold ?? null} /> : null}
       {heard ? (
@@ -157,28 +186,13 @@ export function CommunicateView({
       ) : null}
       <div className="run-main">
         <div className="run-stage">
-          {state.kind === 'prompt' ? <h1 className="prompt-title">{ctx.promptLabel}</h1> : null}
-          {option && state.kind !== 'result' && state.kind !== 'prompt' ? (
-            <OptionStage
-              option={option}
-              frame={frame}
-              badge={state.kind === 'possible' ? mr.this : state.kind === 'readback' ? '?' : undefined}
-              onSelect={state.kind === 'scan' ? () => onSelect(option.id) : undefined}
-            />
-          ) : null}
-          {state.kind === 'scan' && state.notice ? <p className="run-note">{mr['ok.next']}</p> : null}
-          {state.kind === 'result' ? (
-            <div data-layer="confirmed">
-              <Result option={state.option} />
-            </div>
-          ) : null}
           {state.kind === 'somethingElse' ? (
             <div className="caregiver-panel">
               <h1 className="prompt-title">{mr['cat.else']}</h1>
-              <BigButton icon={Plus} onPress={onAddItem}>
+              <BigButton icon={Plus} className="w-full" onPress={onAddItem}>
                 {mr['else.add']}
               </BigButton>
-              <BigButton variant="secondary" icon={RotateCw} onPress={onRestart}>
+              <BigButton variant="secondary" icon={RotateCw} className="w-full" onPress={onRestart}>
                 {mr['paused.restart']}
               </BigButton>
             </div>
@@ -191,40 +205,13 @@ export function CommunicateView({
               english={errorEnglish[state.reason]}
             />
           ) : null}
-          {suggest ? <p className="run-note">{mr['noisy.suggest']}</p> : null}
           {caption ? <p className="run-caption">{caption}</p> : null}
-        </div>
-        <div className="run-copy">
-          {option && state.kind !== 'prompt' ? <p className="stage-label">{option.labelMr}</p> : null}
-          {(state.kind === 'readback' || state.kind === 'confirm') && option ? (
-            <p className="readback-line">{readbackLine(option.labelMr)}</p>
-          ) : null}
-          {state.kind === 'result' ? <p className="result-line">{resultLine}</p> : null}
-          {hint ? <p className="run-hint">{hint}</p> : null}
         </div>
         <div className="run-side">
           <div className="run-controls">
-            {controls.somethingElse ? (
-              <BigButton variant="secondary" size="person" icon={RotateCw} className="run-action" onPress={onSomethingElse}>
-                {mr['cat.else']}
-              </BigButton>
-            ) : null}
-            {controls.no && controls.yes ? (
-              <ConfirmBar onNo={onConfirmPress(onNo)} onYes={onConfirmPress(onYes)} />
-            ) : null}
             {controls.restart ? (
               <BigButton variant="primary" size="person" icon={RotateCw} className="run-action" onPress={onRestart}>
                 {mr['paused.restart']}
-              </BigButton>
-            ) : null}
-            {controls.askAgain ? (
-              <BigButton variant="secondary" size="person" icon={RotateCw} className="run-action" onPress={onRestart}>
-                {mr['result.ask-again']}
-              </BigButton>
-            ) : null}
-            {controls.done ? (
-              <BigButton variant="primary" size="person" icon={Check} className="run-action" onPress={onStop}>
-                {mr['result.done']}
               </BigButton>
             ) : null}
             {controls.useTouch ? (
@@ -232,7 +219,6 @@ export function CommunicateView({
                 {mr['touch.switch']}
               </BigButton>
             ) : null}
-            {controls.indicator && !controls.yes ? <ListeningIndicator name={controls.indicator} /> : null}
             {controls.stop ? <StopButton onPress={onStop} /> : null}
           </div>
         </div>

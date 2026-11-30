@@ -1,0 +1,634 @@
+.run[data-bedside] {
+  --bed-queue: 52px;
+  --bed-bar: 108px;
+  --bed-foot: 32px;
+  height: 100dvh;
+  min-height: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.bed-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 16px 4px;
+}
+
+.bed-brand {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.bed-top .wordmark {
+  flex: none;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+
+.bed-pill-cat {
+  min-width: 0;
+  max-width: 46vw;
+  padding: 4px 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-surface-sunk);
+  color: var(--color-ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bed-progress {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-ink);
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.run[data-flow-state='result'] .bed-progress {
+  opacity: 0;
+}
+
+.bed-progress [data-dot='current'] {
+  background: var(--color-terracotta);
+  border: 0;
+}
+
+.bed-progress [data-dot='rest'] {
+  background: var(--color-surface-sunk);
+  border: 0;
+}
+
+.run[data-bedside] .run-main {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 10px;
+  min-height: 0;
+  height: auto;
+  padding: 4px 16px 8px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.15fr) auto auto auto;
+  grid-template-areas:
+    'card'
+    'voice'
+    'queue'
+    'actions';
+}
+
+.run[data-bedside] .run-stage {
+  grid-area: card;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  overflow: hidden;
+}
+
+.bed-voice-slot {
+  grid-area: voice;
+  min-width: 0;
+}
+
+.bed-queue {
+  display: flex;
+  grid-area: queue;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 2px;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.bed-queue {
+  height: var(--bed-queue);
+}
+
+/* The slot keeps its height when the pictures are hidden, so the photo card does not grow after a हा. */
+.bed-queue[data-hidden='true'] {
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.run[data-bedside] .run-side {
+  grid-area: actions;
+  min-width: 0;
+}
+
+.run[data-bedside] .run-controls {
+  position: static;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+}
+
+.run[data-bedside] .run-no {
+  border-color: var(--color-ink);
+  background: var(--color-surface-sunk);
+  color: var(--color-ink);
+}
+
+.run[data-bedside] .run-yes {
+  border-color: transparent;
+  background: #626f59;
+  color: var(--color-bg);
+}
+
+.run[data-bedside] .run-controls .big-button {
+  border-radius: 24px;
+}
+
+.run[data-bedside] .run-controls .big-button[data-size='person'] {
+  flex: 1 1 0;
+  flex-direction: row;
+  min-width: 0;
+  min-height: 96px;
+  padding-inline: 14px 12px;
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+}
+
+.run[data-bedside] .bed-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 8px;
+  overflow: hidden;
+  border: 3px solid transparent;
+  border-radius: 27px;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  box-shadow: var(--shadow-lift);
+}
+
+.run[data-bedside][data-flow-state='confirm'] .bed-card,
+.run[data-bedside][data-flow-state='result'] .bed-card {
+  border-color: var(--color-sage);
+}
+
+.run[data-bedside] .stage-frame,
+.run[data-bedside] .bed-frame {
+  position: relative;
+  flex: 1 1 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+  outline-offset: 0;
+}
+
+.run[data-bedside] .bed-frame > .bed-category-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.run[data-bedside] .bed-frame > .bed-category-art img,
+.bed-pill-photo .bed-category-art,
+.bed-pill-photo .bed-category-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.bed-pill-photo .bed-category-art,
+.bed-pill-photo .bed-category-art img {
+  position: static;
+}
+
+.bed-prompt {
+  align-items: center;
+  justify-content: center;
+}
+
+.run[data-bedside] .bed-frame > .bed-photo,
+.run[data-bedside] .bed-frame > .stage-photo-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.bed-pill-photo {
+  position: relative;
+}
+
+.bed-pill-photo .bed-photo {
+  position: static;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.run[data-bedside] .stage-label {
+  margin: 6px 0 0;
+  font-size: clamp(2.15rem, 5vw, 4.25rem);
+  line-height: 1.75;
+  text-align: center;
+}
+
+.run[data-bedside] .readback-line,
+.run[data-bedside] .run-hint,
+.run[data-bedside] .result-line,
+.run[data-bedside] .run-note,
+.run[data-bedside] .run-caption {
+  margin: 2px 0 0;
+  font-size: clamp(1.15rem, 2.2vw, 1.6rem);
+  line-height: 1.3;
+}
+
+.run[data-bedside] .run-hint,
+.run[data-bedside][data-flow-state='confirm'] .run-hint {
+  max-width: none;
+  margin-inline: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-ink);
+}
+
+.run[data-bedside] .run-note,
+.run[data-bedside] .run-caption {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.run[data-bedside] .bed-voice {
+  height: clamp(92px, 18dvh, 240px);
+  min-height: 92px;
+  border: 1px solid transparent;
+  border-radius: 28px;
+  background: #f6e8c8;
+  box-shadow: var(--shadow-lift);
+}
+
+.bed-voice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  overflow: hidden;
+}
+
+.bed-wave {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  max-height: 200px;
+}
+
+.bed-wave i {
+  display: block;
+  width: 8px;
+  height: 100%;
+  border-radius: 3px;
+  background: #c2533c;
+  transform: scaleY(var(--h, 0.35));
+  transform-origin: center;
+}
+
+.bed-voice-word {
+  position: relative;
+  z-index: 1;
+  min-height: 1.2em;
+  color: var(--color-ink);
+  font-size: clamp(1.6rem, 3.6vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* The ऐकलं flash is the word in the panel, so it can never sit off screen. */
+.bed-voice-word[data-layer='heard'] {
+  color: var(--color-listen);
+}
+
+.bed-pill {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  margin: 0;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--color-surface-sunk);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: var(--shadow-border);
+}
+
+.bed-pill-photo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-surface);
+}
+
+.bed-pill-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bed-told {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  left: 14px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 16px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: #626f59;
+  color: var(--color-bg);
+  font-size: clamp(1.2rem, 2.6vw, 1.7rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.bed-quiet {
+  display: flex;
+  gap: 8px;
+}
+
+.bed-quiet {
+  width: 100%;
+}
+
+.run[data-bedside] .bed-quiet .big-button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 96px;
+  padding-inline: 10px;
+  font-size: clamp(1.15rem, 2.4vw, 1.6rem);
+}
+
+.bed-foot {
+  margin: 0;
+  color: color-mix(in srgb, var(--color-ink) 72%, var(--color-bg));
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.run[data-bedside] .mic-meter {
+  flex: none;
+  margin: 0 16px 4px;
+}
+
+@media (orientation: portrait) {
+  .run[data-bedside] .run-controls {
+    position: fixed;
+    right: 12px;
+    bottom: var(--bed-foot);
+    left: 12px;
+    z-index: 3;
+    width: auto;
+    background: var(--color-bg);
+  }
+
+  .run[data-bedside] .bed-foot {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--bed-foot);
+    background: var(--color-bg);
+  }
+
+  .run[data-bedside] .run-main {
+    padding-bottom: calc(var(--bed-bar) + var(--bed-foot));
+  }
+}
+
+@media (orientation: landscape) {
+  .run[data-bedside] .run-main {
+    padding-bottom: 8px;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'card voice'
+      'queue actions';
+  }
+
+  .run[data-bedside] .bed-queue,
+  .run[data-bedside] .bed-queue[data-hidden='true'] {
+    height: auto;
+    min-height: 64px;
+    visibility: hidden;
+  }
+
+  .run[data-bedside] .bed-queue[data-hidden='false'] {
+    visibility: visible;
+  }
+
+  .run[data-bedside] .run-side {
+    display: flex;
+    align-items: end;
+  }
+
+  .run[data-bedside] .bed-voice {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .bed-voice-slot {
+    display: flex;
+    min-height: 0;
+  }
+
+  .bed-voice-slot > .bed-voice {
+    flex: 1 1 auto;
+    height: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .run[data-bedside] .run-controls {
+    gap: 6px;
+  }
+
+  .run[data-bedside] .run-controls .big-button[data-size='person'] {
+    gap: 6px;
+    padding-inline: 8px;
+    font-size: 1.1rem;
+  }
+
+  .run[data-bedside] .run-controls .big-button[data-size='person'] svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+@media (max-width: 520px) {
+  .bed-progress > span[aria-hidden='true'] {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .run[data-bedside] .bed-queue[data-hidden='true'] {
+    height: 0;
+    min-height: 0;
+    padding: 0;
+  }
+}
+
+@media (max-height: 500px) {
+  .run[data-bedside] {
+    --bed-bar: 88px;
+    --bed-foot: 26px;
+  }
+
+  .bed-top {
+    min-height: 40px;
+    padding-top: 4px;
+  }
+
+  .run[data-bedside] .run-controls .big-button[data-size='person'],
+  .run[data-bedside] .bed-quiet .big-button {
+    min-height: 72px;
+    font-size: 1.15rem;
+  }
+
+  .run[data-bedside] .stage-label {
+    font-size: 1.7rem;
+  }
+}
+
+/* Short portrait phones: a slimmer voice panel so the photo keeps room next to the three text lines. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .run[data-bedside] .bed-voice {
+    height: 88px;
+    min-height: 88px;
+  }
+
+  .bed-voice-word {
+    font-size: 1.4rem;
+  }
+
+  .run[data-bedside] .stage-label {
+    line-height: 1.5;
+  }
+
+  .run[data-bedside] .run-hint {
+    font-size: 1.05rem;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 500px) {
+  .run[data-bedside] .bed-voice {
+    height: 76px;
+    min-height: 72px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bed-pill[data-hovered]:not([data-pressed]) {
+    background: #e7d8c0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bed-voice-word {
+    animation: bed-word-in 160ms ease-out both;
+  }
+
+  .bed-wave i {
+    transition-property: transform;
+    transition-duration: 90ms;
+    transition-timing-function: ease-out;
+  }
+
+  .bed-pill {
+    transition-property: scale, background-color;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+
+  .bed-pill[data-pressed]:not([data-disabled]) {
+    scale: 0.96;
+  }
+}
+
+@keyframes bed-word-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: no animation. The bars keep the static heights VoiceCanvas paints. */
+@media (prefers-reduced-motion: reduce) {
+  .bed-voice-word,
+  .bed-card,
+  .bed-wave i {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    filter: none;
+  }
+}
+
+/* The progress dots are small squares so no circle shows on a spoken screen. */
+.bed-progress [data-dot] {
+  border-radius: 4px;
+}
+
+.bed-pill-photo,
+.bed-pill-photo img {
+  border-radius: 10px;
+}

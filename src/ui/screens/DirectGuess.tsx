@@ -5,10 +5,14 @@ import { isVoiceMode, primeMic } from '../../audio/input/micStream';
 import { unlockAudio } from '../../audio/output/player';
 import { readRunOverride } from '../../domain/flow/testOverride';
 import { mr } from '../../domain/strings.mr';
+import type { Item } from '../../domain/types';
+import { useBlobUrl } from '../../hooks/useBlobUrl';
 import { useInventory } from '../../hooks/useInventory';
 import { useSettings } from '../../hooks/useSettings';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
+import { iconFor } from '../icons';
+import { resolvePublicPath } from '../publicUrl';
 
 type DirectGuessProps = {
   onBack: () => void;
@@ -35,18 +39,16 @@ export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
         <BigButton variant="ghost" size="caregiver-sm" icon={ArrowLeft} onPress={onBack}>
           {mr['nav.back']}
         </BigButton>
-        <h2 className="text-heading font-[650]">{mr['nav.guess']}</h2>
+        <h2 className="text-heading">{mr['nav.guess']}</h2>
         <TextField value={query} onChange={setQuery} className="flex flex-col gap-2">
           <Label className="text-body font-[600]">{mr['guess.filter']}</Label>
-          <Input className="min-h-14 rounded-control border border-control-border bg-surface px-4 text-body-lg" />
+          <Input className="field-input" />
         </TextField>
         <div className="flex flex-col gap-3 pb-8">
           {filtered.map((item) => (
-            <BigButton
+            <GuessButton
               key={item.id}
-              variant="secondary"
-              className="w-full justify-start"
-              style={{ minHeight: '72px' }}
+              item={item}
               onPress={() => {
                 unlockAudio();
                 const override = readRunOverride(window.location.search);
@@ -54,13 +56,27 @@ export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
                 if (isVoiceMode(mode)) primeMic(settings.noiseSuppression);
                 onGuess(item.id);
               }}
-            >
-              {item.labelMr}
-            </BigButton>
+            />
           ))}
           {items.length > 0 && filtered.length === 0 ? <p className="text-body">{mr['guess.miss']}</p> : null}
         </div>
       </div>
     </AppShell>
+  );
+}
+
+function GuessButton({ item, onPress }: { item: Item; onPress: () => void }) {
+  const blobUrl = useBlobUrl(item.photo);
+  const src = blobUrl ?? (item.seedPhotoUrl ? resolvePublicPath(item.seedPhotoUrl) : undefined);
+  const Icon = iconFor(item.icon);
+  return (
+    <BigButton variant="secondary" className="guess-row w-full justify-start" style={{ minHeight: '72px' }} onPress={onPress}>
+      {src ? (
+        <img src={src} alt="" className="guess-photo content-photo" />
+      ) : (
+        <Icon aria-hidden="true" absoluteStrokeWidth size={28} strokeWidth={2} className="text-primary" />
+      )}
+      {item.labelMr}
+    </BigButton>
   );
 }

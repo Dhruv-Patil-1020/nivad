@@ -86,7 +86,7 @@ export function ItemEditor({ itemId, initialCategoryId = null, onCancel, onSaved
         <BigButton variant="ghost" size="caregiver-sm" icon={ArrowLeft} onPress={onCancel}>
           {mr['nav.back']}
         </BigButton>
-        <h2 className="mt-4 text-heading font-[650]">{title}</h2>
+        <h2 className="mt-4 text-heading font-[700]">{title}</h2>
         {error ? (
           <div className="mt-4">
             <ErrorBanner message={error} nextStep={mr['editor.save']} english="Could not save. Try again." />

@@ -19,8 +19,10 @@ export function OptionStage({ option, frame, badge, onSelect }: OptionStageProps
   const Icon = iconFor(option.icon);
   const frameClass = [
     'stage-frame',
+    frame === 'speaking' ? 'stage-speaking' : '',
     frame === 'listening' ? 'listen-ring' : '',
-    frame === 'possible' || frame === 'readback' ? 'stage-possible' : '',
+    frame === 'possible' ? 'stage-possible' : '',
+    frame === 'readback' ? 'stage-readback' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -28,9 +30,9 @@ export function OptionStage({ option, frame, badge, onSelect }: OptionStageProps
     <>
       <div className={frameClass} data-layer={frame === 'possible' ? 'selection' : undefined}>
         {src ? (
-          <img src={src} alt={option.labelMr} className="stage-photo-img" />
+          <img src={src} alt={option.labelMr} className="stage-photo-img content-photo" />
         ) : (
-          <Icon aria-hidden="true" size={96} strokeWidth={1.5} className="text-ink-muted" />
+          <Icon aria-hidden="true" absoluteStrokeWidth size={112} strokeWidth={1.75} className="text-primary" />
         )}
         {badge ? <span className="stage-badge">{badge}</span> : null}
       </div>

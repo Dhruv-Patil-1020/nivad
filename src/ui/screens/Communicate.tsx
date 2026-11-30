@@ -118,6 +118,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
         setTouchNow(true);
         void runner.switchToTouch();
       }}
+      level={{ readLevel: vocal.readLevel }}
     />
   );
 }

@@ -34,6 +34,8 @@ export const mr = {
   "clip.call": "यांना बोलवा",
   "clip.say": "हे सांगायचंय",
   "listen": "ऐकतोय…",
+  "voice.speaking": "बोलतोय…",
+  "result.told": "घरच्यांना कळवलं",
   "heard": "ऐकलं",
   "this": "हे?",
   "noisy": "आजूबाजूला आवाज आहे",

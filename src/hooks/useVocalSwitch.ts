@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sharedPlayer } from '../audio/output/player';
 import { VocalDetector } from '../audio/input/detector';
-import { startLevelMeter } from '../audio/input/levelMeter';
+import { startLevelMeter, visualLevel } from '../audio/input/levelMeter';
 import { holdSwitch } from '../audio/input/micOwner';
 import { acquireMic, MicStreamError, releaseStream, takePrimedMic } from '../audio/input/micStream';
 import type { MicErrorReason } from '../domain/flow/events';
@@ -23,6 +23,7 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
   meter: MeterReading | null;
   heard: boolean;
   events: string[];
+  readLevel: () => number;
 } {
   const onSoundRef = useRef(options.onSound);
   const onSustainedRef = useRef(options.onSustained);
@@ -36,6 +37,8 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
   const [meter, setMeter] = useState<MeterReading | null>(null);
   const [heard, setHeard] = useState(false);
   const [events, setEvents] = useState<string[]>([]);
+  const levelRef = useRef(0);
+  const readLevel = useCallback(() => levelRef.current, []);
 
   const mic = useMemo<MicPort>(
     () => ({
@@ -95,6 +98,7 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
         });
         stopMeter = startLevelMeter(stream, (frame) => {
           const found = detector.push(frame);
+          levelRef.current = visualLevel(frame.db, detector.floorDb());
           setMeter({ db: frame.db, threshold: detector.thresholdDb(), floor: detector.floorDb() });
           for (const event of found) {
             if (event.type === 'burst') {
@@ -129,5 +133,5 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
     };
   }, [options.enabled, options.noiseSuppression]);
 
-  return { mic, meter, heard, events };
+  return { mic, meter, heard, events, readLevel };
 }

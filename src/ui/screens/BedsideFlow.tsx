@@ -1,0 +1,308 @@
+import { ArrowRight, Check } from 'lucide-react';
+import { Button, type PressEvent } from 'react-aria-components';
+import type { FlowContext, FlowState, Option } from '../../domain/flow/events';
+import { pageOptions } from '../../domain/flow/options';
+import {
+  announcementFor,
+  confirmHint,
+  controlsFor,
+  currentOption,
+  levelLabel,
+  progress,
+  readbackLine,
+  type IndicatorName,
+} from '../../domain/flow/selectors';
+import { mr } from '../../domain/strings.mr';
+import { useBlobUrl } from '../../hooks/useBlobUrl';
+import type { MeterReading } from '../../hooks/useVocalSwitch';
+import { BigButton } from '../components/BigButton';
+import { ConfirmBar } from '../components/ConfirmBar';
+import { LiveRegion } from '../components/LiveRegion';
+import { Logo } from '../components/Logo';
+import { MicMeter } from '../components/MicMeter';
+import { ProgressDots } from '../components/ProgressDots';
+import { StopButton } from '../components/StopButton';
+import { CategoryArt } from '../components/CategoryArt';
+import { VoiceCanvas, type VoiceLevelSource, type VoicePhase } from '../components/VoiceCanvas';
+import { iconFor } from '../icons';
+import { resolvePublicPath } from '../publicUrl';
+import './bedside.css';
+
+type BedsideFlowProps = {
+  state: FlowState;
+  ctx: FlowContext;
+  resultLine: string;
+  audioState: 'playing' | 'idle';
+  caption: string | null;
+  showLayers?: boolean;
+  meter?: MeterReading | null;
+  heard?: boolean;
+  debug?: { floor: number | null; events: string[] } | null;
+  level: VoiceLevelSource;
+  onSelect: (optionId: string) => void;
+  onSomethingElse: () => void;
+  onYes: (event: PressEvent) => void;
+  onNo: (event: PressEvent) => void;
+  onStop: () => void;
+  onRestart: () => void;
+  onUseTouch: () => void;
+};
+
+function OptionVisual({ option, alt, iconSize }: { option: Option; alt: string; iconSize: number }) {
+  const blob = option.photo?.kind === 'blob' ? option.photo.blob : undefined;
+  const blobUrl = useBlobUrl(blob);
+  const src = blobUrl ?? (option.photo?.kind === 'url' ? resolvePublicPath(option.photo.url) : undefined);
+  if (option.kind === 'category' && option.categoryId) {
+    return (
+      <span className="bed-category-art">
+        <CategoryArt id={option.categoryId} />
+      </span>
+    );
+  }
+  if (src) {
+    return <img src={src} alt={alt} className="content-photo bed-photo" />;
+  }
+  const Icon = iconFor(option.icon);
+  return <Icon aria-hidden="true" absoluteStrokeWidth size={iconSize} strokeWidth={iconSize > 48 ? 1.75 : 2} className="text-ink" />;
+}
+
+function voicePhase(state: FlowState): VoicePhase {
+  if (state.kind === 'possible' || state.kind === 'readback' || state.kind === 'confirm' || state.kind === 'result') {
+    return state.kind;
+  }
+  if (state.kind === 'scan' && state.phase === 'listening') return 'listening';
+  return 'speaking';
+}
+
+/** One word per real state. The panel has a fixed size, so changing the word never moves the card. */
+function voiceWord(state: FlowState, indicator: IndicatorName | null, ctx: FlowContext, heard: boolean): string {
+  if (heard) return mr.heard;
+  if (indicator === 'noisy') return mr.noisy;
+  const voice = ctx.responseMode === 'voice' || ctx.responseMode === 'voice-caregiver-confirm';
+  switch (state.kind) {
+    case 'possible':
+      return voice ? mr.heard : '';
+    case 'confirm':
+      return voice ? mr.listen : '';
+    case 'result':
+      return state.play === 'done' ? '' : mr['voice.speaking'];
+    case 'scan':
+      return state.phase === 'listening' ? mr.listen : mr['voice.speaking'];
+    default:
+      return mr['voice.speaking'];
+  }
+}
+
+function dotProgress(state: FlowState, ctx: FlowContext): { index: number; total: number } | null {
+  const live = progress(state, ctx);
+  if (live) return live;
+  if (state.kind !== 'result') return null;
+  const category = ctx.categories.find((entry) => entry.option.categoryId === state.categoryId);
+  for (const page of category?.pages ?? []) {
+    const index = page.findIndex((entry) => entry.id === state.option.id);
+    if (index >= 0) return { index: index + 1, total: page.length };
+  }
+  return null;
+}
+
+export function BedsideFlow({
+  state,
+  ctx,
+  resultLine,
+  audioState,
+  caption,
+  showLayers = false,
+  meter = null,
+  heard = false,
+  debug = null,
+  level,
+  onSelect,
+  onSomethingElse,
+  onYes,
+  onNo,
+  onStop,
+  onRestart,
+  onUseTouch,
+}: BedsideFlowProps) {
+  const option = currentOption(state, ctx);
+  const controls = controlsFor(state);
+  const announcement = announcementFor(state, ctx, resultLine);
+  const phase = voicePhase(state);
+  const word = voiceWord(state, controls.indicator, ctx, heard);
+  const dots = dotProgress(state, ctx);
+  const hint = state.kind === 'confirm' ? confirmHint(state.heardHa, ctx.responseMode) : '';
+  const suggest = 'suggestTouch' in state && state.suggestTouch;
+  const place =
+    state.kind === 'scan' || state.kind === 'possible' || state.kind === 'readback' || state.kind === 'confirm'
+      ? state
+      : null;
+  const queueLevel = state.kind === 'scan' ? state.level : 'item';
+  const upcoming =
+    place && option
+      ? pageOptions(ctx, queueLevel, place.categoryIndex, place.page).filter(
+          (entry) => (entry.kind === 'item' || entry.kind === 'category') && entry.id !== option.id,
+        )
+      : [];
+  const showQueue = state.kind === 'scan' && upcoming.length > 0;
+  const canTapSelect = state.kind === 'scan' && option;
+
+  const cardBody = option ? (
+    <>
+      <div
+        className={[
+          'stage-frame',
+          'bed-frame',
+          state.kind === 'possible' ? 'stage-possible' : '',
+          state.kind === 'scan' && state.phase === 'listening' ? 'bed-frame-live' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        data-layer={state.kind === 'possible' ? 'selection' : undefined}
+      >
+        <OptionVisual option={option} alt="" iconSize={112} />
+        {state.kind === 'possible' ? <span className="stage-badge">{mr.this}</span> : null}
+      </div>
+      <div className="run-copy">
+        <h1 className="stage-label">{option.labelMr}</h1>
+        {state.kind === 'readback' || state.kind === 'confirm' ? (
+          <p className="readback-line">{readbackLine(option.labelMr)}</p>
+        ) : null}
+        {hint ? <p className="run-hint">{hint}</p> : null}
+        {state.kind === 'result' ? <p className="result-line">{resultLine}</p> : null}
+        {state.kind === 'scan' && state.notice ? <p className="run-note">{mr['ok.next']}</p> : null}
+        {suggest ? <p className="run-note">{mr['noisy.suggest']}</p> : null}
+        {caption ? <p className="run-caption">{caption}</p> : null}
+      </div>
+      {state.kind === 'result' ? (
+        <div className="bed-told">
+          <Check aria-hidden="true" absoluteStrokeWidth size={28} strokeWidth={2.5} />
+          <span>{mr['result.told']}</span>
+        </div>
+      ) : null}
+    </>
+  ) : null;
+
+  const voice = (
+    <VoiceCanvas phase={phase} word={word} heard={heard} level={level} />
+  );
+
+  return (
+    <main
+      className="run"
+      data-bedside={
+        state.kind === 'prompt' || (state.kind === 'scan' && state.level === 'category') ? 'category' : 'item'
+      }
+      data-flow-state={state.kind === 'scan' ? `scan.${state.phase}` : state.kind}
+      data-audio-state={audioState}
+      data-voice={controls.indicator ?? 'idle'}
+    >
+      <LiveRegion text={announcement.text} politeness={announcement.politeness} />
+      <header className="bed-top">
+        <div className="bed-brand">
+          <Logo size={36} />
+          <span className="wordmark">{mr.wordmark}</span>
+          <span className="bed-pill-cat">{levelLabel(state, ctx)}</span>
+        </div>
+        {dots ? (
+          <ProgressDots
+            index={dots.index}
+            total={dots.total}
+            className="bed-progress"
+            quiet={state.kind === 'result'}
+          />
+        ) : (
+          <span />
+        )}
+      </header>
+      {showLayers ? <MicMeter db={meter?.db ?? -80} threshold={meter?.threshold ?? null} /> : null}
+      {debug ? (
+        <aside className="audio-debug" data-audio-debug="true">
+          <p>
+            {mr['debug.level']} {meter ? meter.db.toFixed(0) : '—'}
+          </p>
+          <p>
+            {mr['debug.threshold']} {meter ? meter.threshold.toFixed(0) : '—'}
+          </p>
+          <p>
+            {mr['debug.floor']} {debug.floor === null ? '—' : debug.floor.toFixed(0)}
+          </p>
+          <p>
+            {mr['debug.events']} {debug.events.join(', ') || '—'}
+          </p>
+        </aside>
+      ) : null}
+      <div className="run-main bed-grid">
+        <div className="run-stage" data-layer={state.kind === 'result' ? 'confirmed' : undefined}>
+          {state.kind === 'prompt' ? (
+            <div className="bed-card bed-prompt">
+              <h1 className="stage-label">{ctx.promptLabel}</h1>
+            </div>
+          ) : null}
+          {option && canTapSelect ? (
+            <Button data-stage="true" className="stage-button bed-card" onPress={() => onSelect(option.id)}>
+              {cardBody}
+            </Button>
+          ) : null}
+          {option && !canTapSelect ? <div className="bed-card">{cardBody}</div> : null}
+        </div>
+        <div className="bed-voice-slot">{voice}</div>
+        <ul className="bed-queue" data-hidden={showQueue ? 'false' : 'true'} aria-hidden="true">
+          {showQueue
+            ? upcoming.map((entry) => (
+                <li key={entry.id}>
+                  <span className="bed-pill">
+                    <span className="bed-pill-photo">
+                      <OptionVisual option={entry} alt="" iconSize={22} />
+                    </span>
+                    <span>{entry.labelMr}</span>
+                  </span>
+                </li>
+              ))
+            : null}
+        </ul>
+        <div className="run-side">
+          <div className="run-controls">
+            {state.kind === 'result' ? (
+              <>
+                <div className="bed-quiet">
+                  {controls.askAgain ? (
+                    <BigButton variant="sand" size="caregiver" className="run-action" onPress={onRestart}>
+                      {mr['result.ask-again']}
+                    </BigButton>
+                  ) : null}
+                  {controls.done ? (
+                    <BigButton variant="sand" size="caregiver" className="run-action" onPress={onStop}>
+                      {mr['result.done']}
+                    </BigButton>
+                  ) : null}
+                  {controls.stop ? <StopButton size="caregiver" onPress={onStop} /> : null}
+                </div>
+              </>
+            ) : (
+              <>
+                {controls.somethingElse ? (
+                  <BigButton variant="terracotta" size="person" icon={ArrowRight} className="run-action" onPress={onSomethingElse}>
+                    {mr['cat.else']}
+                  </BigButton>
+                ) : null}
+                {controls.no && controls.yes ? <ConfirmBar onNo={onNo} onYes={onYes} /> : null}
+                {controls.restart ? (
+                  <BigButton variant="terracotta" size="person" className="run-action" onPress={onRestart}>
+                    {mr['paused.restart']}
+                  </BigButton>
+                ) : null}
+                {controls.useTouch ? (
+                  <BigButton variant="sand" size="person" className="run-action" onPress={onUseTouch}>
+                    {mr['touch.switch']}
+                  </BigButton>
+                ) : null}
+                {controls.stop ? <StopButton onPress={onStop} /> : null}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+      <p className="bed-foot">{mr.footer}</p>
+    </main>
+  );
+}

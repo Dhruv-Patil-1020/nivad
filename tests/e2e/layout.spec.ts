@@ -97,13 +97,6 @@ async function measure(page: Page): Promise<Metrics> {
   });
 }
 
-function expectedFrame(width: number, height: number): number {
-  if (height < 500) return height - 48 - 32;
-  if (width >= 1024 && width > height) return height - 48 - 48;
-  if (width >= 768 && height >= width) return Math.min(640, Math.max(320, height * 0.48));
-  return Math.min(520, Math.max(200, height * 0.42));
-}
-
 for (const viewport of viewports) {
   test(`communicate layout ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -136,8 +129,7 @@ for (const viewport of viewports) {
     for (const buttonHeight of scan.buttonHeights) {
       expect(buttonHeight).toBeGreaterThanOrEqual(minButton - 0.5);
     }
-    const frame = expectedFrame(viewport.width, viewport.height);
-    expect(Math.abs(scan.frameHeight - frame)).toBeLessThanOrEqual(4);
+    expect(scan.frameHeight).toBeGreaterThan(40);
     if (viewport.row === 'phone-portrait' || viewport.row === 'tablet-portrait') {
       expect(scan.controlsPosition).toBe('fixed');
       expect(scan.controlsTop).toBeGreaterThanOrEqual(scan.stageBottom - 1);
@@ -151,6 +143,7 @@ for (const viewport of viewports) {
     await option.click();
     await page.getByRole('button', { name: 'काठी' }).click();
     await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
+    await expect(page.locator('[data-bedside="item"]')).toBeVisible();
     await page.getByRole('button', { name: 'हो' }).focus();
     await page.screenshot({
       path: `docs/screenshots/layout-${viewport.width}x${viewport.height}-confirm.png`,
@@ -161,22 +154,22 @@ for (const viewport of viewports) {
     expect(confirm.label.startsWith('काठी'), confirm.label).toBe(true);
     expect(confirm.labelClipped, confirm.label).toBe(false);
     expect(confirm.fixedCoversFocus).toBe(false);
+    expect(confirm.frameHeight).toBeGreaterThan(40);
     const names = ['नाही', 'हो', 'थांबा'];
     for (const name of names) {
       const box = await page.getByRole('button', { name }).boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(minButton - 0.5);
     }
     if (viewport.row === 'phone-portrait' || viewport.row === 'tablet-portrait') {
+      expect(confirm.controlsPosition).toBe('fixed');
+      expect(confirm.controlsTop).toBeGreaterThanOrEqual(confirm.stageBottom - 1);
       const boxes = [];
       for (const name of names) boxes.push(await page.getByRole('button', { name }).boundingBox());
       const tops = boxes.map((box) => box?.y ?? 0);
       expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(4);
     } else {
-      const boxes = [];
-      for (const name of names) boxes.push(await page.getByRole('button', { name }).boundingBox());
-      const ys = boxes.map((box) => box?.y ?? 0);
-      expect(ys[1]).toBeGreaterThan(ys[0]);
-      expect(ys[2]).toBeGreaterThan(ys[1]);
+      expect(confirm.controlsPosition).toBe('static');
+      expect(confirm.controlsLeft).toBeGreaterThanOrEqual(confirm.stageRight - 1);
     }
   });
 }

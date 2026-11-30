@@ -4,23 +4,25 @@ import { startTouch } from './touch';
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('listening ring stays a static double ring', async ({ page }) => {
+  test('listening bars stay still and no ring is drawn', async ({ page }) => {
     await startTouch(page);
-    const ring = page.locator('.listen-ring');
-    await expect(ring).toBeVisible();
     await expect(page.getByText('ऐकतोय…')).toBeVisible();
-    const motion = await ring.evaluate((element) => {
-      const style = getComputedStyle(element);
-      const after = getComputedStyle(element, '::after');
-      return {
-        animationName: style.animationName,
-        borderWidth: after.borderTopWidth,
-        content: after.content,
-      };
-    });
-    expect(motion.animationName).toBe('none');
-    expect(motion.content).not.toBe('none');
-    expect(Number.parseFloat(motion.borderWidth)).toBeGreaterThan(0);
+    await expect(page.locator('.listen-ring')).toHaveCount(0);
+    const bars = page.locator('.bed-wave i');
+    await expect(bars.first()).toBeVisible();
+    const read = () =>
+      bars.evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const style = getComputedStyle(node);
+          return { transform: style.transform, animationName: style.animationName, height: node.getBoundingClientRect().height };
+        }),
+      );
+    const first = await read();
+    await page.waitForTimeout(400);
+    const second = await read();
+    expect(second).toEqual(first);
+    for (const bar of first) expect(bar.animationName).toBe('none');
+    expect(new Set(first.map((bar) => bar.transform)).size).toBeGreaterThan(1);
     await page.screenshot({ path: 'docs/screenshots/reduced-motion-listening.png' });
   });
 });

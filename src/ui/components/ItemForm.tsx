@@ -65,7 +65,7 @@ export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProp
       }}
     >
       <section className="flex flex-col gap-3">
-        <h2 className="text-heading font-[650]">{mr['editor.photo']}</h2>
+        <h2 className="text-heading">{mr['editor.photo']}</h2>
         <PhotoPicker
           photo={photo}
           seedPhotoUrl={initial?.seedPhotoUrl}
@@ -84,7 +84,7 @@ export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProp
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-heading font-[650]">{mr['editor.name']}</h2>
+        <h2 className="text-heading">{mr['editor.name']}</h2>
         <TextField
           isRequired
           value={labelMr}
@@ -92,15 +92,15 @@ export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProp
           validate={(value) => (value.trim() ? null : mr['editor.name-required'])}
           className="flex flex-col gap-2"
         >
-          <Label className="text-body font-[600]">{mr['editor.name-mr']}</Label>
-          <Input className="min-h-14 rounded-control border border-control-border bg-surface px-4 text-body-lg" />
+          <Label className="text-body-lg font-[700]">{mr['editor.name-mr']}</Label>
+          <Input className="field-input" />
           <FieldError className="text-body text-danger" />
         </TextField>
         <TextField value={labelEn} onChange={setLabelEn} className="flex flex-col gap-2">
-          <Label lang="en" className="text-body font-[600]">
+          <Label lang="en" className="text-body-lg font-[700]">
             {mr['editor.name-en']}
           </Label>
-          <Input lang="en" className="min-h-14 rounded-control border border-control-border bg-surface px-4 text-body" />
+          <Input lang="en" className="field-input" />
         </TextField>
       </section>
 
@@ -112,17 +112,13 @@ export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProp
           }}
           className="flex flex-col gap-3"
         >
-          <Label className="text-heading font-[650]">{mr['editor.category']}</Label>
+          <Label className="text-heading">{mr['editor.category']}</Label>
           {categories.map((category) => {
             const Icon = iconFor(category.icon);
             return (
-              <Radio
-                key={category.id}
-                value={category.id}
-                className="flex min-h-[72px] cursor-pointer items-center gap-3 rounded-control border-2 border-control-border bg-surface px-4 data-[focus-visible]:outline data-[focus-visible]:outline-offset-[3px] data-[selected]:border-primary data-[selected]:bg-primary-soft"
-              >
-                <Icon aria-hidden="true" size={28} className="shrink-0 text-primary" />
-                <span className="text-body-lg font-[600]">{category.labelMr}</span>
+              <Radio key={category.id} value={category.id} className="option-radio">
+                <Icon aria-hidden="true" absoluteStrokeWidth size={28} strokeWidth={2} className="shrink-0 text-primary" />
+                <span className="text-body-lg font-[700]">{category.labelMr}</span>
               </Radio>
             );
           })}
@@ -130,7 +126,7 @@ export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProp
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-heading font-[650]">{mr['editor.voice']}</h2>
+        <h2 className="text-heading">{mr['editor.voice']}</h2>
         <VoiceRecorder
           recording={recording}
           recordingMime={recordingMime}
