@@ -108,7 +108,7 @@ Every row is prefilled from the blueprint §6 and §9 and from the design system
 | debug.threshold | मर्यादा | Threshold | Debug overlay | no | yes (Dhruv, 29 Nov 2026) |
 | debug.events | घटना | Events | Debug overlay | no | yes (Dhruv, 29 Nov 2026) |
 | mode.explain.voice | दोन वेळा ‘हा’ — निवड आणि खात्री. | Two times "हा" — selection and confirmation. | Settings, voice card | no | yes (Dhruv, 29 Nov 2026) |
-| mode.explain.voice-care | ‘हा’ म्हणून निवड. खात्री घरचे करतात. | Choose by saying "हा". The family confirms. | Settings, voice-caregiver-confirm card | no | yes (Dhruv, 29 Nov 2026) |
+| mode.explain.voice-care | ‘हा’ म्हणून निवड. ‘बरोबर?’ वर आवाज आला की थांबतं. | Choose by saying "हा". A sound on "बरोबर?" stops the list. | Settings, voice-caregiver-confirm card | no | wording changed 30 Nov 2026; needs a re-read |
 | mode.explain.touch | बटण दाबून निवड. मायक्रोफोन नाही. | Choose by pressing a button. No microphone. | Settings, touch card | no | yes (Dhruv, 29 Nov 2026) |
 | mode.explain.caregiver | घरचे बटण दाबून निवड करतात. | The family chooses by pressing buttons. | Settings, caregiver card | no | yes (Dhruv, 29 Nov 2026) |
 | settings.mode | निवड कशी करायची | How to choose | Settings radio group name | no | yes (Dhruv, 29 Nov 2026) |

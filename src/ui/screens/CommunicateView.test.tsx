@@ -209,8 +209,9 @@ describe('Communicate controls', () => {
       { type: 'CLIP_ENDED' },
       caregiver,
     );
-    const confirm = reduce(reduce(heard, { type: 'CLIP_ENDED' }, caregiver), { type: 'SOUND' }, caregiver);
-    expect(confirm).toMatchObject({ kind: 'confirm', heardHa: true });
+    const confirm = reduce(reduce(heard, { type: 'CLIP_ENDED' }, caregiver), { type: 'CLIP_ENDED' }, caregiver);
+    expect(confirm).toMatchObject({ kind: 'confirm', heardHa: false });
+    expect(reduce(confirm, { type: 'SOUND' }, caregiver).kind).toBe('result');
     render(
       <CommunicateView
         state={confirm}
@@ -222,7 +223,6 @@ describe('Communicate controls', () => {
         {...actions()}
       />,
     );
-    expect(screen.getByText(mr['confirm.heard-ha'])).toBeInTheDocument();
     expect(screen.getByRole('button', { name: mr['confirm.yes'] })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: mr['confirm.no'] })).toBeInTheDocument();
   });

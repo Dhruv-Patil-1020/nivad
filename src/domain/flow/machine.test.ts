@@ -185,7 +185,7 @@ describe('flow reducer rules 1–21', () => {
     });
   });
 
-  it('rule 10: a confirm sound results only in voice mode; caregiver-confirm waits for a person', () => {
+  it('rule 10: a sound on बरोबर finishes the choice and the microphone goes off', () => {
     let voiceConfirm = step(step(initialState, { type: 'START' }, voice), { type: 'CLIP_ENDED' }, voice);
     voiceConfirm = step(voiceConfirm, { type: 'CLIP_ENDED' }, voice);
     voiceConfirm = step(voiceConfirm, { type: 'SOUND' }, voice);
@@ -200,9 +200,13 @@ describe('flow reducer rules 1–21', () => {
 
     const waiting = confirmState(caregiverConfirm);
     const heard = step(waiting, { type: 'SOUND' }, caregiverConfirm);
-    expect(heard).toMatchObject({ kind: 'confirm', heardHa: true });
-    expect(step(heard, { type: 'CONFIRM_YES', source: 'voice' }, caregiverConfirm).kind).toBe('confirm');
-    expect(step(heard, { type: 'CONFIRM_YES', source: 'caregiver' }, caregiverConfirm).kind).toBe('result');
+    expect(heard).toMatchObject({
+      kind: 'result',
+      pendingLog: { outcome: 'confirmed', method: 'voice', itemId: 'stick' },
+    });
+    expect(effectsFor(heard, caregiverConfirm)).toContainEqual({ type: 'disarmMic' });
+    expect(effectsFor(heard, caregiverConfirm).some((effect) => effect.type === 'armMic')).toBe(false);
+    expect(step(waiting, { type: 'CONFIRM_YES', source: 'caregiver' }, caregiverConfirm).kind).toBe('result');
     expect(step(confirmState(), { type: 'SOUND' }).kind).toBe('confirm');
   });
 

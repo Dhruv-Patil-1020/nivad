@@ -359,8 +359,7 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
       return choose(state, option, 'voice', ctx);
     }
     if (state.kind === 'confirm') {
-      if (ctx.responseMode === 'voice') return toResult(state, 'voice');
-      if (ctx.responseMode === 'voice-caregiver-confirm') return { ...state, heardHa: true };
+      if (ctx.responseMode === 'voice' || ctx.responseMode === 'voice-caregiver-confirm') return toResult(state, 'voice');
     }
     return state;
   }

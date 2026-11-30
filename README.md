@@ -61,7 +61,7 @@ With nothing confirmed yet, the spoken order is **वापरायची व�
 
 A sound flashes **ऐकलं**, then **हे?**. A tap goes straight to **हे?**. Nivad then reads it back, for example **काठी… बरोबर?**. **नाही**, or waiting too long, does not store a confirmed choice. **थांबा**, or Escape, returns home.
 
-The mode **आवाजाने निवड** lets a second sound confirm. That is not the saved default.
+A sound while Nivad is asking **बरोबर?** finishes the choice. The result stays on screen and the microphone turns off. Waiting without a sound does not finish it.
 
 ## Pictures and voice
 
@@ -74,7 +74,7 @@ Typing is not required for a choice.
 ## What it does not do
 
 - It does not recognise words. A sound is a sound, not a sentence.
-- It does not finish the choice by itself. The default still needs **हो**.
+- Silence does not finish a choice. A short sound during **बरोबर?** does. The app cannot tell हा from another short sound. **नाही** moves to the next thing.
 - It does not send the list, the photos, or the microphone audio to a server. They stay in this browser (IndexedDB, name `nivad`).
 - The microphone needs HTTPS or localhost. A phone that opens the laptop over plain HTTP will not get it. If permission is refused, the screen offers **स्पर्श वापरा**.
 - There is no separate hardware switch.

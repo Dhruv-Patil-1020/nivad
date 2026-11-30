@@ -189,8 +189,8 @@ Each rule needs a unit test.
 8. `possible → readback.speaking`, immediately (`possible` lasts ≥600 ms so the highlight is visible).
 9. `readback.speaking + CLIP_ENDED → confirm.listening` (deadline = `listenMs + 1500`).
 10. `confirm.listening + SOUND`:
-    - If `responseMode === 'voice'`: `result` (two independent sounds plus read-back).
-    - If `responseMode === 'voice-caregiver-confirm'`: stay, showing "‘हा’ ऐकलं — खात्री करा". Only `CONFIRM_YES(caregiver)` leads to `result`.
+    - If `responseMode === 'voice'` or `responseMode === 'voice-caregiver-confirm'`: `result`. The microphone is disarmed. **हो** still confirms, and **नाही** still rejects. Silence still times out and is not a yes.
+    - Touch mode ignores a sound on this screen.
 11. `confirm.listening + CONFIRM_YES(touch|caregiver) → result`
 12. `confirm.listening + CONFIRM_NO(any) → scan.speaking(next item)`. Log `rejected`.
 13. `confirm.listening + CONFIRM_TIMEOUT → scan.speaking(next item)`. Log `unconfirmed-timeout`. Silence is never confirmation.

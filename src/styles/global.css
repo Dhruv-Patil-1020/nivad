@@ -399,17 +399,20 @@ body {
 }
 
 .home-card-art {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  min-height: 92px;
-  background: #faf4e8;
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 132px;
+  overflow: hidden;
+  background: #f3e6cf;
 }
 
 .home-card-art img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: 110px;
+  height: 100%;
   object-fit: cover;
+  object-position: center;
 }
 
 .namaskar-mark {

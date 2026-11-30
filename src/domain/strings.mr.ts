@@ -107,7 +107,7 @@ export const mr = {
   "debug.threshold": "मर्यादा",
   "debug.events": "घटना",
   "mode.explain.voice": "दोन वेळा ‘हा’ — निवड आणि खात्री.",
-  "mode.explain.voice-care": "‘हा’ म्हणून निवड. खात्री घरचे करतात.",
+  "mode.explain.voice-care": "‘हा’ म्हणून निवड. ‘बरोबर?’ वर आवाज आला की थांबतं.",
   "mode.explain.touch": "बटण दाबून निवड. मायक्रोफोन नाही.",
   "mode.explain.caregiver": "घरचे बटण दाबून निवड करतात.",
   "settings.mode": "निवड कशी करायची",
