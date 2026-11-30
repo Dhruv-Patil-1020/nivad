@@ -7,3 +7,8 @@ scripts/tts/.venv
 scripts/tts/.cache
 test-results
 playwright-report
+
+# Family portraits stay on the machine that has them. They are never baked into an image.
+public/demo/son.jpg
+public/demo/daughter-in-law.jpg
+public/demo/grandson.jpg

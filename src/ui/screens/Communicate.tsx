@@ -8,6 +8,7 @@ import type { Event, MicErrorReason } from '../../domain/flow/events';
 import { useFlowRunner } from '../../hooks/useFlowRunner';
 import { useSettingsState } from '../../hooks/useSettings';
 import { useVocalSwitch } from '../../hooks/useVocalSwitch';
+import { resolveResponseMode } from '../../storage/sessionMode';
 import { LiveRegion } from '../components/LiveRegion';
 import { StopButton } from '../components/StopButton';
 import { CommunicateView, confirmPointerGuardMs } from './CommunicateView';
@@ -26,7 +27,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
   const [micError, setMicError] = useState<MicErrorReason | null>(null);
   const search = typeof window === 'undefined' ? '' : window.location.search;
   const override = readRunOverride(search);
-  const mode = touchNow ? 'touch' : (override.mode ?? settings.responseMode);
+  const mode = touchNow ? 'touch' : resolveResponseMode(override.mode, settings.responseMode);
   const dispatchRef = useRef<(event: Event) => void>(() => undefined);
   const vocal = useVocalSwitch({
     enabled: settingsLoaded && isVoiceMode(mode),
@@ -116,7 +117,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
       onAddItem={() => onAddItem(categoryId)}
       onUseTouch={() => {
         setTouchNow(true);
-        void runner.switchToTouch();
+        runner.switchToTouch();
       }}
       level={{ readLevel: vocal.readLevel }}
     />

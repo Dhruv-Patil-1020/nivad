@@ -19,6 +19,7 @@ import { useSettings } from '../../hooks/useSettings';
 import { resetDemoData } from '../../storage/items';
 import { updateSettings } from '../../storage/settings';
 import { VoiceRecorder } from '../components/VoiceRecorder';
+import { setSessionTouch } from '../../storage/sessionMode';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -102,7 +103,10 @@ export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
         <RadioGroup
           aria-label={mr['settings.mode']}
           value={settings.responseMode}
-          onChange={(value) => void patch({ responseMode: value as ResponseMode })}
+          onChange={(value) => {
+            setSessionTouch(false);
+            void patch({ responseMode: value as ResponseMode });
+          }}
           className="flex flex-col gap-3"
         >
           {modes.map((mode) => (

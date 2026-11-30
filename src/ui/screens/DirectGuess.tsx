@@ -9,6 +9,7 @@ import type { Item } from '../../domain/types';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
 import { useInventory } from '../../hooks/useInventory';
 import { useSettings } from '../../hooks/useSettings';
+import { resolveResponseMode } from '../../storage/sessionMode';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import { iconFor } from '../icons';
@@ -52,7 +53,7 @@ export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
               onPress={() => {
                 unlockAudio();
                 const override = readRunOverride(window.location.search);
-                const mode = override.mode ?? settings.responseMode;
+                const mode = resolveResponseMode(override.mode, settings.responseMode);
                 if (isVoiceMode(mode)) primeMic(settings.noiseSuppression);
                 onGuess(item.id);
               }}

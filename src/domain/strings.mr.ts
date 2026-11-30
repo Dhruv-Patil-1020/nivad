@@ -29,6 +29,7 @@ export const mr = {
   "else.add": "नवीन वस्तू जोडा",
   "else.add-float": "+ नवीन वस्तू",
   "touch.switch": "स्पर्श वापरा",
+  "voice.again": "आवाज पुन्हा वापरा",
   "result.line": "आबांनी हे निवडलं",
   "clip.want": "हे हवंय",
   "clip.call": "यांना बोलवा",

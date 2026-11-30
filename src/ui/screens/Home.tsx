@@ -1,4 +1,5 @@
-import { AudioLines, History, ListChecks, Package, Settings } from 'lucide-react';
+import { AudioLines, History, ListChecks, Mic, Package, Settings } from 'lucide-react';
+import { useState } from 'react';
 import { isVoiceMode, primeMic } from '../../audio/input/micStream';
 import { unlockAudio } from '../../audio/output/player';
 import { categories } from '../../domain/categories';
@@ -6,6 +7,7 @@ import { readRunOverride } from '../../domain/flow/testOverride';
 import { mr } from '../../domain/strings.mr';
 import type { CategoryId, ResponseMode } from '../../domain/types';
 import { useSettingsState } from '../../hooks/useSettings';
+import { isSessionTouch, resolveResponseMode, setSessionTouch } from '../../storage/sessionMode';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import { CategoryArt } from '../components/CategoryArt';
@@ -33,17 +35,19 @@ const band: Record<CategoryId, string> = {
 
 export function Home({ onNavigate, onStartCategory }: HomeProps) {
   const { settings, loaded } = useSettingsState();
+  const [touchThisSession, setTouchThisSession] = useState(isSessionTouch);
+  const override = readRunOverride(window.location.search);
+  const activeMode = resolveResponseMode(override.mode, settings.responseMode);
   const modeLine = !loaded
     ? ''
     : settings.calibration
-      ? `${modeCopy[settings.responseMode]} · ${mr['mode.calibrated']}`
-      : modeCopy[settings.responseMode];
+      ? `${modeCopy[activeMode]} · ${mr['mode.calibrated']}`
+      : modeCopy[activeMode];
+  const offerVoiceAgain = loaded && touchThisSession && !override.mode && isVoiceMode(settings.responseMode);
 
   function start() {
     unlockAudio();
-    const override = readRunOverride(window.location.search);
-    const mode = override.mode ?? settings.responseMode;
-    if (isVoiceMode(mode)) primeMic(settings.noiseSuppression);
+    if (isVoiceMode(activeMode)) primeMic(settings.noiseSuppression);
     onNavigate('communicate');
   }
 
@@ -62,6 +66,20 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
           <BigButton variant="primary" size="person" icon={AudioLines} className="home-start w-full" onPress={start}>
             {mr['prompt.start']}
           </BigButton>
+          {offerVoiceAgain ? (
+            <BigButton
+              variant="secondary"
+              size="caregiver"
+              icon={Mic}
+              className="w-full"
+              onPress={() => {
+                setSessionTouch(false);
+                setTouchThisSession(false);
+              }}
+            >
+              {mr['voice.again']}
+            </BigButton>
+          ) : null}
         </div>
         <div className="home-grid">
           {categories.map((category) => (

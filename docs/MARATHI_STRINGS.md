@@ -35,6 +35,7 @@ Every row is prefilled from the blueprint §6 and §9 and from the design system
 | clip.call | यांना बोलवा | Call them | Result clip for person | yes | yes (Dhruv, 29 Nov 2026) |
 | clip.say | हे सांगायचंय | Wants to say this | Result clip for body | yes | yes (Dhruv, 29 Nov 2026) |
 | listen | ऐकतोय… | Listening… | `scan.listening` | no | yes (Dhruv, 29 Nov 2026) |
+| voice.again | आवाज पुन्हा वापरा | Use voice again | Home button after a microphone refusal moved this tab to touch | no | pending (Dhruv) |
 | voice.speaking | बोलतोय… | Speaking… | Item voice stage while a clip plays | no | yes (Dhruv, 30 Nov 2026) |
 | result.told | घरच्यांना कळवलं | The family has been told | Result banner after a confirmed choice | no | yes (Dhruv, 30 Nov 2026) |
 | heard | ऐकलं | Heard | Possible-response flash, 400 ms | no | yes (Dhruv, 29 Nov 2026) |

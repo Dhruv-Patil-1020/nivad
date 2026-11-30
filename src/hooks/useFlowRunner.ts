@@ -14,7 +14,8 @@ import { mr } from '../domain/strings.mr';
 import type { CategoryId, Item, Selection, Settings, VoicePreference } from '../domain/types';
 import { addSelection, listSelections } from '../storage/history';
 import { ensureSeed, listItems } from '../storage/items';
-import { getSettings, updateSettings } from '../storage/settings';
+import { resolveResponseMode, setSessionTouch } from '../storage/sessionMode';
+import { getSettings } from '../storage/settings';
 
 export type AudioPort = Pick<AudioPlayer, 'unlock' | 'play' | 'stop' | 'on'> & {
   playTone?(ms: number): Promise<void>;
@@ -322,7 +323,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
         items: data.items,
         selections: data.selections ?? [],
         now: new Date(clockRef.current.now()),
-        responseMode: override.mode ?? data.settings.responseMode,
+        responseMode: resolveResponseMode(override.mode, data.settings.responseMode),
         cycles: data.settings.cycles,
         itemsPerPage: data.settings.itemsPerPage,
         listenMs: override.listenMs ?? data.settings.listenMs,
@@ -353,8 +354,9 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     };
   }, [clearTimers, options.load, options.search, options.snapshot]);
 
-  const switchToTouch = useCallback(async () => {
-    await updateSettings({ responseMode: 'touch' });
+  /** Touch for this tab only. The saved response mode is not changed. */
+  const switchToTouch = useCallback(() => {
+    setSessionTouch(true);
     if (!ctxRef.current) return;
     const nextCtx = { ...ctxRef.current, responseMode: 'touch' as const };
     ctxRef.current = nextCtx;
