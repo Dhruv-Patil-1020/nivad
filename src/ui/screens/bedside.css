@@ -580,10 +580,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .bed-voice-word {
-    animation: bed-word-in 160ms ease-out both;
-  }
-
   .bed-wave i {
     transition-property: transform;
     transition-duration: 90ms;
@@ -601,19 +597,8 @@
   }
 }
 
-@keyframes bed-word-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
 /* Reduced motion: no animation. The bars keep the static heights VoiceCanvas paints. */
 @media (prefers-reduced-motion: reduce) {
-  .bed-voice-word,
   .bed-card,
   .bed-wave i {
     animation: none;
