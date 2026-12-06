@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
-import { getSettings, updateSettings } from './settings';
+import { defaultSettings, getSettings, updateSettings } from './settings';
 
 beforeEach(async () => {
   await db.delete();
@@ -19,6 +19,11 @@ describe('settings', () => {
       itemsPerPage: 4,
       voicePreference: 'family-first',
     });
+  });
+
+  it('reads a legacy voice mode as caregiver confirm', async () => {
+    await db.settings.put({ ...defaultSettings, responseMode: 'voice' });
+    await expect(getSettings()).resolves.toMatchObject({ responseMode: 'voice-caregiver-confirm' });
   });
 
   it('updates the person name and keeps the other defaults', async () => {

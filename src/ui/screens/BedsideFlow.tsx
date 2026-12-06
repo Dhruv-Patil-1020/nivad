@@ -131,6 +131,7 @@ export function BedsideFlow({
   const word = voiceWord(state, controls.indicator, ctx, heard);
   const dots = dotProgress(state, ctx);
   const hint = state.kind === 'confirm' ? confirmHint(state.heardHa, ctx.responseMode) : '';
+  const ignoredHa = state.kind === 'confirm' && state.heardHa;
   const suggest = 'suggestTouch' in state && state.suggestTouch;
   const place =
     state.kind === 'scan' || state.kind === 'possible' || state.kind === 'readback' || state.kind === 'confirm'
@@ -167,7 +168,15 @@ export function BedsideFlow({
         {state.kind === 'readback' || state.kind === 'confirm' ? (
           <p className="readback-line">{readbackLine(option.labelMr)}</p>
         ) : null}
-        {hint ? <p className="run-hint">{hint}</p> : null}
+        {hint ? (
+          <p
+            className={ignoredHa ? 'run-hint run-hint-quiet' : 'run-hint'}
+            data-ignored-ha={ignoredHa ? 'true' : undefined}
+            data-ignored-confirm-sounds={state.kind === 'confirm' && state.heardHa ? state.ignoredConfirmSounds : undefined}
+          >
+            {hint}
+          </p>
+        ) : null}
         {state.kind === 'result' ? <p className="result-line">{resultLine}</p> : null}
         {state.kind === 'scan' && state.notice ? <p className="run-note">{mr['ok.next']}</p> : null}
         {suggest ? <p className="run-note">{mr['noisy.suggest']}</p> : null}

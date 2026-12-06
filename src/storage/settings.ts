@@ -15,15 +15,20 @@ export const defaultSettings: Settings = {
   voicePreference: 'family-first',
 };
 
+function normalizeSettings(settings: Settings): Settings {
+  if (settings.responseMode !== 'voice') return settings;
+  return { ...settings, responseMode: 'voice-caregiver-confirm' };
+}
+
 export async function getSettings(): Promise<Settings> {
   const row = await db.settings.get('settings');
-  return { ...defaultSettings, ...row, id: 'settings' };
+  return normalizeSettings({ ...defaultSettings, ...row, id: 'settings' });
 }
 
 export async function updateSettings(patch: Partial<Omit<Settings, 'id'>>): Promise<Settings> {
   const next = await db.transaction('rw', db.settings, async () => {
     const current = await db.settings.get('settings');
-    const merged: Settings = { ...defaultSettings, ...current, ...patch, id: 'settings' };
+    const merged: Settings = normalizeSettings({ ...defaultSettings, ...current, ...patch, id: 'settings' });
     await db.settings.put(omitUndefined(merged));
     return merged;
   });

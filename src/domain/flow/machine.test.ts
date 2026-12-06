@@ -177,7 +177,12 @@ describe('flow reducer rules 1–21', () => {
   it('rule 9: read-back ending opens confirm with deadline listenMs + 1500', () => {
     const readback = step(step(itemSpeaking(), { type: 'TOUCH_SELECT', optionId: 'stick' }), { type: 'CLIP_ENDED' });
     const confirm = step(readback, { type: 'CLIP_ENDED' });
-    expect(confirm).toMatchObject({ kind: 'confirm', heardHa: false, option: { id: 'stick' } });
+    expect(confirm).toMatchObject({
+      kind: 'confirm',
+      heardHa: false,
+      ignoredConfirmSounds: 0,
+      option: { id: 'stick' },
+    });
     expect(effectsFor(confirm, touch)).toContainEqual({
       type: 'timer',
       ms: 5000,
@@ -185,43 +190,42 @@ describe('flow reducer rules 1–21', () => {
     });
   });
 
-  it('rule 10: a sound on बरोबर finishes the choice and the microphone goes off', () => {
-    let voiceConfirm = step(step(initialState, { type: 'START' }, voice), { type: 'CLIP_ENDED' }, voice);
-    voiceConfirm = step(voiceConfirm, { type: 'CLIP_ENDED' }, voice);
-    voiceConfirm = step(voiceConfirm, { type: 'SOUND' }, voice);
-    voiceConfirm = step(voiceConfirm, { type: 'CLIP_ENDED' }, voice);
-    voiceConfirm = step(voiceConfirm, { type: 'SOUND' }, voice);
-    voiceConfirm = step(voiceConfirm, { type: 'CLIP_ENDED' }, voice);
-    voiceConfirm = step(voiceConfirm, { type: 'CLIP_ENDED' }, voice);
-    expect(voiceConfirm.kind).toBe('confirm');
-    const voiced = step(voiceConfirm, { type: 'SOUND' }, voice);
-    expect(voiced.kind).toBe('result');
-    if (voiced.kind === 'result') expect(voiced.pendingLog).toMatchObject({ outcome: 'confirmed', method: 'voice' });
+  it('rule 10: a sound during confirm never confirms, and each extra हा is counted', () => {
+    for (const sample of [voice, caregiverConfirm, touch]) {
+      const confirm = confirmState(sample);
+      const once = step(confirm, { type: 'SOUND' }, sample);
+      expect(once.kind).toBe('confirm');
+      expect(once).toMatchObject({ heardHa: true, ignoredConfirmSounds: 1 });
+      const twice = step(once, { type: 'SOUND' }, sample);
+      expect(twice).toMatchObject({ kind: 'confirm', heardHa: true, ignoredConfirmSounds: 2 });
+    }
 
     const waiting = confirmState(caregiverConfirm);
     const heard = step(waiting, { type: 'SOUND' }, caregiverConfirm);
-    expect(heard).toMatchObject({
-      kind: 'result',
-      pendingLog: { outcome: 'confirmed', method: 'voice', itemId: 'stick' },
+    expect(effectsFor(heard, caregiverConfirm).some((effect) => effect.type === 'armMic')).toBe(true);
+    expect(effectsFor(heard, caregiverConfirm).some((effect) => effect.type === 'disarmMic')).toBe(false);
+    expect(step(waiting, { type: 'LISTEN_TIMEOUT' }, caregiverConfirm)).toBe(waiting);
+    const timed = step(waiting, { type: 'CONFIRM_TIMEOUT' }, caregiverConfirm);
+    expect(timed.kind).not.toBe('result');
+    expect(timed).toMatchObject({
+      pendingLog: { outcome: 'unconfirmed-timeout', itemId: 'stick' },
     });
-    expect(effectsFor(heard, caregiverConfirm)).toContainEqual({ type: 'disarmMic' });
-    expect(effectsFor(heard, caregiverConfirm).some((effect) => effect.type === 'armMic')).toBe(false);
-    expect(step(waiting, { type: 'CONFIRM_YES', source: 'caregiver' }, caregiverConfirm).kind).toBe('result');
-    expect(step(confirmState(), { type: 'SOUND' }).kind).toBe('confirm');
   });
 
-  it('rule 11: हो from touch or a caregiver confirms', () => {
-    const touchResult = step(confirmState(), { type: 'CONFIRM_YES', source: 'touch' });
-    expect(touchResult).toMatchObject({
-      kind: 'result',
-      pendingLog: { outcome: 'confirmed', method: 'touch', itemId: 'stick' },
-    });
-    const caregiverResult = step(confirmState(), { type: 'CONFIRM_YES', source: 'caregiver' });
+  it('rule 11: only caregiver हो confirms; voice and touch हो do nothing', () => {
+    const waiting = confirmState(caregiverConfirm);
+    expect(step(waiting, { type: 'CONFIRM_YES', source: 'touch' }, caregiverConfirm)).toBe(waiting);
+    expect(step(waiting, { type: 'CONFIRM_YES', source: 'voice' }, caregiverConfirm)).toBe(waiting);
+    const voiceWaiting = confirmState(voice);
+    expect(step(voiceWaiting, { type: 'CONFIRM_YES', source: 'voice' }, voice)).toBe(voiceWaiting);
+    expect(step(voiceWaiting, { type: 'CONFIRM_YES', source: 'touch' }, voice)).toBe(voiceWaiting);
+    const caregiverResult = step(waiting, { type: 'CONFIRM_YES', source: 'caregiver' }, caregiverConfirm);
     expect(caregiverResult).toMatchObject({
       kind: 'result',
-      pendingLog: { outcome: 'confirmed', method: 'caregiver' },
+      pendingLog: { outcome: 'confirmed', method: 'caregiver', itemId: 'stick' },
     });
     expect(step(itemSpeaking(), { type: 'CONFIRM_YES', source: 'touch' }).kind).toBe('scan');
+    expect(step(itemSpeaking(), { type: 'CONFIRM_YES', source: 'caregiver' }).kind).toBe('scan');
   });
 
   it('rule 12: नाही returns to the next option and logs rejected, never confirmed', () => {
@@ -337,14 +341,14 @@ describe('flow reducer rules 1–21', () => {
   });
 
   it('rule 21: result plays the item clip and the category clip once, and restart returns to the prompt', () => {
-    const result = step(confirmState(), { type: 'CONFIRM_YES', source: 'touch' });
+    const result = step(confirmState(), { type: 'CONFIRM_YES', source: 'caregiver' });
     expect(result).toMatchObject({ kind: 'result', play: 'item' });
     expect(effectsFor(result, touch)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: 'play', clip: { seedClipKey: 'stick' }, labelMr: 'काठी' }),
         expect.objectContaining({
           type: 'log',
-          selection: expect.objectContaining({ outcome: 'confirmed', itemId: 'stick', method: 'touch' }),
+          selection: expect.objectContaining({ outcome: 'confirmed', itemId: 'stick', method: 'caregiver' }),
         }),
       ]),
     );
@@ -388,7 +392,7 @@ describe('flow invariants', () => {
       { type: 'TOUCH_SELECT', optionId: 'stick' },
       { type: 'CLIP_ENDED' },
       { type: 'CLIP_ENDED' },
-      { type: 'CONFIRM_YES', source: 'touch' },
+      { type: 'CONFIRM_YES', source: 'caregiver' },
     ];
     let state = initialState;
     for (const event of script) {
@@ -463,6 +467,10 @@ describe('selectors and the test override', () => {
     expect(controlsFor(confirm)).toMatchObject({ yes: true, no: true, stop: true, somethingElse: false });
     expect(announcementFor(confirm, touch, mr['result.line']).text).toContain(readbackLine('काठी'));
     expect(announcementFor(confirm, touch, mr['result.line']).text).toContain(mr['confirm.choose']);
+    const heard = step(confirmState(caregiverConfirm), { type: 'SOUND' }, caregiverConfirm);
+    const heardLine = announcementFor(heard, caregiverConfirm, mr['result.line']).text;
+    expect(heardLine).toContain('दुसरा हा: नाकारलं');
+    expect(heardLine).toContain(mr['confirm.heard-ha']);
     expect(keyAction('Enter', confirm, false, false)).toBe('ignore');
     expect(keyAction(' ', speaking, false, false)).toBe('select');
     expect(keyAction('Enter', speaking, false, true)).toBe('ignore');
@@ -478,6 +486,7 @@ describe('selectors and the test override', () => {
       mode: 'touch',
     });
     expect(readRunOverride('?testTiming=1&mode=voice-caregiver-confirm').mode).toBe('voice-caregiver-confirm');
+    expect(readRunOverride('?testTiming=1&mode=voice').mode).toBe('voice-caregiver-confirm');
     expect(readRunOverride('?testTiming=1&mode=nope').mode).toBeUndefined();
   });
 });
@@ -490,7 +499,7 @@ function everyState(): FlowState[] {
   const possible = step(itemListen, { type: 'TOUCH_SELECT', optionId: 'stick' });
   const readback = step(possible, { type: 'CLIP_ENDED' });
   const confirm = step(readback, { type: 'CLIP_ENDED' });
-  const result = step(confirm, { type: 'CONFIRM_YES', source: 'touch' });
+  const result = step(confirm, { type: 'CONFIRM_YES', source: 'caregiver' });
   states.push(itemListen, possible, readback, confirm, result);
   states.push(step(result, { type: 'CLIP_ENDED' }));
   states.push(step(categorySpeaking(), { type: 'SOMETHING_ELSE' }));

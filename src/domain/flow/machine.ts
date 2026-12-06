@@ -195,6 +195,7 @@ function toConfirm(state: Extract<FlowState, { kind: 'readback' }>): FlowState {
     sustainedCount: state.sustainedCount,
     suggestTouch: state.suggestTouch,
     heardHa: false,
+    ignoredConfirmSounds: 0,
   };
 }
 
@@ -359,7 +360,7 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
       return choose(state, option, 'voice', ctx);
     }
     if (state.kind === 'confirm') {
-      if (ctx.responseMode === 'voice' || ctx.responseMode === 'voice-caregiver-confirm') return toResult(state, 'voice');
+      return { ...state, heardHa: true, ignoredConfirmSounds: state.ignoredConfirmSounds + 1 };
     }
     return state;
   }
@@ -396,12 +397,8 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
   }
 
   if (event.type === 'CONFIRM_YES') {
-    if (state.kind !== 'confirm') return state;
-    if (event.source === 'voice') {
-      if (ctx.responseMode !== 'voice') return state;
-      return toResult(state, 'voice');
-    }
-    return toResult(state, event.source);
+    if (state.kind !== 'confirm' || event.source !== 'caregiver') return state;
+    return toResult(state, 'caregiver');
   }
 
   if (event.type === 'CONFIRM_NO') {

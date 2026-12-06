@@ -11,6 +11,7 @@ export const views = [
   'settings',
   'calibration',
   'directGuess',
+  'lab',
 ] as const;
 
 export type View = (typeof views)[number];
@@ -32,6 +33,20 @@ export type NavEvent =
   | { type: 'start-category'; categoryId: CategoryId };
 
 export const initialView: View = 'home';
+
+/** `#/lab` and `?lab=1` open the phone recorder. Every other URL stays on the in-app screen. */
+export function viewFromLocation(hash: string, search: string): View | null {
+  const path = hash.replace(/^#/, '').split('?')[0]?.replace(/\/+$/, '') ?? '';
+  if (path === '/lab' || path === 'lab') return 'lab';
+  const params = new URLSearchParams(search.replace(/^\?/, ''));
+  if (params.get('lab') === '1') return 'lab';
+  return null;
+}
+
+export function initialNavFromLocation(hash = '', search = ''): NavState {
+  const view = viewFromLocation(hash, search);
+  return view ? { ...initialNav, view } : initialNav;
+}
 
 export const initialNav: NavState = {
   view: 'home',
@@ -74,4 +89,5 @@ export const viewTitle: Record<View, string> = {
   settings: mr['nav.settings'],
   calibration: mr['cal.quiet'],
   directGuess: mr['nav.guess'],
+  lab: 'रेकॉर्डिंग',
 };

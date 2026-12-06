@@ -78,7 +78,7 @@ function states(): FlowState[] {
   const possible = reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, ctx);
   const readback = reduce(possible, { type: 'CLIP_ENDED' }, ctx);
   const confirm = reduce(readback, { type: 'CLIP_ENDED' }, ctx);
-  const result = reduce(confirm, { type: 'CONFIRM_YES', source: 'touch' }, ctx);
+  const result = reduce(confirm, { type: 'CONFIRM_YES', source: 'caregiver' }, ctx);
   return [
     prompt,
     speaking,
@@ -210,11 +210,12 @@ describe('Communicate controls', () => {
       caregiver,
     );
     const confirm = reduce(reduce(heard, { type: 'CLIP_ENDED' }, caregiver), { type: 'CLIP_ENDED' }, caregiver);
-    expect(confirm).toMatchObject({ kind: 'confirm', heardHa: false });
-    expect(reduce(confirm, { type: 'SOUND' }, caregiver).kind).toBe('result');
+    expect(confirm).toMatchObject({ kind: 'confirm', heardHa: false, ignoredConfirmSounds: 0 });
+    const ignored = reduce(confirm, { type: 'SOUND' }, caregiver);
+    expect(ignored).toMatchObject({ kind: 'confirm', heardHa: true, ignoredConfirmSounds: 1 });
     render(
       <CommunicateView
-        state={confirm}
+        state={ignored}
         ctx={caregiver}
         resultLine={mr['result.line']}
         audioState="idle"
@@ -223,6 +224,7 @@ describe('Communicate controls', () => {
         {...actions()}
       />,
     );
+    expect(screen.getAllByText(/दुसरा हा: नाकारलं/).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: mr['confirm.yes'] })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: mr['confirm.no'] })).toBeInTheDocument();
   });
@@ -325,7 +327,7 @@ describe('Communicate controls', () => {
       { type: 'CLIP_ENDED' },
       rich,
     );
-    const result = reduce(confirm, { type: 'CONFIRM_YES', source: 'touch' }, rich);
+    const result = reduce(confirm, { type: 'CONFIRM_YES', source: 'caregiver' }, rich);
     render(
       <CommunicateView
         state={result}

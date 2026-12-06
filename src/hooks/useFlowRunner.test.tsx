@@ -174,5 +174,29 @@ describe('useFlowRunner', () => {
     });
     expect(result.current.state.kind).toBe('confirm');
     expect(calls.at(-1)).toBe('arm');
+    expect(result.current.ctx?.responseMode).toBe('voice-caregiver-confirm');
+
+    act(() => {
+      result.current.dispatch({ type: 'SOUND' });
+    });
+    expect(result.current.state).toMatchObject({
+      kind: 'confirm',
+      heardHa: true,
+      ignoredConfirmSounds: 1,
+    });
+    expect(calls.at(-1)).toBe('arm');
+
+    act(() => {
+      result.current.confirmYes();
+    });
+    expect(result.current.state).toMatchObject({
+      kind: 'result',
+      pendingLog: { outcome: 'confirmed', method: 'caregiver', itemId: 'stick' },
+    });
+
+    act(() => {
+      result.current.confirmNo();
+    });
+    expect(result.current.state.kind).toBe('result');
   });
 });

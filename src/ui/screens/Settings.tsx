@@ -30,7 +30,7 @@ type SettingsProps = {
   onCalibrate: () => void;
 };
 
-const modes: ResponseMode[] = ['voice', 'voice-caregiver-confirm', 'touch', 'caregiver'];
+const modes: ResponseMode[] = ['voice-caregiver-confirm', 'touch', 'caregiver'];
 
 const modeTitle: Record<ResponseMode, string> = {
   voice: mr['mode.voice'],

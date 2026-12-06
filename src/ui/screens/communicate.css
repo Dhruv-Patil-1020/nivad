@@ -234,6 +234,15 @@ html:has(.run) {
   color: var(--color-confirm);
 }
 
+.run[data-flow-state='confirm'] .run-hint.run-hint-quiet {
+  max-width: 36rem;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-weight: 500;
+}
+
 .run[data-flow-state='paused'] .prompt-title {
   margin-inline: auto;
   max-width: 28rem;

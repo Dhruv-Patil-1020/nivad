@@ -1,6 +1,6 @@
 import type { ResponseMode } from '../types';
 
-const modes: readonly ResponseMode[] = ['voice', 'voice-caregiver-confirm', 'touch', 'caregiver'];
+const modes: readonly ResponseMode[] = ['voice-caregiver-confirm', 'touch', 'caregiver'];
 
 export type RunOverride = {
   testTiming: boolean;
@@ -16,7 +16,8 @@ export type RunOverride = {
 export function readRunOverride(search: string): RunOverride {
   const params = new URLSearchParams(search.replace(/^\?/, ''));
   if (params.get('testTiming') !== '1') return { testTiming: false };
-  const mode = params.get('mode');
+  const requested = params.get('mode');
+  const mode = requested === 'voice' ? 'voice-caregiver-confirm' : requested;
   return {
     testTiming: true,
     clipCapMs: 300,

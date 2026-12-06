@@ -88,7 +88,7 @@ export type FlowState =
   | ScanState
   | (ItemPlace & { kind: 'possible' })
   | (ItemPlace & { kind: 'readback'; audioFailed: boolean })
-  | (ItemPlace & { kind: 'confirm'; heardHa: boolean })
+  | (ItemPlace & { kind: 'confirm'; heardHa: boolean; ignoredConfirmSounds: number })
   | {
       kind: 'result';
       option: Option;

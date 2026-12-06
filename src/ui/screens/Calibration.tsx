@@ -5,7 +5,6 @@ import { holdSwitch } from '../../audio/input/micOwner';
 import { acquireMic, MicStreamError, releaseStream } from '../../audio/input/micStream';
 import { computeFloor, evaluate, type CalibrationScore, type HaBurst } from '../../audio/input/calibration';
 import { mr } from '../../domain/strings.mr';
-import type { ResponseMode } from '../../domain/types';
 import { updateSettings } from '../../storage/settings';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
@@ -14,12 +13,6 @@ import { MicMeter } from '../components/MicMeter';
 type CalibrationProps = {
   onDone: () => void;
   onSkip: () => void;
-};
-
-const modeLabel: Record<Extract<ResponseMode, 'voice' | 'voice-caregiver-confirm' | 'touch'>, string> = {
-  voice: mr['mode.voice'],
-  'voice-caregiver-confirm': mr['mode.voice-care'],
-  touch: mr['mode.touch'],
 };
 
 export function Calibration({ onDone, onSkip }: CalibrationProps) {
@@ -43,14 +36,12 @@ export function Calibration({ onDone, onSkip }: CalibrationProps) {
     };
   }, []);
 
-  async function skip() {
-    await updateSettings({ responseMode: 'touch' });
+  function skip() {
     onSkip();
   }
 
   async function save(next: CalibrationScore) {
     await updateSettings({
-      responseMode: next.recommendedMode,
       calibration: {
         noiseFloorDb: floorRef.current,
         haPeakDb: next.haPeakDb,
@@ -140,7 +131,6 @@ export function Calibration({ onDone, onSkip }: CalibrationProps) {
               haPeakDb: floor,
               haMedianMs: 0,
               warning: mr['cal.missed'],
-              recommendedMode: 'touch' as const,
             };
       setScore(next);
       setPhase('result');
@@ -165,8 +155,7 @@ export function Calibration({ onDone, onSkip }: CalibrationProps) {
         {phase === 'result' && score ? (
           <div className="flex flex-col gap-3">
             <p className="text-title font-[700]">{score.warning ?? mr['cal.ok']}</p>
-            <p className="text-body">{modeLabel[score.recommendedMode]}</p>
-            <p className="text-caption text-ink-muted">{Math.round(score.separationDb)} dB</p>
+            <p className="text-caption text-ink-muted">{Math.round(score.separationDb)} dB · {Math.round(score.marginDb)} dB</p>
             <BigButton onPress={() => void save(score)}>{mr['editor.save']}</BigButton>
           </div>
         ) : null}

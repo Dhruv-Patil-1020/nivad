@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialNav, navigationReducer } from './navigation';
+import { initialNav, initialNavFromLocation, navigationReducer, viewFromLocation } from './navigation';
 
 describe('navigationReducer', () => {
   it('moves to the requested view', () => {
@@ -39,6 +39,16 @@ describe('navigationReducer', () => {
       view: 'communicate',
       categoryId: 'food',
     });
+  });
+
+  it('opens the lab collector from the hash or the lab query', () => {
+    expect(viewFromLocation('#/lab', '')).toBe('lab');
+    expect(viewFromLocation('#/lab/', '')).toBe('lab');
+    expect(viewFromLocation('', '?lab=1')).toBe('lab');
+    expect(viewFromLocation('#/settings', '')).toBeNull();
+    expect(viewFromLocation('', '?testTiming=1&mode=voice')).toBeNull();
+    expect(initialNavFromLocation('#/lab', '')).toEqual({ ...initialNav, view: 'lab' });
+    expect(initialNavFromLocation('', '')).toEqual(initialNav);
   });
 
   it('opens communicate on a caregiver guess', () => {

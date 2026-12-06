@@ -5,7 +5,7 @@ import { ensureSeed } from './storage/items';
 import { AppShell } from './ui/components/AppShell';
 import { BigButton } from './ui/components/BigButton';
 import { EmptyState } from './ui/components/EmptyState';
-import { initialNav, navigationReducer, viewTitle, type View } from './ui/navigation';
+import { initialNav, initialNavFromLocation, navigationReducer, viewFromLocation, viewTitle, type View } from './ui/navigation';
 import { Calibration } from './ui/screens/Calibration';
 import { Communicate } from './ui/screens/Communicate';
 import { MicDebug } from './ui/screens/MicDebug';
@@ -14,16 +14,32 @@ import { HistoryScreen } from './ui/screens/History';
 import { Home } from './ui/screens/Home';
 import { Inventory } from './ui/screens/Inventory';
 import { ItemEditor } from './ui/screens/ItemEditor';
+import { Lab } from './ui/screens/Lab';
 import { SettingsScreen } from './ui/screens/Settings';
 
+function bootNav() {
+  if (typeof window === 'undefined') return initialNav;
+  return initialNavFromLocation(window.location.hash, window.location.search);
+}
+
 export function App() {
-  const [nav, dispatch] = useReducer(navigationReducer, initialNav);
+  const [nav, dispatch] = useReducer(navigationReducer, initialNav, bootNav);
   const go = (view: View) => {
     dispatch({ type: 'go', view });
   };
 
   useEffect(() => {
     void ensureSeed();
+  }, []);
+
+  useEffect(() => {
+    const onHash = () => {
+      if (viewFromLocation(window.location.hash, window.location.search) === 'lab') {
+        dispatch({ type: 'go', view: 'lab' });
+      }
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   const micDebug =
@@ -85,6 +101,10 @@ export function App() {
 
   if (nav.view === 'calibration') {
     return <Calibration onDone={() => go('home')} onSkip={() => go('home')} />;
+  }
+
+  if (nav.view === 'lab') {
+    return <Lab onBack={() => go('home')} />;
   }
 
   return (

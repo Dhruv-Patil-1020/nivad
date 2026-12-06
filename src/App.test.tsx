@@ -44,6 +44,17 @@ describe('App navigation', () => {
     expect(screen.getByRole('button', { name: 'डेमो डेटा पुन्हा भरा' })).toBeInTheDocument();
   });
 
+  it('opens the lab collector from #/lab', async () => {
+    window.location.hash = '#/lab';
+    try {
+      render(<App />);
+      expect(await screen.findByText(/Live detection runs on the phone/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /आबा हा/ })).toBeInTheDocument();
+    } finally {
+      window.location.hash = '';
+    }
+  });
+
   it('opens communicate from the start button and थांबा returns home', async () => {
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,

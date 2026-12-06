@@ -90,9 +90,9 @@ export function levelLabel(state: FlowState, ctx: FlowContext): string {
 }
 
 export function confirmHint(heardHa: boolean, mode: ResponseMode): string {
-  if (heardHa && mode === 'voice-caregiver-confirm') return mr['confirm.heard-ha'];
-  if (mode === 'touch' || mode === 'caregiver') return mr['confirm.choose'];
-  return mr['confirm.say-or-press'];
+  if (heardHa) return mr['confirm.heard-ha'];
+  if (mode === 'voice' || mode === 'voice-caregiver-confirm') return mr['confirm.say-or-press'];
+  return mr['confirm.choose'];
 }
 
 export function errorSentence(reason: MicErrorReason): string {

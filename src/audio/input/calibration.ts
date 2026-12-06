@@ -1,5 +1,4 @@
 import { mr } from '../../domain/strings.mr';
-import type { ResponseMode } from '../../domain/types';
 import { detectorDefaults } from './detector';
 
 export type HaBurst = { peakDb: number; durationMs: number };
@@ -11,7 +10,6 @@ export type CalibrationScore = {
   haPeakDb: number;
   haMedianMs: number;
   warning?: string;
-  recommendedMode: Extract<ResponseMode, 'voice' | 'voice-caregiver-confirm' | 'touch'>;
 };
 
 export function median(values: readonly number[]): number {
@@ -33,7 +31,8 @@ function clamp(value: number, low: number, high: number): number {
 
 /**
  * margin = clamp((median peak − floor) / 2, 8, 18).
- * Separation under 10 dB is not distinct enough for unattended voice confirm.
+ * The score is only the noise floor, the burst stats, and the margin.
+ * It never chooses how a person answers.
  */
 export function evaluate(haBursts: readonly HaBurst[], floor: number): CalibrationScore {
   const haPeakDb = median(haBursts.map((burst) => burst.peakDb));
@@ -42,12 +41,6 @@ export function evaluate(haBursts: readonly HaBurst[], floor: number): Calibrati
   const marginDb = clamp(separationDb / 2, 8, 18);
   const thresholdDb = Math.max(floor + marginDb, detectorDefaults.absMinDb);
   const score = { marginDb, thresholdDb, separationDb, haPeakDb, haMedianMs };
-  if (separationDb < 10) {
-    return {
-      ...score,
-      warning: mr['cal.warn'],
-      recommendedMode: separationDb < 6 ? 'touch' : 'voice-caregiver-confirm',
-    };
-  }
-  return { ...score, recommendedMode: 'voice' };
+  if (separationDb < 10) return { ...score, warning: mr['cal.warn'] };
+  return score;
 }
