@@ -149,7 +149,7 @@ export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProp
           {mr['editor.cancel']}
         </BigButton>
         {onDelete ? (
-          <BigButton variant="danger" onPress={onDelete}>
+          <BigButton variant="secondary" onPress={onDelete}>
             {mr['editor.delete']}
           </BigButton>
         ) : null}

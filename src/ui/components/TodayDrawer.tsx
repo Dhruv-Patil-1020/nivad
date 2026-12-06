@@ -36,6 +36,8 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
   const [editing, setEditing] = useState<number | null>(null);
   const [editText, setEditText] = useState('');
   const [recordingId, setRecordingId] = useState<string | null>(null);
+  const [recordingAt, setRecordingAt] = useState<number | null>(null);
+  const [secondsRemaining, setSecondsRemaining] = useState(2);
   const [error, setError] = useState<string | null>(null);
   const owned = useRef<FamilyRecorder | null>(null);
   if (!recorder && !owned.current) owned.current = new FamilyRecorder();
@@ -126,6 +128,14 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
     };
   }, [shutdownRecorder]);
 
+  useEffect(() => {
+    if (recordingAt === null) return;
+    const timer = window.setInterval(() => {
+      setSecondsRemaining(Math.max(0, Math.ceil((2000 - (performance.now() - recordingAt)) / 1000)));
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [recordingAt]);
+
   if (!open) return null;
 
   async function persist(nextText: string) {
@@ -145,6 +155,10 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
     try {
       if (closingRef.current) return;
       await live.start(2000);
+      if (mounted.current && !discardRef.current) {
+        setSecondsRemaining(2);
+        setRecordingAt(performance.now());
+      }
       const result = await live.whenStopped();
       if (discardRef.current || closingRef.current) return;
       const saved = await saveTodayRecording(card.id, result.blob, result.mime);
@@ -156,7 +170,10 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
       }
     } finally {
       recordingRef.current = false;
-      if (mounted.current) setRecordingId(null);
+      if (mounted.current) {
+        setRecordingId(null);
+        setRecordingAt(null);
+      }
     }
   }
 
@@ -195,6 +212,7 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
         <label className="today-label" htmlFor="today-lines">
           {bucket === 'today' ? mr['today.tab'] : mr['heard.tab']}
         </label>
+        <p className="today-wispr">{mr['ui.wispr']}</p>
         <textarea
           id="today-lines"
           className="today-lines"
@@ -255,7 +273,8 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
                   {card ? (
                     <>
                       <Button
-                        className="today-icon"
+                        className="today-icon today-record"
+                        data-recording={recordingId === card.id || undefined}
                         aria-label={`${mr['today.record']} ${line}`}
                         isDisabled={recordingId !== null}
                         onPress={() => {
@@ -263,8 +282,13 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
                         }}
                       >
                         <Mic aria-hidden="true" size={22} />
-                        <span>{recordingId === card.id ? '…' : mr['today.record']}</span>
+                        <span>{mr['today.record']}</span>
                       </Button>
+                      {recordingId === card.id && recordingAt !== null ? (
+                        <span className="today-record-timer" aria-hidden="true">
+                          {secondsRemaining.toLocaleString('mr-IN-u-nu-deva')}
+                        </span>
+                      ) : null}
                       {card.recording ? <CardPreview card={card} onClear={() => void clearTodayRecording(card.id).then(() => setCards((current) => current.map((row) => (row.id === card.id ? { ...row, recording: undefined, recordingMime: undefined } : row))))} /> : null}
                     </>
                   ) : null}

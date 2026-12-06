@@ -1,44 +1,41 @@
-/*
- * Warm Cotton & Brass.
- * Filled buttons use a deeper terracotta and tulsi so white labels clear 7:1.
- * #B84A27 and #D99B38 stay as the large-type and accent colours.
- * Spacing stays on Tailwind's default 4px scale.
- */
+/* Warm paper, spoken focus, and caregiver actions. */
 :root {
-  --color-bg: #f5ebe0;
-  --color-surface: #faf4e8;
-  --color-surface-sunk: #efe3ce;
-  --color-ink: #2b355a;
-  --color-ink-muted: #5c5348;
-  --color-line: #e4d5c0;
-  --color-control-border: #6b5c4c;
-  /* Filled controls stay darker than the mockup terracotta so cream and white text clear 7:1. */
-  --color-primary: #7a2e14;
-  --color-primary-hover: #6e2a14;
-  --color-primary-pressed: #642610;
-  --color-terracotta: #c2533c;
-  --color-primary-soft: #faf4e8;
-  --color-brass: #dda538;
-  --color-ochre: #dda538;
-  --color-sage: #7c8d71;
-  --color-band-use: #7a2e14;
-  --color-band-food: #5c3a12;
+  --color-bg: #faf7f2;
+  --color-surface: #ffffff;
+  --color-surface-sunk: #f3efe8;
+  --color-ink: #1a1714;
+  --color-ink-muted: #524b43;
+  --color-line: #e5ddd0;
+  --color-control-border: #8a7967;
+  --color-primary: #8c3408;
+  --color-primary-hover: #772c07;
+  --color-primary-pressed: #652605;
+  --color-terracotta: #8c3408;
+  --color-primary-soft: #fff2e6;
+  --color-spoken-border: #d96b27;
+  --color-secondary-border: #d6ccbe;
+  --color-secondary-ink: #2e2924;
+  --color-brass: #b76d14;
+  --color-ochre: #b76d14;
+  --color-sage: #166534;
+  --color-band-use: #8c3408;
+  --color-band-food: #67451d;
   --color-band-body: #3e4a38;
-  --color-band-person: #2b355a;
+  --color-band-person: #2e2924;
   --color-brass-ink: #6a4a12;
-  --color-listen: #7a3c00;
-  --color-listen-soft: #f8ebd8;
-  --color-possible: #5c2e12;
-  --color-confirm: #24543e;
-  --color-confirm-hover: #1b4634;
-  --color-confirm-pressed: #143828;
-  --color-confirm-soft: #edf5ee;
-  --color-danger: #8e241c;
-  --color-danger-hover: #7d1f18;
-  --color-danger-pressed: #741c16;
-  --color-danger-soft: #f8e4de;
-  --color-focus: #1f1a17;
-  --color-badge: #ffffff;
+  --color-listen: #8c3408;
+  --color-listen-soft: #fff2e6;
+  --color-possible: #6c2a09;
+  --color-confirm: #166534;
+  --color-confirm-hover: #14532d;
+  --color-confirm-pressed: #104325;
+  --color-confirm-soft: #fafffa;
+  --color-danger: #b91c1c;
+  --color-danger-hover: #991b1b;
+  --color-danger-pressed: #7f1d1d;
+  --color-danger-soft: #fbecea;
+  --color-focus: #a8440e;
+  --color-badge: #fff2e6;
 
   --font-sans: "Mukta", "Noto Sans Devanagari Variable", system-ui, sans-serif;
 
@@ -50,7 +47,7 @@
   --text-caption: 1.125rem;
 
   --leading-body: 1.55;
-  --leading-display: 1.55;
+  --leading-display: 1.4;
 
   --weight-display: 700;
   --weight-title: 700;
@@ -74,9 +71,7 @@
     0 0 0 1px oklch(0 0 0 / 0.08),
     0 1px 2px -1px oklch(0 0 0 / 0.08),
     0 2px 4px 0 oklch(0 0 0 / 0.06);
-  --shadow-lift:
-    0 0 0 1px oklch(0 0 0 / 0.05),
-    0 10px 24px -16px oklch(0.32 0.04 55 / 0.35);
+  --shadow-lift: 0 1px 2px rgb(26 23 20 / 0.05), 0 8px 24px rgb(26 23 20 / 0.06);
 
   --motion-fade: 150ms;
   --motion-press: 150ms;
@@ -84,6 +79,6 @@
   --motion-pulse: 1.2s;
 
   --focus-width: 3px;
-  --focus-offset: 3px;
+  --focus-offset: 2px;
   --focus-width-contrast: 4px;
 }

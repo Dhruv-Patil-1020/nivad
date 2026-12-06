@@ -157,16 +157,26 @@ for (const viewport of viewports) {
     expect(confirm.frameHeight).toBeGreaterThan(40);
     const names = ['नाही', 'हो', 'थांबा'];
     for (const name of names) {
-      const box = await page.getByRole('button', { name }).boundingBox();
+      const box = await page.getByRole('button', { name, exact: true }).boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(minButton - 0.5);
     }
     if (viewport.row === 'phone-portrait' || viewport.row === 'tablet-portrait') {
       expect(confirm.controlsPosition).toBe('fixed');
       expect(confirm.controlsTop).toBeGreaterThanOrEqual(confirm.stageBottom - 1);
-      const boxes = [];
-      for (const name of names) boxes.push(await page.getByRole('button', { name }).boundingBox());
-      const tops = boxes.map((box) => box?.y ?? 0);
-      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(4);
+      const yes = await page.getByRole('button', { name: 'हो', exact: true }).boundingBox();
+      expect(yes).not.toBeNull();
+      const exits = [];
+      for (const name of ['नाही', 'माहित नाही', 'मागे जा', 'थांबा']) {
+        const box = await page.getByRole('button', { name, exact: true }).boundingBox();
+        expect(box).not.toBeNull();
+        if (box) exits.push(box);
+      }
+      if (yes) {
+        const tops = exits.map((box) => box.y);
+        expect(yes.y + yes.height).toBeLessThanOrEqual(Math.min(...tops));
+        expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(4);
+        expect(yes.width).toBeGreaterThanOrEqual(exits.reduce((width, box) => width + box.width, 0) - 4);
+      }
     } else {
       expect(confirm.controlsPosition).toBe('static');
       expect(confirm.controlsLeft).toBeGreaterThanOrEqual(confirm.stageRight - 1);

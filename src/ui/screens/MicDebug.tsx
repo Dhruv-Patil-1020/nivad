@@ -4,10 +4,13 @@ import { startLevelMeter, type LevelFrame } from '../../audio/input/levelMeter';
 import { mr } from '../../domain/strings.mr';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
+import { MicMeter } from '../components/MicMeter';
+import { useSettings } from '../../hooks/useSettings';
 
 type LevelLog = { t: number; db: number };
 
 export function MicDebug() {
+  const { calibration } = useSettings();
   const stopMeter = useRef<(() => void) | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [db, setDb] = useState<number | null>(null);
@@ -54,15 +57,23 @@ export function MicDebug() {
       <div className="flex flex-col gap-4 py-6">
         <h1 className="text-heading font-[700]">{mr['debug.title']}</h1>
         <BigButton onPress={() => void start()}>{mr['debug.start']}</BigButton>
-        <p data-mic-db={db ?? ''} className="text-title font-[700]">
-          {db === null ? '—' : `${db.toFixed(1)} dBFS`}
-        </p>
+        <section className="debug-metrics">
+          <div className="support-card">
+            <p>{mr['debug.level']}</p>
+            <p data-mic-db={db ?? ''} className="text-title font-[700]">{db === null ? '—' : `${db.toFixed(1)} dBFS`}</p>
+            <MicMeter db={db ?? -80} threshold={calibration?.thresholdDb ?? null} />
+          </div>
+          <div className="support-card">
+            <p>{mr['debug.floor']}</p>
+            <p className="text-title font-[700]">{calibration ? `${calibration.noiseFloorDb.toFixed(1)} dBFS` : '—'}</p>
+          </div>
+        </section>
         {error ? (
           <p role="alert" className="text-body text-danger">
             {error}
           </p>
         ) : null}
-        <ul className="text-caption text-ink-muted">
+        <ul className="debug-events text-caption text-ink-muted">
           {events.map((line) => (
             <li key={line}>{line}</li>
           ))}

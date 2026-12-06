@@ -98,121 +98,130 @@ export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
         {error ? (
           <ErrorBanner message={error} nextStep={mr['editor.save']} english="Could not save the settings." />
         ) : null}
-        <TextField value={name} onChange={setDraft} className="flex flex-col gap-2">
-          <Label className="text-body-lg font-[700]">{mr['settings.person']}</Label>
-          <Input className="field-input" />
-        </TextField>
-        <BigButton onPress={() => void saveName()}>{mr['editor.save']}</BigButton>
-        <RadioGroup
-          aria-label={mr['settings.mode']}
-          value={settings.responseMode}
-          onChange={(value) => {
-            setSessionTouch(false);
-            void patch({ responseMode: value as ResponseMode });
-          }}
-          className="flex flex-col gap-3"
-        >
-          {modes.map((mode) => (
-            <Radio
-              key={mode}
-              value={mode}
-              className="option-radio option-radio-stack"
-            >
-              <span className="text-body-lg font-[700]">{modeTitle[mode]}</span>
-              <span className="text-caption text-ink-muted">{modeExplain[mode]}</span>
-            </Radio>
-          ))}
-        </RadioGroup>
-        <Slider
-          aria-label={mr['settings.listen']}
-          minValue={2000}
-          maxValue={8000}
-          step={500}
-          value={settings.listenMs}
-          onChange={(value) => void patch({ listenMs: typeof value === 'number' ? value : value[0] })}
-          className="flex flex-col gap-2"
-        >
-          <div className="flex items-baseline justify-between gap-3">
-            <Label className="text-body-lg font-[700]">{mr['settings.listen']}</Label>
-            <SliderOutput className="text-body">
-              {({ state }) => `${secondsLabel(state.values[0]!)} ${mr['settings.seconds']}`}
-            </SliderOutput>
-          </div>
-          <SliderTrack className="slider-track">
-            <SliderThumb className="slider-thumb top-1/2" />
-          </SliderTrack>
-        </Slider>
-        <Switch
-          isSelected={settings.noiseSuppression}
-          onChange={(selected) => void patch({ noiseSuppression: selected })}
-          className="switch-row"
-        >
-          <span className="switch-track" aria-hidden="true">
-            <span className="switch-thumb" />
-          </span>
-          <span>{mr['settings.noise']}</span>
-        </Switch>
-        <Switch
-          isSelected={settings.audioDebug}
-          onChange={(selected) => void patch({ audioDebug: selected })}
-          className="switch-row"
-        >
-          <span className="switch-track" aria-hidden="true">
-            <span className="switch-thumb" />
-          </span>
-          <span>{mr['debug.title']}</span>
-        </Switch>
-        <RadioGroup
-          aria-label={mr['settings.photos']}
-          value={settings.photosEnabled ? settings.photoSize : 'off'}
-          onChange={(value) => {
-            const photoSize = value as PhotoSize;
-            void patch(
-              photoSize === 'off'
-                ? { photoSize: 'off', photosEnabled: false }
-                : { photoSize, photosEnabled: true },
-            );
-          }}
-          className="flex flex-col gap-3"
-        >
-          <Label className="text-body-lg font-[700]">{mr['settings.photos']}</Label>
-          <span className="text-caption text-ink-muted">{mr['settings.photos.hint']}</span>
-          {(
-            [
-              ['off', mr['settings.photos.off']],
-              ['medium', mr['settings.photos.medium']],
-              ['large', mr['settings.photos.large']],
-            ] as const
-          ).map(([value, label]) => (
-            <Radio key={value} value={value} className="option-radio">
-              <span className="text-body-lg font-[700]">{label}</span>
-            </Radio>
-          ))}
-        </RadioGroup>
-        <Switch
-          isSelected={settings.callBellLongPressOnly}
-          onChange={(selected) => void patch({ callBellLongPressOnly: selected })}
-          className="switch-row"
-        >
-          <span className="switch-track" aria-hidden="true">
-            <span className="switch-thumb" />
-          </span>
-          <span>{mr['settings.callbell.longOnly']}</span>
-        </Switch>
-        <Switch
-          isSelected={settings.badDayMode}
-          onChange={(selected) => void patch({ badDayMode: selected })}
-          className="switch-row"
-        >
-          <span className="switch-track" aria-hidden="true">
-            <span className="switch-thumb" />
-          </span>
-          <span>{mr['badDay.toggle']}</span>
-        </Switch>
-        <section className="flex flex-col gap-4">
+        <section className="support-card settings-group">
+          <TextField value={name} onChange={setDraft} className="flex flex-col gap-2">
+            <Label className="text-body-lg font-[700]">{mr['settings.person']}</Label>
+            <Input className="field-input" />
+          </TextField>
+          <BigButton onPress={() => void saveName()}>{mr['editor.save']}</BigButton>
+        </section>
+        <section className="support-card settings-group">
+          <h3 className="text-heading">{mr['settings.mode']}</h3>
+          <RadioGroup
+            aria-label={mr['settings.mode']}
+            value={settings.responseMode}
+            onChange={(value) => {
+              setSessionTouch(false);
+              void patch({ responseMode: value as ResponseMode });
+            }}
+            className="flex flex-col gap-3"
+          >
+            {modes.map((mode) => (
+              <Radio
+                key={mode}
+                value={mode}
+                className="option-radio option-radio-stack"
+              >
+                <span className="text-body-lg font-[700]">{modeTitle[mode]}</span>
+                <span className="text-caption text-ink-muted">{modeExplain[mode]}</span>
+              </Radio>
+            ))}
+          </RadioGroup>
+          <Slider
+            aria-label={mr['settings.listen']}
+            minValue={2000}
+            maxValue={8000}
+            step={500}
+            value={settings.listenMs}
+            onChange={(value) => void patch({ listenMs: typeof value === 'number' ? value : value[0] })}
+            className="flex flex-col gap-2"
+          >
+            <div className="flex items-baseline justify-between gap-3">
+              <Label className="text-body-lg font-[700]">{mr['settings.listen']}</Label>
+              <SliderOutput className="text-body">
+                {({ state }) => `${secondsLabel(state.values[0]!)} ${mr['settings.seconds']}`}
+              </SliderOutput>
+            </div>
+            <SliderTrack className="slider-track">
+              <SliderThumb className="slider-thumb top-1/2" />
+            </SliderTrack>
+          </Slider>
+          <Switch
+            isSelected={settings.noiseSuppression}
+            onChange={(selected) => void patch({ noiseSuppression: selected })}
+            className="switch-row"
+          >
+            <span className="switch-track" aria-hidden="true">
+              <span className="switch-thumb" />
+            </span>
+            <span>{mr['settings.noise']}</span>
+          </Switch>
+          <Switch
+            isSelected={settings.audioDebug}
+            onChange={(selected) => void patch({ audioDebug: selected })}
+            className="switch-row"
+          >
+            <span className="switch-track" aria-hidden="true">
+              <span className="switch-thumb" />
+            </span>
+            <span>{mr['debug.title']}</span>
+          </Switch>
+        </section>
+        <section className="support-card settings-group">
+          <RadioGroup
+            aria-label={mr['settings.photos']}
+            value={settings.photosEnabled ? settings.photoSize : 'off'}
+            onChange={(value) => {
+              const photoSize = value as PhotoSize;
+              void patch(
+                photoSize === 'off'
+                  ? { photoSize: 'off', photosEnabled: false }
+                  : { photoSize, photosEnabled: true },
+              );
+            }}
+            className="flex flex-col gap-3"
+          >
+            <Label className="text-body-lg font-[700]">{mr['settings.photos']}</Label>
+            <span className="text-caption text-ink-muted">{mr['settings.photos.hint']}</span>
+            {(
+              [
+                ['off', mr['settings.photos.off']],
+                ['medium', mr['settings.photos.medium']],
+                ['large', mr['settings.photos.large']],
+              ] as const
+            ).map(([value, label]) => (
+              <Radio key={value} value={value} className="option-radio">
+                <span className="text-body-lg font-[700]">{label}</span>
+              </Radio>
+            ))}
+          </RadioGroup>
+        </section>
+        <section className="support-card settings-group">
+          <Switch
+            isSelected={settings.callBellLongPressOnly}
+            onChange={(selected) => void patch({ callBellLongPressOnly: selected })}
+            className="switch-row"
+          >
+            <span className="switch-track" aria-hidden="true">
+              <span className="switch-thumb" />
+            </span>
+            <span>{mr['settings.callbell.longOnly']}</span>
+          </Switch>
+          <Switch
+            isSelected={settings.badDayMode}
+            onChange={(selected) => void patch({ badDayMode: selected })}
+            className="switch-row"
+          >
+            <span className="switch-track" aria-hidden="true">
+              <span className="switch-thumb" />
+            </span>
+            <span>{mr['badDay.toggle']}</span>
+          </Switch>
+        </section>
+        <section className="support-card flex flex-col gap-4">
           <h3 className="text-body-lg font-[700]">{mr['settings.answerBack']}</h3>
           {answerBacks.map((clip) => (
-            <div key={clip.id} className="flex flex-col gap-2">
+            <div key={clip.id} className="settings-recording flex flex-col gap-2">
               <p className="text-body font-[700]">{clip.label}</p>
               <VoiceRecorder
                 recording={clip.recording}
@@ -226,7 +235,7 @@ export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
             </div>
           ))}
         </section>
-        <section className="flex flex-col gap-3">
+        <section className="support-card flex flex-col gap-3">
           <h3 className="text-body-lg font-[700]">{mr['prompt.record']}</h3>
           <VoiceRecorder
             recording={settings.promptRecording}
@@ -239,10 +248,10 @@ export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
               )
             }
           />
+          <BigButton variant="secondary" onPress={onCalibrate}>
+            {mr['settings.recalibrate']}
+          </BigButton>
         </section>
-        <BigButton variant="secondary" onPress={onCalibrate}>
-          {mr['settings.recalibrate']}
-        </BigButton>
         <BigButton variant="secondary" onPress={() => setConfirming(true)}>
           {mr['settings.reset-demo']}
         </BigButton>

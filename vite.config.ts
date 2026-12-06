@@ -12,6 +12,17 @@ export default defineConfig({
   server: {
     host: true,
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react-runtime', test: /\/node_modules\/(?:react|react-dom|scheduler)\// },
+          ],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],

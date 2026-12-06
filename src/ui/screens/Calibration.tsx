@@ -142,7 +142,7 @@ export function Calibration({ onDone, onSkip }: CalibrationProps) {
 
   return (
     <AppShell personName={mr['person.default']} announcement={mr['cal.quiet']}>
-      <div className="flex flex-col gap-5 py-6">
+      <div className="support-card my-6 flex flex-col gap-5">
         <h2 className="text-heading font-[700]">{phase === 'ha' ? mr['cal.say-ha'] : mr['cal.quiet']}</h2>
         <MicMeter db={db} threshold={threshold} />
         {phase === 'quiet' ? <p className="text-title font-[700]">{secondsLeft}</p> : null}

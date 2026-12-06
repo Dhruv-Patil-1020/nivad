@@ -16,6 +16,7 @@ type BigButtonProps = {
   style?: CSSProperties;
   type?: 'button' | 'submit' | 'reset';
   ariaLabel?: string;
+  ariaPressed?: boolean;
 };
 
 const iconSize: Record<BigButtonSize, number> = {
@@ -92,11 +93,13 @@ export function BigButton({
   style,
   type = 'button',
   ariaLabel,
+  ariaPressed,
 }: BigButtonProps) {
   return (
     <Button
       type={type}
       {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}
+      aria-pressed={ariaPressed}
       data-variant={variant}
       data-size={size}
       className={classes(

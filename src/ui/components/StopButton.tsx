@@ -9,7 +9,7 @@ type StopButtonProps = {
 
 export function StopButton({ onPress, size = 'person' }: StopButtonProps) {
   return (
-    <BigButton variant="sand" size={size} icon={Square} className="run-action bed-stop" onPress={onPress}>
+    <BigButton variant="danger" size={size} icon={Square} className="run-action bed-stop" onPress={onPress}>
       {mr.stop}
     </BigButton>
   );

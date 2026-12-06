@@ -276,7 +276,7 @@ export function Lab({ onBack }: LabProps) {
           Dhruv for testing.
         </p>
 
-        <div className="flex flex-col gap-2">
+        <div className="lab-section flex flex-col gap-2">
           <p className="lab-label">खोली · Room</p>
           <div className="lab-chips">
             {ROOMS.map((item) => (
@@ -307,7 +307,7 @@ export function Lab({ onBack }: LabProps) {
           <p className="lab-help">वापर: {room}</p>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="lab-section flex flex-col gap-2">
           <p className="lab-label">कोण · Speaker</p>
           <div className="lab-chips">
             {SPEAKERS.map((name) => (
@@ -328,7 +328,7 @@ export function Lab({ onBack }: LabProps) {
           </label>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="lab-section flex flex-col gap-2">
           <p className="lab-label">काय रेकॉर्ड करायचं · What to record</p>
           <div className="lab-buckets">
             {BUCKETS.map((item) => {
@@ -350,6 +350,9 @@ export function Lab({ onBack }: LabProps) {
                   </span>
                   <span className="lab-help">
                     {item.en} · {secondsLabel(item.durationMs)}
+                  </span>
+                  <span className="lab-progress" aria-hidden="true">
+                    <span style={{ width: `${Math.min(100, count / item.target * 100)}%` }} />
                   </span>
                 </button>
               );
@@ -379,7 +382,7 @@ export function Lab({ onBack }: LabProps) {
           <BigButton variant="secondary" size="caregiver" onPress={downloadLast} isDisabled={clips.length === 0}>
             शेवटचा WAV · Download last WAV
           </BigButton>
-          <BigButton variant="primary" size="caregiver" onPress={() => void downloadAll()} isDisabled={clips.length === 0}>
+          <BigButton className="lab-download" variant="primary" size="caregiver" onPress={() => void downloadAll()} isDisabled={clips.length === 0}>
             सगळं डाउनलोड (.zip) · Download all
           </BigButton>
         </div>

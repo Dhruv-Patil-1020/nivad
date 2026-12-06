@@ -1,4 +1,4 @@
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, AudioLines, Check } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Button, type PressEvent } from 'react-aria-components';
 import type { FlowContext, FlowState, Option } from '../../domain/flow/events';
@@ -60,6 +60,8 @@ type BedsideFlowProps = {
   onCallBell?: () => void;
   onCallBellStop?: () => void;
   onAnswerBack?: (id: AnswerBackId) => void;
+  familyAnswers?: readonly AnswerBackId[];
+  answerPlaying?: AnswerBackId | null;
 };
 
 function OptionVisual({
@@ -116,7 +118,7 @@ function voiceWord(state: FlowState, indicator: IndicatorName | null, ctx: FlowC
     case 'possible':
       return voice ? mr.heard : '';
     case 'confirm':
-      return voice ? mr.listen : '';
+      return mr['ui.confirm'];
     case 'result':
       return state.play === 'done' ? '' : mr['voice.speaking'];
     case 'scan':
@@ -166,6 +168,8 @@ export function BedsideFlow({
   onCallBell,
   onCallBellStop,
   onAnswerBack,
+  familyAnswers = [],
+  answerPlaying,
 }: BedsideFlowProps) {
   const pictures = photosShown({ photosEnabled: showPhotos, photoSize: showPhotos ? photoSize : 'off' });
   const size: PhotoSize = pictures ? photoSize : 'off';
@@ -183,6 +187,7 @@ export function BedsideFlow({
   const dots = dotProgress(state, ctx);
   const hint = state.kind === 'confirm' ? confirmHint(state.heardHa, ctx.responseMode) : '';
   const ignoredHa = state.kind === 'confirm' && state.heardHa;
+  const activeAnswer = audioState === 'playing' ? answerPlaying : null;
   const suggest = 'suggestTouch' in state && state.suggestTouch;
   const place =
     state.kind === 'scan' || state.kind === 'possible' || state.kind === 'readback' || state.kind === 'confirm'
@@ -227,7 +232,10 @@ export function BedsideFlow({
             data-ignored-ha={ignoredHa ? 'true' : undefined}
             data-ignored-confirm-sounds={state.kind === 'confirm' && state.heardHa ? state.ignoredConfirmSounds : undefined}
           >
-            {hint}
+            <span>{hint}</span>
+            {ignoredHa && state.kind === 'confirm' ? (
+              <span className="bed-ignored-count" aria-hidden="true">{state.ignoredConfirmSounds}</span>
+            ) : null}
           </p>
         ) : null}
         {state.kind === 'result' ? <p className="result-line">{resultLine}</p> : null}
@@ -259,8 +267,9 @@ export function BedsideFlow({
     return (
       <main className="run call-bell-screen" data-flow-state="callBell" data-call-bell="active" data-audio-state={audioState}>
         <LiveRegion text={mr['cat.urgent']} politeness="assertive" />
-        <p className="call-bell-title">{mr['cat.urgent']}</p>
-        <BigButton variant="primary" size="person" className="call-bell-stop" onPress={() => onCallBellStop?.()}>
+        <div className="call-bell-rings" aria-hidden="true"><span /></div>
+        <h1 className="call-bell-title">{mr['ui.callBell']}</h1>
+        <BigButton variant="danger" size="person" className="call-bell-stop" onPress={() => onCallBellStop?.()}>
           {mr['callbell.stop']}
         </BigButton>
       </main>
@@ -275,6 +284,7 @@ export function BedsideFlow({
       }
       data-flow-state={state.kind === 'scan' ? `scan.${state.phase}` : state.kind}
       data-audio-state={audioState}
+      data-bad-day={badDayMode || undefined}
       data-voice={controls.indicator ?? 'idle'}
     >
       <LiveRegion text={announcement.text} politeness={announcement.politeness} />
@@ -282,7 +292,7 @@ export function BedsideFlow({
         <div className="bed-brand">
           <Logo size={36} />
           <span className="wordmark">{mr.wordmark}</span>
-          <span className="bed-pill-cat">{levelLabel(state, ctx)}</span>
+          <span className="bed-pill-cat">{badDayMode ? mr['ui.badDayActive'] : levelLabel(state, ctx)}</span>
         </div>
         <div className="bed-tools">
           {onOpenToday ? (
@@ -376,15 +386,22 @@ export function BedsideFlow({
               <>
                 <div className="answer-back" data-answer-back="true">
                   {answerBackIds.map((id) => (
-                    <BigButton
-                      key={id}
-                      variant="secondary"
-                      size="caregiver"
-                      className="run-action"
-                      onPress={() => onAnswerBack?.(id)}
-                    >
-                      {mr[`answer.${id}`]}
-                    </BigButton>
+                    <div key={id} className="answer-cell">
+                      <BigButton
+                        variant="secondary"
+                        size="caregiver"
+                        className="run-action answer-card"
+                        onPress={() => onAnswerBack?.(id)}
+                      >
+                        <AudioLines
+                          aria-hidden="true"
+                          size={22}
+                          className={activeAnswer === id ? 'answer-wave is-playing' : 'answer-wave'}
+                        />
+                        <span>{mr[`answer.${id}`]}</span>
+                      </BigButton>
+                      {familyAnswers.includes(id) ? <small className="family-voice">{mr['ui.familyVoice']}</small> : null}
+                    </div>
                   ))}
                 </div>
                 <div className="bed-quiet">

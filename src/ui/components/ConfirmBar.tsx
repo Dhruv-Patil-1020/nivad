@@ -15,24 +15,22 @@ type ConfirmBarProps = {
 export function ConfirmBar({ onYes, onNo, onUnsure, onBack, stop }: ConfirmBarProps) {
   return (
     <div className="confirm-stack">
-      <div className="confirm-row">
+      {onYes ? (
+        <BigButton variant="confirm" size="person" icon={Check} className="run-action run-yes" onPress={onYes}>
+          {mr['confirm.yes']}
+        </BigButton>
+      ) : null}
+      <div className="confirm-row confirm-row-secondary">
         <BigButton variant="secondary" size="person" icon={X} className="run-action run-no" onPress={onNo}>
           {mr['confirm.no']}
         </BigButton>
-        {onYes ? (
-          <BigButton variant="confirm" size="person" icon={Check} className="run-action run-yes" onPress={onYes}>
-            {mr['confirm.yes']}
-          </BigButton>
-        ) : null}
-        {stop}
-      </div>
-      <div className="confirm-row confirm-row-secondary">
         <BigButton variant="sand" size="caregiver" className="run-action run-unsure" onPress={onUnsure}>
           {mr['confirm.unsure']}
         </BigButton>
         <BigButton variant="sand" size="caregiver" className="run-action run-back" onPress={onBack}>
           {mr['confirm.back']}
         </BigButton>
+        {stop}
       </div>
     </div>
   );

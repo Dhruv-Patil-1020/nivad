@@ -1,3 +1,4 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { AudioLines, History, ListChecks, Mic, Package, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { photosShown } from '../../domain/photos';
@@ -9,12 +10,12 @@ import { mr } from '../../domain/strings.mr';
 import type { CategoryId, ResponseMode } from '../../domain/types';
 import { useSettingsState } from '../../hooks/useSettings';
 import { isSessionTouch, resolveResponseMode, setSessionTouch } from '../../storage/sessionMode';
+import { listTodayCards } from '../../storage/today';
 import { updateSettings } from '../../storage/settings';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import { CategoryArt } from '../components/CategoryArt';
 import { TodayDrawer } from '../components/TodayDrawer';
-import { VoiceStage } from '../components/VoiceStage';
 import type { View } from '../navigation';
 
 type HomeProps = {
@@ -43,6 +44,7 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
   const [touchThisSession, setTouchThisSession] = useState(isSessionTouch);
   const [todayOpen, setTodayOpen] = useState(false);
   const pictures = photosShown(settings);
+  const today = useLiveQuery(() => listTodayCards('today'), []) ?? [];
   const override = readRunOverride(window.location.search);
   const activeMode = resolveResponseMode(override.mode, settings.responseMode);
   const modeLine = !loaded
@@ -63,10 +65,9 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
     <AppShell personName={settings.personName} wide>
       <div className="home-screen" data-noise-suppression={settings.noiseSuppression ? 'on' : 'off'}>
         <div className="home-lead">
-          <VoiceStage state="idle" />
           <div className="home-greet">
             <p className="home-hello">नमस्कार {settings.personName}</p>
-            <p className="home-ask">आज काय हवंय?</p>
+            <p className="home-ask">{mr['ui.start']}</p>
             <p className="home-mode" data-mode-line={loaded ? 'loaded' : 'loading'}>
               {modeLine}
             </p>
@@ -74,20 +75,38 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
           <BigButton variant="primary" size="person" icon={AudioLines} className="home-start w-full" onPress={() => begin()}>
             {mr['prompt.start']}
           </BigButton>
+          <section className="home-today">
+            <div className="home-today-copy">
+              <h2>{mr['ui.addToday']}</h2>
+              <span className="home-count">{today.length.toLocaleString('mr-IN-u-nu-deva')} {mr['ui.cards']}</span>
+            </div>
+            {today[0] ? <p dir="auto">{today[0].text}</p> : null}
+            <div className="home-tools">
+              {today.length > 0 && !settings.badDayMode ? (
+                <BigButton variant="secondary" size="caregiver-sm" onPress={() => begin('today')}>
+                  {mr['ui.startToday']}
+                </BigButton>
+              ) : null}
+              <BigButton variant="ghost" size="caregiver-sm" onPress={() => setTodayOpen(true)}>
+                {mr['today.drawer']}
+              </BigButton>
+            </div>
+          </section>
           <div className="home-tools">
-            <BigButton variant="secondary" size="caregiver" className="w-full" onPress={() => setTodayOpen(true)}>
-              {mr['today.drawer']}
-            </BigButton>
             <BigButton
               variant={settings.badDayMode ? 'primary' : 'secondary'}
               size="caregiver"
-              className="w-full"
+              className="home-bad-day w-full"
+              ariaPressed={settings.badDayMode}
               onPress={() => {
                 void updateSettings({ badDayMode: !settings.badDayMode });
               }}
             >
               {mr['badDay.toggle']}
             </BigButton>
+            <p className="home-bad-day-note">
+              {settings.badDayMode ? `${mr['ui.badDayActive']} · ` : ''}{mr['ui.badDayTiming']}
+            </p>
           </div>
           {offerVoiceAgain ? (
             <BigButton

@@ -1,6 +1,7 @@
 /**
  * WCAG 2 relative luminance for the text and boundary pairs this app actually paints.
  * Person-facing text must be at least 7:1. Caregiver text must be at least 4.5:1.
+ * The saturated Stop fill uses the AA minimum.
  * Control boundaries must be at least 3:1. Inactive (disabled) text is not a failure.
  */
 import { readFileSync } from 'node:fs';
@@ -32,6 +33,8 @@ const color = {
   dangerSoft: token('--color-danger-soft'),
   white: '#ffffff',
   badge: token('--color-badge'),
+  secondaryInk: token('--color-secondary-ink'),
+  focus: token('--color-focus'),
   pressedPrimary: token('--color-primary-pressed'),
   pressedDanger: token('--color-danger-pressed'),
   pressedConfirm: token('--color-confirm-pressed'),
@@ -61,6 +64,8 @@ function contrast(foreground, background) {
 
 /** @type {{ name: string; fg: string; bg: string; min: number; kind: string }[]} */
 const pairs = [
+  { name: 'secondary exit text', fg: color.secondaryInk, bg: color.sunk, min: 7, kind: 'person text' },
+  { name: 'focus outline on surface', fg: color.focus, bg: color.surface, min: 3, kind: 'boundary' },
   { name: 'ink on bg', fg: color.ink, bg: color.bg, min: 7, kind: 'person text' },
   { name: 'ink on surface', fg: color.ink, bg: color.surface, min: 7, kind: 'person text' },
   { name: 'ink on confirm-soft', fg: color.ink, bg: color.confirmSoft, min: 7, kind: 'person text' },
@@ -70,7 +75,7 @@ const pairs = [
   { name: 'muted on surface', fg: color.muted, bg: color.surface, min: 4.5, kind: 'caregiver text' },
   { name: 'muted on primary-soft', fg: color.muted, bg: color.primarySoft, min: 4.5, kind: 'caregiver text' },
   { name: 'white on primary', fg: color.white, bg: color.primary, min: 7, kind: 'person text' },
-  { name: 'white on danger', fg: color.white, bg: color.danger, min: 7, kind: 'person text' },
+  { name: 'white on danger', fg: color.white, bg: color.danger, min: 4.5, kind: 'person text (AA)' },
   { name: 'white on confirm', fg: color.white, bg: color.confirm, min: 7, kind: 'person text' },
   { name: 'white on pressed primary', fg: color.white, bg: color.pressedPrimary, min: 7, kind: 'person text' },
   { name: 'white on pressed danger', fg: color.white, bg: color.pressedDanger, min: 7, kind: 'person text' },

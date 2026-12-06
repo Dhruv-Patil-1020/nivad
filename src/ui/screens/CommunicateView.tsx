@@ -29,6 +29,8 @@ export type CommunicateActions = {
   onCallBell: () => void;
   onCallBellStop: () => void;
   onAnswerBack: (id: AnswerBackId) => void;
+  familyAnswers?: readonly AnswerBackId[];
+  answerPlaying?: AnswerBackId | null;
   onOpenToday: () => void;
   onToggleBadDay: () => void;
   badDayMode: boolean;
@@ -107,6 +109,8 @@ export function CommunicateView({
   onCallBell,
   onCallBellStop,
   onAnswerBack,
+  familyAnswers,
+  answerPlaying,
   onOpenToday,
   onToggleBadDay,
   badDayMode,
@@ -165,6 +169,8 @@ export function CommunicateView({
         onCallBell={onCallBell}
         onCallBellStop={onCallBellStop}
         onAnswerBack={onAnswerBack}
+        familyAnswers={familyAnswers}
+        answerPlaying={answerPlaying}
         onOpenToday={onOpenToday}
         onToggleBadDay={onToggleBadDay}
         badDayMode={badDayMode}

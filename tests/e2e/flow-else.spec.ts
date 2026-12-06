@@ -18,9 +18,12 @@ test('दुसरं काही at category level opens the panel, and a know
   await expect(page.getByRole('button', { name: 'पुन्हा सुरू करा' })).toBeVisible();
 
   await page.goto('/?testTiming=1&mode=touch');
-  await page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' }).click();
-  await openOffered(page, 'गरजा');
-  await page.getByRole('button', { name: 'दुसरं काही' }).click();
+  await page.getByRole('button', { name: 'गरजा', exact: true }).click();
+  const next = page.getByRole('button', { name: 'दुसरं काही', exact: true });
+  for (const firstItem of ['काठी', 'रेडिओ', 'फळं']) {
+    await expect(page.getByRole('button', { name: firstItem, exact: true })).toBeVisible();
+    await next.click();
+  }
   await page.getByRole('button', { name: 'नवीन वस्तू जोडा' }).click();
   await expect(page.getByRole('heading', { name: 'नवीन वस्तू जोडा' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'गरजा' })).toBeChecked();

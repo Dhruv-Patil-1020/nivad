@@ -1,10 +1,11 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { isVoiceMode } from '../../audio/input/micStream';
 import { mr } from '../../domain/strings.mr';
 import { photosShown } from '../../domain/photos';
 import { readRunOverride } from '../../domain/flow/testOverride';
 import { currentOption, flowStateName, keyAction } from '../../domain/flow/selectors';
-import type { CategoryId } from '../../domain/types';
+import type { AnswerBackId, CategoryId } from '../../domain/types';
 import type { Event, FlowContext, FlowState, MicErrorReason } from '../../domain/flow/events';
 import { shouldForwardLongHa, useFlowRunner } from '../../hooks/useFlowRunner';
 import { useSettingsState } from '../../hooks/useSettings';
@@ -30,6 +31,8 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
   const [touchNow, setTouchNow] = useState(false);
   const [micError, setMicError] = useState<MicErrorReason | null>(null);
   const [todayOpen, setTodayOpen] = useState(false);
+  const answerBacks = useLiveQuery(() => listAnswerBacks(), []) ?? [];
+  const [answerPlaying, setAnswerPlaying] = useState<AnswerBackId | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [micEpoch, setMicEpoch] = useState(0);
   const flowRef = useRef<{ state: FlowState; ctx: FlowContext | null }>({
@@ -68,6 +71,10 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     onStopped: onHome,
     mic: vocal.mic,
   });
+  useEffect(() => {
+    if (runner.audioState === 'idle' || runner.state.kind !== 'result') setAnswerPlaying(null);
+  }, [runner.audioState, runner.state.kind]);
+
   dispatchRef.current = runner.dispatch;
   flowRef.current = { state: runner.state, ctx: runner.ctx };
 
@@ -131,51 +138,54 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
 
   return (
     <>
-    <CommunicateView
-      state={runner.state}
-      ctx={runner.ctx}
-      resultLine={settings.resultLine}
-      audioState={runner.audioState}
-      caption={runner.caption}
-      showLayers={isVoiceMode(mode)}
-      meter={vocal.meter}
-      heard={vocal.heard}
-      debug={settings.audioDebug ? { floor: vocal.meter?.floor ?? null, events: vocal.events } : null}
-      onSelect={runner.select}
-      onSomethingElse={runner.somethingElse}
-      onYes={runner.confirmYes}
-      onNo={runner.confirmNo}
-      onUnsure={runner.confirmUnsure}
-      onBack={runner.back}
-      onCallBell={runner.callBell}
-      onCallBellStop={runner.stopCallBell}
-      onAnswerBack={(id) => {
-        void listAnswerBacks().then((clips) => {
-          const clip = clips.find((row) => row.id === id);
-          if (!clip) return;
-          runner.playAside(answerBackRequest(clip));
-        });
-      }}
-      onOpenToday={() => setTodayOpen(true)}
-      onToggleBadDay={() => {
-        void updateSettings({ badDayMode: !settings.badDayMode }).then(() => {
-          setReloadToken((token) => token + 1);
-        });
-      }}
-      badDayMode={settings.badDayMode}
-      showPhotos={pictures}
-      photoSize={settings.photoSize}
-      confirmPointerGuardMs={confirmPointerGuardMs(override.testTiming)}
-      onStop={runner.stop}
-      onRestart={runner.restart}
-      onAddItem={() => onAddItem(categoryId)}
-      onUseTouch={() => {
-        setTouchNow(true);
-        runner.switchToTouch();
-      }}
-      level={{ readLevel: vocal.readLevel }}
-    />
-    {todayOpen ? <TodayDrawer open onClose={closeToday} /> : null}
+      <CommunicateView
+        state={runner.state}
+        ctx={runner.ctx}
+        resultLine={settings.resultLine}
+        audioState={runner.audioState}
+        caption={runner.caption}
+        showLayers={isVoiceMode(mode)}
+        meter={vocal.meter}
+        heard={vocal.heard}
+        debug={settings.audioDebug ? { floor: vocal.meter?.floor ?? null, events: vocal.events } : null}
+        onSelect={runner.select}
+        onSomethingElse={runner.somethingElse}
+        onYes={runner.confirmYes}
+        onNo={runner.confirmNo}
+        onUnsure={runner.confirmUnsure}
+        onBack={runner.back}
+        onCallBell={runner.callBell}
+        onCallBellStop={runner.stopCallBell}
+        familyAnswers={answerBacks.filter((clip) => Boolean(clip.recording?.size)).map((clip) => clip.id)}
+        answerPlaying={answerPlaying}
+        onAnswerBack={(id) => {
+          void listAnswerBacks().then((clips) => {
+            const clip = clips.find((row) => row.id === id);
+            if (!clip) return;
+            setAnswerPlaying(id);
+            runner.playAside(answerBackRequest(clip));
+          });
+        }}
+        onOpenToday={() => setTodayOpen(true)}
+        onToggleBadDay={() => {
+          void updateSettings({ badDayMode: !settings.badDayMode }).then(() => {
+            setReloadToken((token) => token + 1);
+          });
+        }}
+        badDayMode={settings.badDayMode}
+        showPhotos={pictures}
+        photoSize={settings.photoSize}
+        confirmPointerGuardMs={confirmPointerGuardMs(override.testTiming)}
+        onStop={runner.stop}
+        onRestart={runner.restart}
+        onAddItem={() => onAddItem(categoryId)}
+        onUseTouch={() => {
+          setTouchNow(true);
+          runner.switchToTouch();
+        }}
+        level={{ readLevel: vocal.readLevel }}
+      />
+      {todayOpen ? <TodayDrawer open onClose={closeToday} /> : null}
     </>
   );
 }

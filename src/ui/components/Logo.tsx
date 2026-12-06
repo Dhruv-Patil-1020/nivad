@@ -18,7 +18,7 @@ export function Logo({ size = 42 }: LogoProps) {
         d="M10 14H47M41 14V50M41 29H24.5A10.5 10.5 0 1 0 33.1 45.5"
         fill="none"
         stroke="var(--color-terracotta)"
-        strokeWidth="5.4"
+        strokeWidth="5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
