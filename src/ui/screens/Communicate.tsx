@@ -80,10 +80,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     function onKey(event: KeyboardEvent) {
       const target = event.target instanceof HTMLElement ? event.target : null;
       if (todayOpen) {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          closeToday();
-        }
+        if (event.key === 'Escape') event.preventDefault();
         return;
       }
       if (event.key === 'Escape') {
@@ -178,10 +175,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
       }}
       level={{ readLevel: vocal.readLevel }}
     />
-    <TodayDrawer
-      open={todayOpen}
-      onClose={closeToday}
-    />
+    {todayOpen ? <TodayDrawer open onClose={closeToday} /> : null}
     </>
   );
 }

@@ -134,7 +134,7 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
           </BigButton>
         </div>
       </div>
-      <TodayDrawer open={todayOpen} onClose={() => setTodayOpen(false)} />
+      {todayOpen ? <TodayDrawer open onClose={() => setTodayOpen(false)} /> : null}
     </AppShell>
   );
 }

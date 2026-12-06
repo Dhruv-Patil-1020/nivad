@@ -1,5 +1,5 @@
 import { Mic, Play, Trash2, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
 import { FamilyRecorder } from '../../audio/recorder';
 import { mr } from '../../domain/strings.mr';
@@ -14,12 +14,20 @@ import {
 } from '../../storage/today';
 import { BigButton } from './BigButton';
 
+export type DrawerRecorder = {
+  start(maxMs?: number): Promise<void>;
+  stop(): Promise<unknown>;
+  whenStopped(): Promise<{ blob: Blob; mime: string; durationMs: number }>;
+};
+
 type TodayDrawerProps = {
   open: boolean;
   onClose: () => void;
+  /** Test seam. The bedside drawer uses FamilyRecorder. */
+  recorder?: DrawerRecorder;
 };
 
-export function TodayDrawer({ open, onClose }: TodayDrawerProps) {
+export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
   const [bucket, setBucket] = useState<TodayBucket>('today');
   const [text, setText] = useState('');
   const [cards, setCards] = useState<TodayCard[]>([]);
@@ -27,8 +35,54 @@ export function TodayDrawer({ open, onClose }: TodayDrawerProps) {
   const [editText, setEditText] = useState('');
   const [recordingId, setRecordingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const recorder = useRef<FamilyRecorder | null>(null);
-  if (!recorder.current) recorder.current = new FamilyRecorder();
+  const owned = useRef<FamilyRecorder | null>(null);
+  if (!recorder && !owned.current) owned.current = new FamilyRecorder();
+  const recorderRef = useRef<DrawerRecorder | null>(null);
+  recorderRef.current = recorder ?? owned.current;
+  const recordingRef = useRef(false);
+  const discardRef = useRef(false);
+  const closingRef = useRef(false);
+  const stopFlight = useRef<Promise<void> | null>(null);
+  const mounted = useRef(true);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  const shutdownRecorder = useCallback(async () => {
+    const live = recorderRef.current;
+    if (!live) return;
+    if (stopFlight.current) {
+      await stopFlight.current;
+      return;
+    }
+    if (!recordingRef.current) return;
+    discardRef.current = true;
+    let pending: Promise<void>;
+    try {
+      pending = Promise.resolve(live.stop()).then(() => undefined);
+    } catch {
+      pending = Promise.resolve();
+    }
+    pending = pending.catch(() => undefined);
+    stopFlight.current = pending;
+    try {
+      await pending;
+    } finally {
+      stopFlight.current = null;
+      recordingRef.current = false;
+    }
+  }, []);
+
+  const requestClose = useCallback(async () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    try {
+      discardRef.current = true;
+      await shutdownRecorder();
+      onCloseRef.current();
+    } finally {
+      closingRef.current = false;
+    }
+  }, [shutdownRecorder]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -45,10 +99,30 @@ export function TodayDrawer({ open, onClose }: TodayDrawerProps) {
   }, [open, bucket]);
 
   useEffect(() => {
+    if (open) return undefined;
+    void shutdownRecorder();
+    return undefined;
+  }, [open, shutdownRecorder]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      void requestClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, requestClose]);
+
+  useEffect(() => {
+    mounted.current = true;
     return () => {
-      void recorder.current?.stop().catch(() => undefined);
+      mounted.current = false;
+      discardRef.current = true;
+      void shutdownRecorder();
     };
-  }, []);
+  }, [shutdownRecorder]);
 
   if (!open) return null;
 
@@ -59,30 +133,50 @@ export function TodayDrawer({ open, onClose }: TodayDrawerProps) {
   }
 
   async function record(card: TodayCard) {
-    const live = recorder.current;
-    if (!live) return;
+    const live = recorderRef.current;
+    if (!live || recordingRef.current) return;
+    recordingRef.current = true;
+    discardRef.current = false;
     setError(null);
     setRecordingId(card.id);
     try {
       await live.start(2000);
       const result = await live.whenStopped();
+      if (discardRef.current || closingRef.current) return;
       const saved = await saveTodayRecording(card.id, result.blob, result.mime);
+      if (!mounted.current || discardRef.current) return;
       setCards((current) => current.map((row) => (row.id === saved.id ? saved : row)));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : mr['err.mic-busy']);
+      if (!discardRef.current && mounted.current) {
+        setError(caught instanceof Error ? caught.message : mr['err.mic-busy']);
+      }
     } finally {
-      setRecordingId(null);
+      recordingRef.current = false;
+      if (mounted.current) setRecordingId(null);
     }
   }
 
   const lines = cardLines(text);
 
   return (
-    <div className="today-drawer" role="dialog" aria-modal="true" aria-label={mr['today.drawer']}>
-      <div className="today-drawer-panel">
+    <div
+      className="today-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label={mr['today.drawer']}
+      onClick={() => {
+        void requestClose();
+      }}
+    >
+      <div
+        className="today-drawer-panel"
+        onClick={(event) => {
+          event.stopPropagation();
+        }}
+      >
         <div className="today-drawer-head">
           <h2>{mr['today.drawer']}</h2>
-          <BigButton variant="ghost" size="caregiver-sm" icon={X} onPress={onClose}>
+          <BigButton variant="ghost" size="caregiver-sm" icon={X} onPress={() => void requestClose()}>
             {mr['editor.cancel']}
           </BigButton>
         </div>
