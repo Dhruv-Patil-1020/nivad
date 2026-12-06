@@ -1,11 +1,11 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { mr } from './domain/strings.mr';
 import { ensureSeed } from './storage/items';
 import { AppShell } from './ui/components/AppShell';
 import { BigButton } from './ui/components/BigButton';
 import { EmptyState } from './ui/components/EmptyState';
-import { initialNav, initialNavFromLocation, navigationReducer, viewFromLocation, viewTitle, type View } from './ui/navigation';
+import { initialNav, initialNavFromLocation, navigationReducer, viewTitle, type View } from './ui/navigation';
 import { Calibration } from './ui/screens/Calibration';
 import { Communicate } from './ui/screens/Communicate';
 import { MicDebug } from './ui/screens/MicDebug';
@@ -22,8 +22,14 @@ function bootNav() {
   return initialNavFromLocation(window.location.hash, window.location.search);
 }
 
+function labAddressActive(): boolean {
+  return window.location.hash === '#/lab' || new URLSearchParams(window.location.search).get('lab') === '1';
+}
+
 export function App() {
   const [nav, dispatch] = useReducer(navigationReducer, initialNav, bootNav);
+  const viewRef = useRef(nav.view);
+  viewRef.current = nav.view;
   const go = (view: View) => {
     dispatch({ type: 'go', view });
   };
@@ -33,13 +39,19 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const onHash = () => {
-      if (viewFromLocation(window.location.hash, window.location.search) === 'lab') {
+    const onLocation = () => {
+      if (labAddressActive()) {
         dispatch({ type: 'go', view: 'lab' });
+        return;
       }
+      if (viewRef.current === 'lab') dispatch({ type: 'go', view: 'home' });
     };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    window.addEventListener('hashchange', onLocation);
+    window.addEventListener('popstate', onLocation);
+    return () => {
+      window.removeEventListener('hashchange', onLocation);
+      window.removeEventListener('popstate', onLocation);
+    };
   }, []);
 
   const micDebug =

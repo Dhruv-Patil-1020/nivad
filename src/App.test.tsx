@@ -55,6 +55,20 @@ describe('App navigation', () => {
     }
   });
 
+  it('returns home when the lab hash is cleared', async () => {
+    window.location.hash = '#/lab';
+    try {
+      render(<App />);
+      expect(await screen.findByText(/Live detection runs on the phone/)).toBeInTheDocument();
+      window.location.hash = '';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      expect(await screen.findByRole('button', { name: 'सगळं विचारा — सुरू करा' })).toBeInTheDocument();
+      expect(screen.queryByText(/Live detection runs on the phone/)).not.toBeInTheDocument();
+    } finally {
+      window.location.hash = '';
+    }
+  });
+
   it('opens communicate from the start button and थांबा returns home', async () => {
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,

@@ -95,22 +95,26 @@ export class ContiguousRing {
 /**
  * Streams mono audio to 16 kHz.
  * Integer ratios (48 kHz → 16 kHz) average each group so the new rate is not an aliased pick.
- * Other ratios use linear interpolation and keep the fractional position across chunks.
+ * Other ratios use one linear interpolator. `outIndex` counts emitted samples for the whole
+ * stream, so a chunk boundary cannot skip or repeat a position.
  */
 export class RateConverter {
   private held: number[] = [];
-  private pending = new Float32Array(0);
-  private pos = 0;
+  private totalIn = 0;
+  private outIndex = 0;
+  private prevSample = 0;
+  private readonly inputRate: number;
+  private readonly targetRate: number;
   private readonly passthrough: boolean;
   private readonly box: number;
-  private readonly step: number;
 
   constructor(fromRate: number, toRate: number) {
     const from = fromRate > 0 ? fromRate : toRate;
     const to = toRate > 0 ? toRate : PCM_RATE;
+    this.inputRate = from;
+    this.targetRate = to;
     this.passthrough = Math.abs(from - to) < 1;
     this.box = !this.passthrough && from % to === 0 ? from / to : 0;
-    this.step = from / to;
   }
 
   push(chunk: Float32Array): Float32Array {
@@ -134,25 +138,20 @@ export class RateConverter {
   }
 
   private interpolate(chunk: Float32Array): Float32Array {
-    const dropNow = Math.floor(this.pos);
-    const frac = this.pos - dropNow;
-    const tail = this.pending.subarray(Math.min(dropNow, this.pending.length));
-    const merged = new Float32Array(tail.length + chunk.length);
-    merged.set(tail, 0);
-    merged.set(chunk, tail.length);
-    this.pos = frac;
+    const length = chunk.length;
     const out: number[] = [];
-    while (this.pos + 1 < merged.length) {
-      const index = Math.floor(this.pos);
-      const mix = this.pos - index;
-      const left = merged[index] ?? 0;
-      const right = merged[index + 1] ?? 0;
-      out.push(left * (1 - mix) + right * mix);
-      this.pos += this.step;
+    let localPos = (this.outIndex * this.inputRate) / this.targetRate - this.totalIn;
+    while (localPos <= length - 1) {
+      const i0 = Math.floor(localPos);
+      const frac = localPos - i0;
+      const s0 = i0 < 0 ? this.prevSample : (chunk[i0] ?? 0);
+      const s1 = frac === 0 ? s0 : (chunk[i0 + 1] ?? 0);
+      out.push(s0 + (s1 - s0) * frac);
+      this.outIndex += 1;
+      localPos = (this.outIndex * this.inputRate) / this.targetRate - this.totalIn;
     }
-    const drop = Math.floor(this.pos);
-    this.pending = drop > 0 ? merged.subarray(Math.min(drop, merged.length)) : merged;
-    if (drop > 0) this.pos -= drop;
+    this.prevSample = chunk[length - 1] ?? 0;
+    this.totalIn += length;
     return Float32Array.from(out);
   }
 }
@@ -174,27 +173,30 @@ async function connectWorklet(
   source: MediaStreamAudioSourceNode,
   mute: GainNode,
   onChunk: (frame: Float32Array) => void,
+  urls: { workletUrl: string | null },
 ): Promise<AudioWorkletNode> {
   const blob = new Blob([WORKLET_SOURCE], { type: 'text/javascript' });
   const url = URL.createObjectURL(blob);
+  urls.workletUrl = url;
   try {
     await context.audioWorklet.addModule(url);
+    const node = new AudioWorkletNode(context, WORKLET_NAME, {
+      numberOfInputs: 1,
+      numberOfOutputs: 1,
+      channelCount: 1,
+    });
+    node.port.onmessage = (event: MessageEvent<Float32Array>) => {
+      const data = event.data;
+      if (data instanceof Float32Array && data.length > 0) onChunk(data);
+    };
+    source.connect(node);
+    node.connect(mute);
+    mute.connect(context.destination);
+    return node;
   } finally {
     URL.revokeObjectURL(url);
+    urls.workletUrl = null;
   }
-  const node = new AudioWorkletNode(context, WORKLET_NAME, {
-    numberOfInputs: 1,
-    numberOfOutputs: 1,
-    channelCount: 1,
-  });
-  node.port.onmessage = (event: MessageEvent<Float32Array>) => {
-    const data = event.data;
-    if (data instanceof Float32Array && data.length > 0) onChunk(data);
-  };
-  source.connect(node);
-  node.connect(mute);
-  mute.connect(context.destination);
-  return node;
 }
 
 function connectScript(
@@ -238,29 +240,63 @@ export class PcmCapture {
 
   static async start(stream: MediaStream, onLevel?: (db: number) => void): Promise<PcmCapture> {
     const context = openContext();
-    await context.resume().catch(() => undefined);
-    const source = context.createMediaStreamSource(stream);
-    const mute = context.createGain();
-    mute.gain.value = 0;
-    const capture = new PcmCapture(
-      context,
-      source,
-      mute,
-      new RateConverter(context.sampleRate || PCM_RATE, PCM_RATE),
-      new ContiguousRing(RING_SAMPLES),
-      onLevel,
-    );
-    const onChunk = (frame: Float32Array) => capture.ingest(frame);
-    if (typeof context.audioWorklet?.addModule === 'function') {
-      try {
-        capture.node = await connectWorklet(context, source, mute, onChunk);
-        return capture;
-      } catch {
-        // The inline worklet can still be blocked. The script processor keeps the take.
+    const graph: {
+      source: MediaStreamAudioSourceNode | null;
+      mute: GainNode | null;
+      node: AudioNode | null;
+      workletUrl: string | null;
+    } = { source: null, mute: null, node: null, workletUrl: null };
+    try {
+      await context.resume().catch(() => undefined);
+      graph.source = context.createMediaStreamSource(stream);
+      graph.mute = context.createGain();
+      graph.mute.gain.value = 0;
+      const capture = new PcmCapture(
+        context,
+        graph.source,
+        graph.mute,
+        new RateConverter(context.sampleRate || PCM_RATE, PCM_RATE),
+        new ContiguousRing(RING_SAMPLES),
+        onLevel,
+      );
+      const onChunk = (frame: Float32Array) => capture.ingest(frame);
+      if (typeof context.audioWorklet?.addModule === 'function') {
+        try {
+          graph.node = await connectWorklet(context, graph.source, graph.mute, onChunk, graph);
+        } catch {
+          // The inline worklet can still be blocked. The script processor keeps the take.
+          try {
+            graph.node?.disconnect();
+          } catch {
+            // The worklet node was never connected.
+          }
+          graph.node = connectScript(context, graph.source, graph.mute, onChunk);
+        }
+      } else {
+        graph.node = connectScript(context, graph.source, graph.mute, onChunk);
       }
+      capture.node = graph.node;
+      return capture;
+    } catch (err) {
+      try {
+        graph.source?.disconnect();
+      } catch {
+        // The source was never connected.
+      }
+      try {
+        graph.node?.disconnect();
+      } catch {
+        // The processor was never connected.
+      }
+      try {
+        graph.mute?.disconnect();
+      } catch {
+        // The mute node was never connected.
+      }
+      if (graph.workletUrl) URL.revokeObjectURL(graph.workletUrl);
+      await context.close().catch(() => undefined);
+      throw err;
     }
-    capture.node = connectScript(context, source, mute, onChunk);
-    return capture;
   }
 
   /** Oldest-first copy of the last 3 seconds at 16 kHz. */

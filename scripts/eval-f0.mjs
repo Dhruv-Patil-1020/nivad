@@ -11,7 +11,9 @@
  *
  * The 15,600-sample slice matches extractPeakCenteredSlice in src/audio/input/pcmCapture.ts.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const SAMPLE_RATE = 16_000;
@@ -316,7 +318,8 @@ function loadClips(dir) {
   const names = readdirSync(dir).filter((name) => name.toLowerCase().endsWith('.wav'));
   return names.map((filename) => {
     const meta = manifest.get(filename) ?? {};
-    const wav = readWav(readFileSync(join(dir, filename)));
+    const bytes = readFileSync(join(dir, filename));
+    const wav = readWav(bytes);
     const samples = wav.samples;
     return {
       filename,
@@ -326,11 +329,28 @@ function loadClips(dir) {
       peakDb: Number.isFinite(Number(meta.peakDb)) ? Number(meta.peakDb) : peakDb(samples),
       slice: extractPeakCenteredSlice(samples, SLICE),
       sourceRate: wav.sampleRate,
+      contentHash: createHash('sha256').update(bytes).digest('hex'),
     };
   });
 }
 
+/** Leave-one-out needs 20 different aaba_ha recordings. Fewer, or copies, is not a threshold. */
+function assertAabaEnrollment(clips) {
+  const enrollment = clips.filter((clip) => clip.label === 'aaba_ha');
+  if (enrollment.length !== 20) {
+    throw new Error(
+      `F0 needs exactly 20 distinct aaba_ha takes before a leave-one-out threshold. Found ${enrollment.length}.`,
+    );
+  }
+  const names = new Set(enrollment.map((clip) => clip.filename));
+  const hashes = new Set(enrollment.map((clip) => clip.contentHash));
+  if (names.size !== 20 || hashes.size !== 20 || [...hashes].some((hash) => !hash)) {
+    throw new Error('F0 needs exactly 20 distinct aaba_ha takes. Filenames or audio hashes are repeated.');
+  }
+}
+
 function acousticTable(clips) {
+  assertAabaEnrollment(clips);
   const vectors = clips.map((clip) => embed(clip.slice));
   const enrollment = clips
     .map((clip, index) => ({ index, vector: vectors[index] }))
@@ -349,6 +369,7 @@ function acousticTable(clips) {
 }
 
 function yamnetTable(clips, rows) {
+  assertAabaEnrollment(clips);
   const vectors = rows.map((row) => l2(Float64Array.from(row.scores ?? [])));
   const enrollment = clips
     .map((clip, index) => ({ index, vector: vectors[index] }))
@@ -510,7 +531,105 @@ function selfTest() {
   const decoded = readWav(bytes);
   assertCheck(decoded.sampleRate === SAMPLE_RATE, 'wav sample rate was not read');
   assertCheck(decoded.samples.length === 2 && Math.abs(decoded.samples[1] - 0.5) < 0.01, 'wav samples were not read');
+  const enrolled = synthEnrollment(20);
+  try {
+    const table = acousticTable(loadClips(enrolled.dir));
+    assertCheck(Number.isFinite(table.threshold), '20-clip threshold was not a number');
+    console.log(`20-clip enrollment accepted, threshold ${table.threshold.toFixed(4)}`);
+  } finally {
+    rmSync(enrolled.dir, { recursive: true, force: true });
+  }
+  const single = synthEnrollment(1);
+  try {
+    let rejected = false;
+    try {
+      acousticTable(loadClips(single.dir));
+    } catch (error) {
+      rejected = error instanceof Error && error.message.includes('exactly 20');
+      if (!rejected) throw error;
+    }
+    assertCheck(rejected, '1-clip enrollment was accepted');
+    console.log('1-clip enrollment rejected');
+  } finally {
+    rmSync(single.dir, { recursive: true, force: true });
+  }
   console.log('eval-f0 self-test passed');
+}
+
+function encodePcm16(samples) {
+  const dataBytes = samples.length * 2;
+  const bytes = Buffer.alloc(44 + dataBytes);
+  bytes.write('RIFF', 0);
+  bytes.writeUInt32LE(36 + dataBytes, 4);
+  bytes.write('WAVE', 8);
+  bytes.write('fmt ', 12);
+  bytes.writeUInt32LE(16, 16);
+  bytes.writeUInt16LE(1, 20);
+  bytes.writeUInt16LE(1, 22);
+  bytes.writeUInt32LE(SAMPLE_RATE, 24);
+  bytes.writeUInt32LE(SAMPLE_RATE * 2, 28);
+  bytes.writeUInt16LE(2, 32);
+  bytes.writeUInt16LE(16, 34);
+  bytes.write('data', 36);
+  bytes.writeUInt32LE(dataBytes, 40);
+  for (let i = 0; i < samples.length; i += 1) {
+    const clamped = Math.max(-1, Math.min(1, samples[i] ?? 0));
+    bytes.writeInt16LE(Math.round(clamped * 32767), 44 + i * 2);
+  }
+  return bytes;
+}
+
+function synthEnrollment(aabaCount) {
+  const dir = mkdtempSync(join(tmpdir(), 'nivad-f0-'));
+  const manifest = [];
+  for (let i = 0; i < aabaCount; i += 1) {
+    const samples = new Float32Array(800);
+    const freq = 140 + i * 23;
+    for (let n = 0; n < samples.length; n += 1) {
+      samples[n] = 0.2 * Math.sin((2 * Math.PI * freq * n) / SAMPLE_RATE);
+    }
+    samples[20 + i] = 0.85;
+    const filename = `aaba_ha_${String(i + 1).padStart(2, '0')}.wav`;
+    writeFileSync(join(dir, filename), encodePcm16(samples));
+    manifest.push({
+      filename,
+      label: 'aaba_ha',
+      room: 'aaba_room',
+      speaker: 'aaba',
+      durationMs: 50,
+      peakDb: -12,
+      recordedAt: '2026-12-07T00:00:00.000Z',
+      userAgent: 'self-test',
+    });
+  }
+  if (aabaCount === 20) {
+    const negatives = [
+      ['other_ha_1', 90],
+      ['other_ha_2', 110],
+      ['cough', 420],
+      ['mom_ha_tv', 160],
+    ];
+    for (const [label, freq] of negatives) {
+      const samples = new Float32Array(800);
+      for (let n = 0; n < samples.length; n += 1) {
+        samples[n] = 0.15 * Math.sin((2 * Math.PI * freq * n) / SAMPLE_RATE);
+      }
+      const filename = `${label}_01.wav`;
+      writeFileSync(join(dir, filename), encodePcm16(samples));
+      manifest.push({
+        filename,
+        label,
+        room: 'living_room',
+        speaker: 'other',
+        durationMs: 50,
+        peakDb: -18,
+        recordedAt: '2026-12-07T00:00:00.000Z',
+        userAgent: 'self-test',
+      });
+    }
+  }
+  writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest));
+  return { dir };
 }
 
 const args = process.argv.slice(2);

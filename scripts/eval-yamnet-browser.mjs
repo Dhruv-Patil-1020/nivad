@@ -5,7 +5,7 @@
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join, normalize, resolve, sep } from 'node:path';
 
@@ -27,19 +27,77 @@ function findWasmDir(pkgRoot) {
   return null;
 }
 
-export function findYamnetAssets() {
-  let entry = null;
+function isCommonJs(file) {
+  return file.endsWith('.cjs') || file.endsWith('.cjs.js');
+}
+
+function readTasksAudioPackage() {
+  const candidates = [];
   try {
-    entry = require.resolve('@mediapipe/tasks-audio');
+    candidates.push(require.resolve('@mediapipe/tasks-audio/package.json'));
   } catch {
-    entry = null;
+    // The package exports map often hides package.json. Walk up from the resolved file.
   }
-  const pkgRoot = entry ? dirname(entry) : null;
+  try {
+    candidates.push(require.resolve('@mediapipe/tasks-audio'));
+  } catch {
+    return null;
+  }
+  for (const start of candidates) {
+    let dir = start.endsWith('package.json') ? dirname(start) : dirname(start);
+    for (let hop = 0; hop < 6; hop += 1) {
+      const pkgPath = join(dir, 'package.json');
+      if (existsSync(pkgPath)) {
+        const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+        if (pkg.name === '@mediapipe/tasks-audio') return { pkgRoot: dir, pkg };
+      }
+      const parent = dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
+  return null;
+}
+
+function esmPath(value) {
+  return typeof value === 'string' && !isCommonJs(value) ? value : null;
+}
+
+function browserEsmRel(pkg) {
+  const dot = pkg?.exports?.['.'] ?? pkg?.exports;
+  if (typeof dot === 'string') return esmPath(dot);
+  if (dot && typeof dot === 'object') {
+    const nested = dot.import && typeof dot.import === 'object' ? esmPath(dot.import.default) : null;
+    return esmPath(dot.import) || nested || esmPath(dot.module) || esmPath(dot.default) || esmPath(pkg?.module);
+  }
+  return esmPath(pkg?.module);
+}
+
+/** Browser `import()` needs the ESM bundle. `require.resolve` follows the CommonJS entry. */
+export function findYamnetAssets() {
+  const located = readTasksAudioPackage();
+  if (!located) {
+    return { entry: null, pkgRoot: null, wasmDir: null, model: null };
+  }
+  const { pkgRoot, pkg } = located;
+  const bundle = join(pkgRoot, 'audio_bundle.mjs');
+  const rel = existsSync(bundle) ? './audio_bundle.mjs' : browserEsmRel(pkg);
+  if (!rel || isCommonJs(rel)) {
+    throw new Error(
+      '@mediapipe/tasks-audio only resolved a CommonJS entry. The browser runner needs the ESM bundle (audio_bundle.mjs or the package "import"/"module" export), not a .cjs file.',
+    );
+  }
+  const entry = resolve(pkgRoot, rel);
+  if (!existsSync(entry) || isCommonJs(entry)) {
+    throw new Error(
+      `@mediapipe/tasks-audio browser entry is not an ESM file (${entry}). Expected audio_bundle.mjs or another .mjs/.js module, never .cjs.`,
+    );
+  }
   const modelCandidates = [
     process.env.YAMNET_TFLITE,
     resolve('models/yamnet.tflite'),
     resolve('vendor/yamnet.tflite'),
-    pkgRoot ? join(pkgRoot, 'yamnet.tflite') : null,
+    join(pkgRoot, 'yamnet.tflite'),
   ].filter(Boolean);
   return {
     entry,
@@ -51,7 +109,7 @@ export function findYamnetAssets() {
 
 function mime(file) {
   if (file.endsWith('.wasm')) return 'application/wasm';
-  if (file.endsWith('.mjs') || file.endsWith('.js')) return 'text/javascript; charset=utf-8';
+  if (file.endsWith('.mjs') || file.endsWith('.js')) return 'application/javascript; charset=utf-8';
   return 'application/octet-stream';
 }
 
@@ -109,7 +167,12 @@ function listen(server) {
  * @returns {Promise<{ ok: true, rows: Array<{ topClass: string, topScore: number, scores: number[], count: number }>, note: string } | { ok: false, reason: string }>}
  */
 export async function scoreYamnetSlices(slices) {
-  const assets = findYamnetAssets();
+  let assets;
+  try {
+    assets = findYamnetAssets();
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+  }
   if (!assets.entry || !assets.pkgRoot) {
     return { ok: false, reason: '@mediapipe/tasks-audio is not installed' };
   }
