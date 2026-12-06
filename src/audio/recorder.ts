@@ -1,5 +1,5 @@
 import { mr } from '../domain/strings.mr';
-import { claimExclusive, releaseClaim } from './input/micOwner';
+import { claimExclusive, currentMicOwner, releaseClaim } from './input/micOwner';
 
 export const RECORDING_MIME_TYPES = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'] as const;
 
@@ -56,31 +56,114 @@ export class FamilyRecorder {
   private done: Promise<RecordingResult> | null = null;
   private finish: ((result: RecordingResult) => void) | null = null;
   private settled = false;
+  /** Set as soon as the mic is claimed, while getUserMedia may still be pending. */
+  private startPromise: Promise<void> | null = null;
+  private cancelRequested = false;
+  private cancelWait: Promise<void> | null = null;
 
   getStream(): MediaStream | null {
     return this.stream;
   }
 
   async start(maxMs = MAX_RECORDING_MS): Promise<void> {
+    if (this.startPromise) {
+      await this.startPromise;
+      return;
+    }
     if (this.media?.state === 'recording') return;
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new FamilyRecorderError('NotFoundError', mr['err.mic-missing']);
     }
+    this.cancelRequested = false;
     claimExclusive('recorder');
+    const pending = this.openMic(maxMs);
+    this.startPromise = pending;
+    try {
+      await pending;
+    } finally {
+      if (this.startPromise === pending) this.startPromise = null;
+    }
+  }
+
+  whenStopped(): Promise<RecordingResult> {
+    if (!this.done) {
+      return Promise.reject(new FamilyRecorderError('NotReadableError', mr['err.mic-busy']));
+    }
+    return this.done;
+  }
+
+  async stop(): Promise<RecordingResult> {
+    if (!this.done) {
+      await this.cancel();
+      throw new FamilyRecorderError('NotReadableError', mr['err.mic-busy']);
+    }
+    this.clearTimer();
+    if (this.media && this.media.state === 'recording') {
+      this.media.stop();
+    }
+    return this.done;
+  }
+
+  /** Stop a recording, or abort a start that is still waiting on getUserMedia. */
+  async cancel(): Promise<void> {
+    if (this.cancelWait) return this.cancelWait;
+    this.cancelRequested = true;
+    const run = (async () => {
+      const inflight = this.startPromise;
+      if (inflight) {
+        try {
+          await inflight;
+        } catch {
+          /* getUserMedia failed; openMic already released the mic. */
+        }
+      }
+      if (this.media && this.media.state === 'recording' && this.done) {
+        this.clearTimer();
+        const pending = this.done;
+        try {
+          this.media.stop();
+        } catch {
+          /* already inactive */
+        }
+        try {
+          await pending;
+        } catch {
+          /* clip was discarded */
+        }
+      }
+      this.stopTracks();
+      if (currentMicOwner() === 'recorder') releaseClaim('recorder');
+      this.startPromise = null;
+      this.cancelRequested = false;
+    })();
+    this.cancelWait = run;
+    try {
+      await run;
+    } finally {
+      if (this.cancelWait === run) this.cancelWait = null;
+    }
+  }
+
+  private async openMic(maxMs: number): Promise<void> {
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (error) {
-      releaseClaim('recorder');
+      this.releaseOwner();
       throw marathiForRecorderError(error);
+    }
+    if (this.cancelRequested) {
+      this.stopStream(stream);
+      this.releaseOwner();
+      return;
     }
     const mime = pickMimeType() ?? '';
     let media: MediaRecorder;
     try {
       media = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
     } catch (error) {
-      releaseClaim('recorder');
-      stream.getTracks().forEach((track) => track.stop());
+      this.stopStream(stream);
+      this.releaseOwner();
       throw marathiForRecorderError(error);
     }
     this.stream = stream;
@@ -116,28 +199,6 @@ export class FamilyRecorder {
     }, maxMs);
   }
 
-  whenStopped(): Promise<RecordingResult> {
-    if (!this.done) {
-      return Promise.reject(new FamilyRecorderError('NotReadableError', mr['err.mic-busy']));
-    }
-    return this.done;
-  }
-
-  async stop(): Promise<RecordingResult> {
-    const pending = this.done;
-    if (!pending) {
-      throw new FamilyRecorderError('NotReadableError', mr['err.mic-busy']);
-    }
-    if (this.timer !== undefined) {
-      clearTimeout(this.timer);
-      this.timer = undefined;
-    }
-    if (this.media && this.media.state === 'recording') {
-      this.media.stop();
-    }
-    return pending;
-  }
-
   private elapsed(maxMs: number): number {
     return Math.max(0, Math.min(maxMs, Math.round(performance.now() - this.startedAt)));
   }
@@ -145,10 +206,36 @@ export class FamilyRecorder {
   private complete(result: RecordingResult): void {
     if (this.settled) return;
     this.settled = true;
-    releaseClaim('recorder');
-    this.stream?.getTracks().forEach((track) => track.stop());
-    this.stream = null;
+    this.releaseOwner();
+    this.stopTracks();
     this.media = null;
     this.finish?.(result);
+  }
+
+  private clearTimer(): void {
+    if (this.timer !== undefined) {
+      clearTimeout(this.timer);
+      this.timer = undefined;
+    }
+  }
+
+  private stopStream(stream: MediaStream): void {
+    stream.getTracks().forEach((track) => {
+      try {
+        track.stop();
+      } catch {
+        /* already stopped */
+      }
+    });
+  }
+
+  private stopTracks(): void {
+    if (!this.stream) return;
+    this.stopStream(this.stream);
+    this.stream = null;
+  }
+
+  private releaseOwner(): void {
+    if (currentMicOwner() === 'recorder') releaseClaim('recorder');
   }
 }

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mr } from '../domain/strings.mr';
+import { currentMicOwner, releaseClaim } from './input/micOwner';
 import {
   FamilyRecorder,
   MAX_RECORDING_MS,
@@ -7,9 +8,13 @@ import {
   pickMimeType,
 } from './recorder';
 
+const originalDevices = navigator.mediaDevices;
+
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: originalDevices });
+  if (currentMicOwner() === 'recorder') releaseClaim('recorder');
 });
 
 describe('pickMimeType', () => {
@@ -77,5 +82,81 @@ describe('FamilyRecorder', () => {
     expect(result.mime).toBe('audio/webm;codecs=opus');
     expect(result.blob.size).toBeGreaterThan(0);
     expect(result.durationMs).toBeLessThanOrEqual(MAX_RECORDING_MS);
+  });
+
+  it('cancel waits for a pending getUserMedia and never starts MediaRecorder', async () => {
+    let constructed = 0;
+    const started = vi.fn();
+    class FakeRecorder {
+      state: 'inactive' | 'recording' = 'inactive';
+      mimeType = '';
+      onstop: (() => void) | null = null;
+      constructor() {
+        constructed += 1;
+      }
+      start() {
+        started();
+        this.state = 'recording';
+      }
+      stop() {
+        this.state = 'inactive';
+        this.onstop?.();
+      }
+    }
+    vi.stubGlobal('MediaRecorder', Object.assign(FakeRecorder, { isTypeSupported: () => true }));
+    let resolveGum: (stream: MediaStream) => void = () => undefined;
+    const gum = new Promise<MediaStream>((resolve) => {
+      resolveGum = resolve;
+    });
+    const trackStop = vi.fn();
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: () => gum },
+    });
+
+    const recorder = new FamilyRecorder();
+    const starting = recorder.start();
+    let cancelSettled = false;
+    const cancelling = recorder.cancel().then(() => {
+      cancelSettled = true;
+    });
+    await Promise.resolve();
+    expect(cancelSettled).toBe(false);
+    expect(currentMicOwner()).toBe('recorder');
+
+    resolveGum({ getTracks: () => [{ stop: trackStop }] } as unknown as MediaStream);
+    await cancelling;
+    await starting;
+    expect(cancelSettled).toBe(true);
+    expect(trackStop).toHaveBeenCalled();
+    expect(constructed).toBe(0);
+    expect(started).not.toHaveBeenCalled();
+    expect(currentMicOwner()).toBeNull();
+  });
+
+  it('cancel resolves when getUserMedia rejects and releases the mic', async () => {
+    let rejectGum: (error: unknown) => void = () => undefined;
+    const gum = new Promise<MediaStream>((_resolve, reject) => {
+      rejectGum = reject;
+    });
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: () => gum },
+    });
+    const recorder = new FamilyRecorder();
+    const starting = recorder.start();
+    let cancelSettled = false;
+    const cancelling = recorder.cancel().then(() => {
+      cancelSettled = true;
+    });
+    await Promise.resolve();
+    expect(cancelSettled).toBe(false);
+    expect(currentMicOwner()).toBe('recorder');
+
+    rejectGum(new DOMException('denied', 'NotAllowedError'));
+    await cancelling;
+    await expect(starting).rejects.toThrow(mr['err.mic-denied']);
+    expect(cancelSettled).toBe(true);
+    expect(currentMicOwner()).toBeNull();
   });
 });

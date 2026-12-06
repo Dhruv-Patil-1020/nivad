@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { claimExclusive, currentMicOwner, releaseClaim } from '../../audio/input/micOwner';
 import { mr } from '../../domain/strings.mr';
 import { db } from '../../storage/db';
@@ -21,6 +22,11 @@ function deferredRecorder(): { recorder: DrawerRecorder; finish: () => void } {
       pending.then((value) => {
         releaseClaim('recorder');
         return value;
+      }),
+    ),
+    cancel: vi.fn(() =>
+      pending.then(() => {
+        releaseClaim('recorder');
       }),
     ),
     whenStopped: () => pending,
@@ -116,5 +122,109 @@ describe('TodayDrawer close waits for the recorder', () => {
     await waitFor(() => expect(closeSpy).toHaveBeenCalledTimes(1));
     expect(reacquireSpy).toHaveBeenCalledWith('ok');
     expect(currentMicOwner()).toBeNull();
+  });
+});
+
+describe('TodayDrawer waits for getUserMedia before close', () => {
+  const originalDevices = navigator.mediaDevices;
+  const originalRecorder = globalThis.MediaRecorder;
+
+  beforeEach(() => {
+    closeSpy.mockClear();
+    reacquireSpy.mockClear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: originalDevices });
+    globalThis.MediaRecorder = originalRecorder;
+    if (currentMicOwner() === 'recorder') releaseClaim('recorder');
+  });
+
+  function pendingMicrophone() {
+    let resolveGum: (stream: MediaStream) => void = () => undefined;
+    const gum = new Promise<MediaStream>((resolve) => {
+      resolveGum = resolve;
+    });
+    const trackStop = vi.fn();
+    let constructed = 0;
+    const started = vi.fn();
+    class FakeRecorder {
+      state: 'inactive' | 'recording' = 'inactive';
+      mimeType = '';
+      onstop: (() => void) | null = null;
+      constructor() {
+        constructed += 1;
+      }
+      start() {
+        started();
+        this.state = 'recording';
+      }
+      stop() {
+        this.state = 'inactive';
+        this.onstop?.();
+      }
+    }
+    vi.stubGlobal('MediaRecorder', Object.assign(FakeRecorder, { isTypeSupported: () => true }));
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: () => gum },
+    });
+    function Host() {
+      const [open, setOpen] = useState(true);
+      if (!open) return null;
+      return (
+        <TodayDrawer
+          open
+          onClose={() => {
+            closeSpy();
+            reacquireSpy(currentMicOwner() === null ? 'ok' : 'conflict');
+            setOpen(false);
+          }}
+        />
+      );
+    }
+    return { resolveGum, trackStop, constructed: () => constructed, started, Host };
+  }
+
+  it('Cancel waits until the pending getUserMedia is stopped', async () => {
+    const mic = pendingMicrophone();
+    const user = userEvent.setup();
+    render(<mic.Host />);
+    await user.click(await screen.findByRole('button', { name: '२ सेकंद पाणी' }));
+    await waitFor(() => expect(currentMicOwner()).toBe('recorder'));
+    await user.click(screen.getByRole('button', { name: mr['editor.cancel'] }));
+    await Promise.resolve();
+    expect(closeSpy).not.toHaveBeenCalled();
+    expect(reacquireSpy).not.toHaveBeenCalled();
+
+    mic.resolveGum({ getTracks: () => [{ stop: mic.trackStop }] } as unknown as MediaStream);
+    await waitFor(() => expect(closeSpy).toHaveBeenCalledTimes(1));
+    expect(mic.trackStop).toHaveBeenCalled();
+    expect(mic.constructed()).toBe(0);
+    expect(mic.started).not.toHaveBeenCalled();
+    expect(currentMicOwner()).toBeNull();
+    expect(reacquireSpy).toHaveBeenCalledWith('ok');
+    expect(screen.queryByRole('dialog', { name: mr['today.drawer'] })).not.toBeInTheDocument();
+  });
+
+  it('Escape waits until the pending getUserMedia is stopped', async () => {
+    const mic = pendingMicrophone();
+    const user = userEvent.setup();
+    render(<mic.Host />);
+    await user.click(await screen.findByRole('button', { name: '२ सेकंद पाणी' }));
+    await waitFor(() => expect(currentMicOwner()).toBe('recorder'));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await Promise.resolve();
+    expect(closeSpy).not.toHaveBeenCalled();
+    expect(reacquireSpy).not.toHaveBeenCalled();
+
+    mic.resolveGum({ getTracks: () => [{ stop: mic.trackStop }] } as unknown as MediaStream);
+    await waitFor(() => expect(closeSpy).toHaveBeenCalledTimes(1));
+    expect(mic.trackStop).toHaveBeenCalled();
+    expect(mic.constructed()).toBe(0);
+    expect(mic.started).not.toHaveBeenCalled();
+    expect(currentMicOwner()).toBeNull();
+    expect(reacquireSpy).toHaveBeenCalledWith('ok');
   });
 });

@@ -1,6 +1,7 @@
 import { Mic, Play, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
+import { currentMicOwner } from '../../audio/input/micOwner';
 import { FamilyRecorder } from '../../audio/recorder';
 import { mr } from '../../domain/strings.mr';
 import type { TodayBucket, TodayCard } from '../../domain/types';
@@ -17,6 +18,7 @@ import { BigButton } from './BigButton';
 export type DrawerRecorder = {
   start(maxMs?: number): Promise<void>;
   stop(): Promise<unknown>;
+  cancel(): Promise<void>;
   whenStopped(): Promise<{ blob: Blob; mime: string; durationMs: number }>;
 };
 
@@ -54,11 +56,10 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
       await stopFlight.current;
       return;
     }
-    if (!recordingRef.current) return;
     discardRef.current = true;
     let pending: Promise<void>;
     try {
-      pending = Promise.resolve(live.stop()).then(() => undefined);
+      pending = Promise.resolve(live.cancel()).then(() => undefined);
     } catch {
       pending = Promise.resolve();
     }
@@ -78,6 +79,7 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
     try {
       discardRef.current = true;
       await shutdownRecorder();
+      if (currentMicOwner() === 'recorder') return;
       onCloseRef.current();
     } finally {
       closingRef.current = false;
@@ -133,6 +135,7 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
   }
 
   async function record(card: TodayCard) {
+    if (closingRef.current) return;
     const live = recorderRef.current;
     if (!live || recordingRef.current) return;
     recordingRef.current = true;
@@ -140,6 +143,7 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
     setError(null);
     setRecordingId(card.id);
     try {
+      if (closingRef.current) return;
       await live.start(2000);
       const result = await live.whenStopped();
       if (discardRef.current || closingRef.current) return;
