@@ -1,11 +1,11 @@
 import { expect, test } from './fixture';
-import { expectNoMicrophone, startTouch } from './touch';
+import { expectNoMicrophone, openOffered, startTouch } from './touch';
 
 test('touch flow reaches a confirmed result without the microphone', async ({ page }) => {
   await startTouch(page);
-  await expect(page.getByRole('button', { name: 'वापरायची वस्तू' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'तातडीचं', exact: true })).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/stage3-scanning.png' });
-  await page.getByRole('button', { name: 'वापरायची वस्तू' }).click();
+  await openOffered(page, 'गरजा');
   await expect(page.getByRole('button', { name: 'काठी' })).toBeVisible();
   // ?testTiming=1 keeps read-back to the 300 ms clip cap. A screenshot of
   // "possible" can outlast that, so the state is logged in the page.

@@ -1,9 +1,9 @@
 import { expect, test } from './fixture';
 import { startTouch } from './touch';
 
-async function tabTo(page: import('@playwright/test').Page, name: string): Promise<void> {
-  const button = page.getByRole('button', { name });
-  await expect(button).toBeVisible();
+async function tabTo(page: import('@playwright/test').Page, name: string, timeout = 5_000): Promise<void> {
+  const button = page.getByRole('button', { name, exact: true });
+  await expect(button).toBeVisible({ timeout });
   for (let step = 0; step < 12; step += 1) {
     if (await button.evaluate((element) => element === document.activeElement)) return;
     await page.keyboard.press('Tab');
@@ -16,7 +16,7 @@ test('keyboard selects and confirms the touch flow', async ({ page }) => {
   await tabTo(page, 'सगळं विचारा — सुरू करा');
   await page.keyboard.press('Enter');
 
-  await tabTo(page, 'वापरायची वस्तू');
+  await tabTo(page, 'गरजा', 20_000);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'काठी' })).toBeVisible();
   await expect(page.locator('[data-flow-state="possible"]')).toHaveCount(0);
@@ -32,7 +32,7 @@ test('keyboard selects and confirms the touch flow', async ({ page }) => {
 
 test('escape stops a run and returns home', async ({ page }) => {
   await startTouch(page);
-  await expect(page.getByRole('button', { name: 'वापरायची वस्तू' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'तातडीचं', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' })).toBeVisible();
   await expect(page.locator('[data-audio-state="playing"]')).toHaveCount(0);

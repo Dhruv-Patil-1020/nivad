@@ -20,10 +20,10 @@ describe('navigationReducer', () => {
       ...initialNav,
       view: 'editor',
     });
-    expect(navigationReducer(initialNav, { type: 'new-item', categoryId: 'food', returnTo: 'communicate' })).toEqual({
+    expect(navigationReducer(initialNav, { type: 'new-item', categoryId: 'needs', returnTo: 'communicate' })).toEqual({
       ...initialNav,
       view: 'editor',
-      editorCategory: 'food',
+      editorCategory: 'needs',
       editorReturn: 'communicate',
     });
     expect(navigationReducer(initialNav, { type: 'edit-item', itemId: 'seed.use.stick' })).toEqual({
@@ -34,10 +34,10 @@ describe('navigationReducer', () => {
   });
 
   it('opens communicate inside one category', () => {
-    expect(navigationReducer(initialNav, { type: 'start-category', categoryId: 'food' })).toEqual({
+    expect(navigationReducer(initialNav, { type: 'start-category', categoryId: 'today' })).toEqual({
       ...initialNav,
       view: 'communicate',
-      categoryId: 'food',
+      categoryId: 'today',
     });
   });
 

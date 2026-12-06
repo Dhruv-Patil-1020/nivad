@@ -24,6 +24,8 @@ export class AudioPlayer {
   private node: AudioBufferSourceNode | null = null;
   private tone: OscillatorNode | null = null;
   private finish: (() => void) | null = null;
+  private chimeTimer = 0;
+  private chimeLive = false;
   private readonly listeners: Record<'playing' | 'ended', Set<Listener>> = {
     playing: new Set(),
     ended: new Set(),
@@ -116,6 +118,43 @@ export class AudioPlayer {
     });
   }
 
+  /** Repeating warm two-tone bell. Uses the already-unlocked context. No clip file. */
+  startChime(): void {
+    this.stopChime();
+    const ctx = this.requireContext();
+    void ctx.resume();
+    this.chimeLive = true;
+    const ring = (freq: number, when: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.exponentialRampToValueAtTime(0.16, when + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(when);
+      osc.stop(when + 0.48);
+    };
+    const pulse = () => {
+      if (!this.chimeLive || !this.context) return;
+      const now = this.context.currentTime;
+      ring(523.25, now);
+      ring(659.25, now + 0.16);
+    };
+    pulse();
+    this.chimeTimer = window.setInterval(pulse, 880);
+  }
+
+  stopChime(): void {
+    this.chimeLive = false;
+    if (this.chimeTimer) {
+      window.clearInterval(this.chimeTimer);
+      this.chimeTimer = 0;
+    }
+  }
+
   stop(): void {
     this.playId += 1;
     const finish = this.finish;
@@ -123,6 +162,7 @@ export class AudioPlayer {
     const hadNode = Boolean(this.node) || Boolean(this.tone);
     this.stopNode(false);
     this.stopTone();
+    this.stopChime();
     if (hadNode) this.emit('ended');
     finish?.();
   }

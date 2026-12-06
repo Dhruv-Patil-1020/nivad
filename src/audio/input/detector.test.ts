@@ -32,6 +32,17 @@ describe('VocalDetector', () => {
     expect(events.some((event) => event.type === 'level' && event.thresholdDb === -45)).toBe(true);
   });
 
+  it('emits one longSound when a continuous sound reaches 2000 ms', () => {
+    const detector = new VocalDetector({ noiseFloorDb: -60, longHaThresholdMs: 2000 });
+    detector.arm();
+    const early = push(detector, 0, 1980, -20);
+    expect(early.some((event) => event.type === 'longSound')).toBe(false);
+    expect(sustained(early)).toHaveLength(1);
+    const reached = push(detector, 2000, 2200, -20);
+    expect(reached.filter((event) => event.type === 'longSound')).toHaveLength(1);
+    expect(bursts(early.concat(reached))).toEqual([]);
+  });
+
   it('ignores a 100 ms click', () => {
     const detector = new VocalDetector({ noiseFloorDb: -60 });
     detector.arm();

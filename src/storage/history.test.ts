@@ -11,7 +11,7 @@ describe('history storage', () => {
   it('filters by since and counts only confirmed rows', async () => {
     await addSelection({
       itemId: 'tea',
-      categoryId: 'food',
+      categoryId: 'needs',
       at: 1_000,
       bucket: 'morning',
       outcome: 'confirmed',
@@ -19,7 +19,7 @@ describe('history storage', () => {
     });
     await addSelection({
       itemId: 'tea',
-      categoryId: 'food',
+      categoryId: 'needs',
       at: 5_000,
       bucket: 'evening',
       outcome: 'rejected',
@@ -27,7 +27,7 @@ describe('history storage', () => {
     });
     await addSelection({
       itemId: 'water',
-      categoryId: 'food',
+      categoryId: 'needs',
       at: 9_000,
       bucket: 'morning',
       outcome: 'confirmed',

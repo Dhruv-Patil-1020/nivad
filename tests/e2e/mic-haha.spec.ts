@@ -1,9 +1,8 @@
 import { expect, test } from './fixture';
-import { startVoice } from './voice';
 
 test('two bursts stay on confirm until caregiver हो @haha', async ({ page }) => {
-  await startVoice(page);
-  await page.getByRole('button', { name: 'वापरायची वस्तू' }).click();
+  await page.goto('/?testTiming=1&mode=voice');
+  await page.getByRole('button', { name: 'गरजा', exact: true }).click();
   await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible({ timeout: 12_000 });
   await expect(page.locator('[data-ignored-ha]')).toContainText('दुसरा हा: नाकारलं', { timeout: 8_000 });
   await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();

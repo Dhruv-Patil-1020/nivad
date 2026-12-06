@@ -18,6 +18,10 @@ describe('settings', () => {
       cycles: 2,
       itemsPerPage: 4,
       voicePreference: 'family-first',
+      badDayMode: false,
+      photosEnabled: false,
+      photoSize: 'off',
+      callBellLongPressOnly: false,
     });
   });
 

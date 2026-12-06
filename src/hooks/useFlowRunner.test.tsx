@@ -6,7 +6,9 @@ import { mr } from '../domain/strings.mr';
 import { estimateMs } from '../domain/flow/timing';
 import { defaultSettings } from '../storage/settings';
 import type { Item } from '../domain/types';
-import { useFlowRunner, type AudioPort, type Clock, type MicPort, type SpeechPort } from './useFlowRunner';
+import { shouldForwardLongHa, useFlowRunner, type AudioPort, type Clock, type MicPort, type SpeechPort } from './useFlowRunner';
+import { buildFlowContext } from '../domain/flow/options';
+import { initialState, reduce } from '../domain/flow/machine';
 
 const manifest: ClipManifest = { urlFor: () => null };
 
@@ -32,6 +34,33 @@ function hangingAudio(): AudioPort {
     on: () => () => undefined,
   };
 }
+
+describe('long हा forwarding', () => {
+  it('forwards only while तातडीचं is the offered option', () => {
+    const ctx = buildFlowContext({
+      items: [
+        {
+          id: 'stick',
+          categoryId: 'needs',
+          labelMr: 'काठी',
+          defaultOrder: 0,
+          archived: false,
+          createdAt: 0,
+          updatedAt: 0,
+        },
+      ],
+      responseMode: 'voice',
+      cycles: 1,
+      itemsPerPage: 4,
+      listenMs: 2500,
+    });
+    const urgent = reduce(reduce(initialState, { type: 'START' }, ctx), { type: 'CLIP_ENDED' }, ctx);
+    expect(shouldForwardLongHa(urgent, ctx, false)).toBe(true);
+    expect(shouldForwardLongHa(urgent, ctx, true)).toBe(false);
+    const needs = reduce(urgent, { type: 'TOUCH_SELECT', optionId: 'needs' }, ctx);
+    expect(shouldForwardLongHa(needs, ctx, false)).toBe(false);
+  });
+});
 
 describe('useFlowRunner', () => {
   afterEach(() => {
@@ -110,7 +139,7 @@ describe('useFlowRunner', () => {
     };
     const stick: Item = {
       id: 'stick',
-      categoryId: 'use',
+      categoryId: 'needs',
       labelMr: 'काठी',
       defaultOrder: 0,
       archived: false,
@@ -151,7 +180,7 @@ describe('useFlowRunner', () => {
     expect(calls.at(-1)).toBe('arm');
 
     act(() => {
-      result.current.select('use');
+      result.current.select('needs');
     });
     expect(result.current.state).toMatchObject({ kind: 'scan', level: 'item', phase: 'speaking' });
     expect(calls.at(-1)).toBe('disarm');

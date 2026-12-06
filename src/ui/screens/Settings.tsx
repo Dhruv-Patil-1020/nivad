@@ -14,8 +14,10 @@ import {
 } from 'react-aria-components';
 import { secondsLabel } from '../../domain/format';
 import { mr } from '../../domain/strings.mr';
-import type { ResponseMode } from '../../domain/types';
+import type { PhotoSize, ResponseMode } from '../../domain/types';
 import { useSettings } from '../../hooks/useSettings';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { clearAnswerRecording, listAnswerBacks, saveAnswerRecording } from '../../storage/answerBacks';
 import { resetDemoData } from '../../storage/items';
 import { updateSettings } from '../../storage/settings';
 import { VoiceRecorder } from '../components/VoiceRecorder';
@@ -48,6 +50,7 @@ const modeExplain: Record<ResponseMode, string> = {
 
 export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
   const settings = useSettings();
+  const answerBacks = useLiveQuery(() => listAnswerBacks(), []) ?? [];
   const [draft, setDraft] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -159,6 +162,70 @@ export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
           </span>
           <span>{mr['debug.title']}</span>
         </Switch>
+        <RadioGroup
+          aria-label={mr['settings.photos']}
+          value={settings.photosEnabled ? settings.photoSize : 'off'}
+          onChange={(value) => {
+            const photoSize = value as PhotoSize;
+            void patch(
+              photoSize === 'off'
+                ? { photoSize: 'off', photosEnabled: false }
+                : { photoSize, photosEnabled: true },
+            );
+          }}
+          className="flex flex-col gap-3"
+        >
+          <Label className="text-body-lg font-[700]">{mr['settings.photos']}</Label>
+          <span className="text-caption text-ink-muted">{mr['settings.photos.hint']}</span>
+          {(
+            [
+              ['off', mr['settings.photos.off']],
+              ['medium', mr['settings.photos.medium']],
+              ['large', mr['settings.photos.large']],
+            ] as const
+          ).map(([value, label]) => (
+            <Radio key={value} value={value} className="option-radio">
+              <span className="text-body-lg font-[700]">{label}</span>
+            </Radio>
+          ))}
+        </RadioGroup>
+        <Switch
+          isSelected={settings.callBellLongPressOnly}
+          onChange={(selected) => void patch({ callBellLongPressOnly: selected })}
+          className="switch-row"
+        >
+          <span className="switch-track" aria-hidden="true">
+            <span className="switch-thumb" />
+          </span>
+          <span>{mr['settings.callbell.longOnly']}</span>
+        </Switch>
+        <Switch
+          isSelected={settings.badDayMode}
+          onChange={(selected) => void patch({ badDayMode: selected })}
+          className="switch-row"
+        >
+          <span className="switch-track" aria-hidden="true">
+            <span className="switch-thumb" />
+          </span>
+          <span>{mr['badDay.toggle']}</span>
+        </Switch>
+        <section className="flex flex-col gap-4">
+          <h3 className="text-body-lg font-[700]">{mr['settings.answerBack']}</h3>
+          {answerBacks.map((clip) => (
+            <div key={clip.id} className="flex flex-col gap-2">
+              <p className="text-body font-[700]">{clip.label}</p>
+              <VoiceRecorder
+                recording={clip.recording}
+                recordingMime={clip.recordingMime}
+                onChange={(result) => {
+                  void (result
+                    ? saveAnswerRecording(clip.id, result.blob, result.mime)
+                    : clearAnswerRecording(clip.id));
+                }}
+              />
+            </div>
+          ))}
+        </section>
         <section className="flex flex-col gap-3">
           <h3 className="text-body-lg font-[700]">{mr['prompt.record']}</h3>
           <VoiceRecorder

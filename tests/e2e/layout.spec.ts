@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixture';
-import { startTouch } from './touch';
+import { openOffered, startTouch } from './touch';
 
 const viewports = [
   { width: 320, height: 640, row: 'phone-portrait' },
@@ -101,7 +101,7 @@ for (const viewport of viewports) {
   test(`communicate layout ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await startTouch(page);
-    const option = page.getByRole('button', { name: 'वापरायची वस्तू' });
+    const option = page.getByRole('button', { name: 'तातडीचं', exact: true });
     await expect(option).toBeVisible();
     await expect(page.locator('[data-flow-state="scan.listening"]')).toBeVisible();
     await expect(page.getByText('ऐकतोय…')).toBeVisible();
@@ -121,7 +121,7 @@ for (const viewport of viewports) {
     expect(scan.scrollHeight, `vertical ${scan.scrollHeight} > ${scan.innerHeight}`).toBeLessThanOrEqual(
       scan.innerHeight + 1,
     );
-    expect(scan.label.startsWith('वापरायची वस्तू'), scan.label).toBe(true);
+    expect(scan.label.startsWith('तातडीचं'), scan.label).toBe(true);
     expect(scan.labelClipped, scan.label).toBe(false);
     expect(scan.fixedCoversFocus, 'fixed bar covers the focused stage').toBe(false);
     expect(scan.buttonHeights.length).toBeGreaterThan(0);
@@ -140,7 +140,7 @@ for (const viewport of viewports) {
     expect(scan.outlineStyle).not.toBe('none');
     expect(Number.parseFloat(scan.outlineWidth)).toBeGreaterThanOrEqual(3);
 
-    await option.click();
+    await openOffered(page, 'गरजा');
     await page.getByRole('button', { name: 'काठी' }).click();
     await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
     await expect(page.locator('[data-bedside="item"]')).toBeVisible();

@@ -14,7 +14,7 @@ const stick: Option = {
 
 describe('OptionStage', () => {
   it('renders the photo with the Marathi label as its alt', () => {
-    render(<OptionStage option={stick} frame="speaking" />);
+    render(<OptionStage option={stick} frame="speaking" showPhoto />);
     const photo = screen.getByRole('img', { name: 'काठी' });
     expect(photo).toHaveAttribute('src', expect.stringContaining('demo/stick.jpg'));
     expect(photo).toHaveClass('stage-photo-img');

@@ -1,6 +1,6 @@
 import { estimateMs } from '../../domain/flow/timing';
 
-export type ListedVoice = { lang: string };
+export type ListedVoice = { lang: string; localService?: boolean };
 
 export function normaliseLang(lang: string): string {
   return lang.toLowerCase().replaceAll('_', '-');
@@ -12,7 +12,8 @@ export function hasMarathiVoice(voices: readonly ListedVoice[]): boolean {
 }
 
 export function pickMarathiVoice<T extends ListedVoice>(voices: readonly T[]): T | null {
-  return voices.find((voice) => normaliseLang(voice.lang).startsWith('mr')) ?? null;
+  const marathi = voices.filter((voice) => normaliseLang(voice.lang).startsWith('mr'));
+  return marathi.find((voice) => voice.localService === true) ?? marathi[0] ?? null;
 }
 
 export function getMarathiVoice(timeoutMs = 1500): Promise<SpeechSynthesisVoice | null> {

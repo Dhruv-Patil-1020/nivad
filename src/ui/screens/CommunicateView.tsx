@@ -9,6 +9,7 @@ import {
   levelLabel,
 } from '../../domain/flow/selectors';
 import { mr } from '../../domain/strings.mr';
+import type { AnswerBackId, PhotoSize } from '../../domain/types';
 import { BigButton } from '../components/BigButton';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { MicMeter } from '../components/MicMeter';
@@ -23,6 +24,16 @@ export type CommunicateActions = {
   onSomethingElse: () => void;
   onYes: () => void;
   onNo: () => void;
+  onUnsure: () => void;
+  onBack: () => void;
+  onCallBell: () => void;
+  onCallBellStop: () => void;
+  onAnswerBack: (id: AnswerBackId) => void;
+  onOpenToday: () => void;
+  onToggleBadDay: () => void;
+  badDayMode: boolean;
+  showPhotos: boolean;
+  photoSize: PhotoSize;
   onStop: () => void;
   onRestart: () => void;
   onAddItem: () => void;
@@ -56,7 +67,7 @@ type CommunicateViewProps = CommunicateActions & {
 
 const quietLevel: VoiceLevelSource = { readLevel: () => 0 };
 
-type BedsideState = Extract<FlowState, { kind: 'prompt' | 'scan' | 'possible' | 'readback' | 'confirm' | 'result' }>;
+type BedsideState = Extract<FlowState, { kind: 'prompt' | 'scan' | 'possible' | 'readback' | 'confirm' | 'result' | 'callBell' }>;
 
 /** Spoken steps share one bedside layout. The remaining states are plain caregiver screens. */
 function isBedside(state: FlowState): state is BedsideState {
@@ -66,7 +77,8 @@ function isBedside(state: FlowState): state is BedsideState {
     state.kind === 'possible' ||
     state.kind === 'readback' ||
     state.kind === 'confirm' ||
-    state.kind === 'result'
+    state.kind === 'result' ||
+    state.kind === 'callBell'
   );
 }
 
@@ -90,6 +102,16 @@ export function CommunicateView({
   onSomethingElse,
   onYes,
   onNo,
+  onUnsure,
+  onBack,
+  onCallBell,
+  onCallBellStop,
+  onAnswerBack,
+  onOpenToday,
+  onToggleBadDay,
+  badDayMode,
+  showPhotos,
+  photoSize,
   onStop,
   onRestart,
   onAddItem,
@@ -119,7 +141,7 @@ export function CommunicateView({
     };
   }
 
-  const controls = controlsFor(state);
+  const controls = controlsFor(state, ctx);
 
   if (isBedside(state)) {
     return (
@@ -138,6 +160,16 @@ export function CommunicateView({
         onSomethingElse={onSomethingElse}
         onYes={onConfirmPress(onYes)}
         onNo={onConfirmPress(onNo)}
+        onUnsure={onConfirmPress(onUnsure)}
+        onBack={onBack}
+        onCallBell={onCallBell}
+        onCallBellStop={onCallBellStop}
+        onAnswerBack={onAnswerBack}
+        onOpenToday={onOpenToday}
+        onToggleBadDay={onToggleBadDay}
+        badDayMode={badDayMode}
+        showPhotos={showPhotos}
+        photoSize={photoSize}
         onStop={onStop}
         onRestart={onRestart}
         onUseTouch={onUseTouch}
@@ -197,7 +229,9 @@ export function CommunicateView({
               </BigButton>
             </div>
           ) : null}
-          {state.kind === 'paused' ? <h1 className="prompt-title">{mr['paused.ask']}</h1> : null}
+          {state.kind === 'paused' ? (
+            <h1 className="prompt-title">{state.reason === 'silent' ? mr['paused.silent'] : mr['paused.ask']}</h1>
+          ) : null}
           {state.kind === 'error' ? (
             <ErrorBanner
               message={errorSentence(state.reason)}

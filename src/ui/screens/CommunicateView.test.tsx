@@ -12,7 +12,7 @@ import { CommunicateView, confirmPointerGuardMs, type CommunicateActions } from 
 
 const stick: Item = {
   id: 'stick',
-  categoryId: 'use',
+  categoryId: 'needs',
   labelMr: 'काठी',
   defaultOrder: 0,
   archived: false,
@@ -35,6 +35,16 @@ function actions(over: Partial<CommunicateActions> = {}): CommunicateActions {
     onSomethingElse: () => undefined,
     onYes: () => undefined,
     onNo: () => undefined,
+    onUnsure: () => undefined,
+    onBack: () => undefined,
+    onCallBell: () => undefined,
+    onCallBellStop: () => undefined,
+    onAnswerBack: () => undefined,
+    onOpenToday: () => undefined,
+    onToggleBadDay: () => undefined,
+    badDayMode: false,
+    showPhotos: false,
+    photoSize: 'off',
     onStop: () => undefined,
     onRestart: () => undefined,
     onAddItem: () => undefined,
@@ -64,7 +74,7 @@ function renderState(
 function confirmState(): FlowState {
   const prompt = reduce(initialState, { type: 'START' }, ctx);
   const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
-  const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'use' }, ctx);
+  const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'needs' }, ctx);
   return reduce(reduce(reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, ctx), { type: 'CLIP_ENDED' }, ctx), {
     type: 'CLIP_ENDED',
   }, ctx);
@@ -74,7 +84,7 @@ function states(): FlowState[] {
   const prompt = reduce(initialState, { type: 'START' }, ctx);
   const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
   const listening = reduce(speaking, { type: 'CLIP_ENDED' }, ctx);
-  const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'use' }, ctx);
+  const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'needs' }, ctx);
   const possible = reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, ctx);
   const readback = reduce(possible, { type: 'CLIP_ENDED' }, ctx);
   const confirm = reduce(readback, { type: 'CLIP_ENDED' }, ctx);
@@ -105,7 +115,7 @@ describe('Communicate controls', () => {
   it('matches the confirm, scan, paused, and error bars', () => {
     const prompt = reduce(initialState, { type: 'START' }, ctx);
     const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
-    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'use' }, ctx);
+    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'needs' }, ctx);
     const confirm = reduce(reduce(reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, ctx), { type: 'CLIP_ENDED' }, ctx), {
       type: 'CLIP_ENDED',
     }, ctx);
@@ -135,7 +145,7 @@ describe('Communicate controls', () => {
     const onYes = vi.fn();
     const prompt = reduce(initialState, { type: 'START' }, ctx);
     const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
-    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'use' }, ctx);
+    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'needs' }, ctx);
     const confirm = reduce(
       reduce(reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, ctx), { type: 'CLIP_ENDED' }, ctx),
       { type: 'CLIP_ENDED' },
@@ -162,7 +172,7 @@ describe('Communicate controls', () => {
     const prompt = reduce(initialState, { type: 'START' }, voice);
     const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, voice);
     const listening = reduce(speaking, { type: 'CLIP_ENDED' }, voice);
-    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'use' }, voice);
+    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'needs' }, voice);
     const possible = reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, voice);
     render(
       <CommunicateView
@@ -204,7 +214,7 @@ describe('Communicate controls', () => {
     const heard = reduce(
       reduce(reduce(reduce(reduce(initialState, { type: 'START' }, caregiver), { type: 'CLIP_ENDED' }, caregiver), {
         type: 'TOUCH_SELECT',
-        optionId: 'use',
+        optionId: 'needs',
       }, caregiver), { type: 'TOUCH_SELECT', optionId: 'stick' }, caregiver),
       { type: 'CLIP_ENDED' },
       caregiver,
@@ -305,7 +315,7 @@ describe('Communicate controls', () => {
     });
     const prompt = reduce(initialState, { type: 'START' }, rich);
     const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, rich);
-    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'use' }, rich);
+    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'needs' }, rich);
     const listening = reduce(items, { type: 'CLIP_ENDED' }, rich);
     const view = render(
       <CommunicateView

@@ -11,7 +11,7 @@ test('silence runs to paused with no possible selection @silence', async ({ page
         if ((await page.locator('[data-flow-state="possible"]').count()) > 0) sawPossible = true;
         return page.locator('[data-flow-state="paused"]').count();
       },
-      { timeout: 45_000, intervals: [100] },
+      { timeout: 55_000, intervals: [100] },
     )
     .toBeGreaterThan(0);
   expect(sawPossible).toBe(false);

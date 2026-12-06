@@ -109,7 +109,7 @@ export function ItemEditor({ itemId, initialCategoryId = null, onCancel, onSaved
                 : {
                     labelMr: '',
                     labelEn: '',
-                    categoryId: initialCategoryId ?? 'use',
+                    categoryId: initialCategoryId ?? 'needs',
                   }
             }
             onSubmit={(values) => {

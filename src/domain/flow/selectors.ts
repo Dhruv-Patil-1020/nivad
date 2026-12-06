@@ -18,6 +18,8 @@ export type ControlFlags = {
   somethingElse: boolean;
   yes: boolean;
   no: boolean;
+  unsure: boolean;
+  back: boolean;
   restart: boolean;
   askAgain: boolean;
   done: boolean;
@@ -30,6 +32,8 @@ const noControls: ControlFlags = {
   somethingElse: false,
   yes: false,
   no: false,
+  unsure: false,
+  back: false,
   restart: false,
   askAgain: false,
   done: false,
@@ -101,7 +105,7 @@ export function errorSentence(reason: MicErrorReason): string {
   return mr['err.mic-busy'];
 }
 
-export function controlsFor(state: FlowState): ControlFlags {
+export function controlsFor(state: FlowState, ctx?: { badDayMode?: boolean }): ControlFlags {
   switch (state.kind) {
     case 'prompt':
       return { ...noControls, stop: true, indicator: 'speaking' };
@@ -109,7 +113,8 @@ export function controlsFor(state: FlowState): ControlFlags {
       return {
         ...noControls,
         stop: true,
-        somethingElse: true,
+        somethingElse: ctx?.badDayMode !== true,
+        back: state.level === 'item',
         indicator: state.phase === 'listening' && state.noiseNotice ? 'noisy' : state.phase === 'listening' ? 'listening' : 'speaking',
       };
     case 'possible':
@@ -122,8 +127,12 @@ export function controlsFor(state: FlowState): ControlFlags {
         stop: true,
         yes: true,
         no: true,
+        unsure: true,
+        back: true,
         indicator: state.heardHa ? 'heard' : 'confirm',
       };
+    case 'callBell':
+      return { ...noControls, stop: true, indicator: 'confirm' };
     case 'somethingElse':
       return { ...noControls, stop: true };
     case 'paused':
@@ -164,7 +173,9 @@ export function announcementFor(
     case 'somethingElse':
       return { text: mr['cat.else'], politeness: 'polite' };
     case 'paused':
-      return { text: mr['paused.ask'], politeness: 'polite' };
+      return { text: state.reason === 'silent' ? mr['paused.silent'] : mr['paused.ask'], politeness: 'polite' };
+    case 'callBell':
+      return { text: mr['cat.urgent'], politeness: 'assertive' };
     case 'error':
       return { text: errorSentence(state.reason), politeness: 'assertive' };
     case 'stopped':

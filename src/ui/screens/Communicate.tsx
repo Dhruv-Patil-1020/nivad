@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { isVoiceMode } from '../../audio/input/micStream';
 import { mr } from '../../domain/strings.mr';
+import { photosShown } from '../../domain/photos';
 import { readRunOverride } from '../../domain/flow/testOverride';
 import { currentOption, flowStateName, keyAction } from '../../domain/flow/selectors';
 import type { CategoryId } from '../../domain/types';
-import type { Event, MicErrorReason } from '../../domain/flow/events';
-import { useFlowRunner } from '../../hooks/useFlowRunner';
+import type { Event, FlowContext, FlowState, MicErrorReason } from '../../domain/flow/events';
+import { shouldForwardLongHa, useFlowRunner } from '../../hooks/useFlowRunner';
 import { useSettingsState } from '../../hooks/useSettings';
 import { useVocalSwitch } from '../../hooks/useVocalSwitch';
+import { answerBackRequest, listAnswerBacks } from '../../storage/answerBacks';
 import { resolveResponseMode } from '../../storage/sessionMode';
+import { updateSettings } from '../../storage/settings';
+import { TodayDrawer } from '../components/TodayDrawer';
 import { LiveRegion } from '../components/LiveRegion';
 import { StopButton } from '../components/StopButton';
 import { CommunicateView, confirmPointerGuardMs } from './CommunicateView';
@@ -25,6 +29,12 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
   const { settings, loaded: settingsLoaded } = useSettingsState();
   const [touchNow, setTouchNow] = useState(false);
   const [micError, setMicError] = useState<MicErrorReason | null>(null);
+  const [todayOpen, setTodayOpen] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
+  const flowRef = useRef<{ state: FlowState; ctx: FlowContext | null }>({
+    state: { kind: 'idle' },
+    ctx: null,
+  });
   const search = typeof window === 'undefined' ? '' : window.location.search;
   const override = readRunOverride(search);
   const mode = touchNow ? 'touch' : resolveResponseMode(override.mode, settings.responseMode);
@@ -34,15 +44,22 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     noiseSuppression: settings.noiseSuppression,
     onSound: () => dispatchRef.current({ type: 'SOUND' }),
     onSustained: () => dispatchRef.current({ type: 'SUSTAINED_NOISE' }),
+    onLongSound: () => {
+      const live = flowRef.current;
+      if (!shouldForwardLongHa(live.state, live.ctx, settings.callBellLongPressOnly)) return;
+      dispatchRef.current({ type: 'CALL_BELL', method: 'voice' });
+    },
     onError: (reason) => setMicError(reason),
   });
   const runner = useFlowRunner({
     initialGuessId,
     initialCategoryId,
+    reloadToken,
     onStopped: onHome,
     mic: vocal.mic,
   });
   dispatchRef.current = runner.dispatch;
+  flowRef.current = { state: runner.state, ctx: runner.ctx };
 
   useEffect(() => {
     if (!micError || !runner.ready) return;
@@ -52,6 +69,14 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const target = event.target instanceof HTMLElement ? event.target : null;
+      if (todayOpen) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          setTodayOpen(false);
+          setReloadToken((token) => token + 1);
+        }
+        return;
+      }
       if (event.key === 'Escape') {
         event.preventDefault();
         runner.stop();
@@ -76,7 +101,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [runner]);
+  }, [runner, todayOpen]);
 
   if (!runner.ctx) {
     return (
@@ -96,7 +121,10 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
         ? (runner.ctx.categories[runner.state.categoryIndex]?.option.categoryId ?? null)
         : null;
 
+  const pictures = photosShown(settings);
+
   return (
+    <>
     <CommunicateView
       state={runner.state}
       ctx={runner.ctx}
@@ -111,6 +139,26 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
       onSomethingElse={runner.somethingElse}
       onYes={runner.confirmYes}
       onNo={runner.confirmNo}
+      onUnsure={runner.confirmUnsure}
+      onBack={runner.back}
+      onCallBell={runner.callBell}
+      onCallBellStop={runner.stopCallBell}
+      onAnswerBack={(id) => {
+        void listAnswerBacks().then((clips) => {
+          const clip = clips.find((row) => row.id === id);
+          if (!clip) return;
+          runner.playAside(answerBackRequest(clip));
+        });
+      }}
+      onOpenToday={() => setTodayOpen(true)}
+      onToggleBadDay={() => {
+        void updateSettings({ badDayMode: !settings.badDayMode }).then(() => {
+          setReloadToken((token) => token + 1);
+        });
+      }}
+      badDayMode={settings.badDayMode}
+      showPhotos={pictures}
+      photoSize={settings.photoSize}
       confirmPointerGuardMs={confirmPointerGuardMs(override.testTiming)}
       onStop={runner.stop}
       onRestart={runner.restart}
@@ -121,5 +169,13 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
       }}
       level={{ readLevel: vocal.readLevel }}
     />
+    <TodayDrawer
+      open={todayOpen}
+      onClose={() => {
+        setTodayOpen(false);
+        setReloadToken((token) => token + 1);
+      }}
+    />
+    </>
   );
 }

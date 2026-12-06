@@ -13,7 +13,7 @@ describe('History', () => {
     const now = Date.now();
     await db.items.add({
       id: 'tea',
-      categoryId: 'food',
+      categoryId: 'needs',
       labelMr: 'चहा',
       defaultOrder: 0,
       archived: 0,
@@ -21,8 +21,8 @@ describe('History', () => {
       updatedAt: now,
     });
     await db.selections.bulkAdd([
-      { id: 'a', itemId: 'tea', categoryId: 'food', at: now, bucket: 'morning', outcome: 'confirmed', method: 'touch' },
-      { id: 'b', itemId: 'tea', categoryId: 'food', at: now - 1000, bucket: 'morning', outcome: 'rejected', method: 'touch' },
+      { id: 'a', itemId: 'tea', categoryId: 'needs', at: now, bucket: 'morning', outcome: 'confirmed', method: 'touch' },
+      { id: 'b', itemId: 'tea', categoryId: 'needs', at: now - 1000, bucket: 'morning', outcome: 'rejected', method: 'touch' },
     ]);
     render(<HistoryScreen onBack={() => undefined} />);
     expect(await screen.findByRole('heading', { name: 'का पहिलं?' })).toBeInTheDocument();

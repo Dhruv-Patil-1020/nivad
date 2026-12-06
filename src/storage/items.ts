@@ -1,4 +1,4 @@
-import type { CategoryId, Item } from '../domain/types';
+import { canonicalCategoryId, type CategoryId, type Item } from '../domain/types';
 import { buildSeedItems } from '../domain/seed';
 import { db, omitUndefined, rememberWrite, type StoredItem } from './db';
 import { defaultSettings } from './settings';
@@ -25,7 +25,24 @@ function toStored(item: Item): StoredItem {
 }
 
 function fromStored(row: StoredItem): Item {
-  return { ...row, archived: row.archived === 1 };
+  return { ...row, categoryId: canonicalCategoryId(String(row.categoryId)), archived: row.archived === 1 };
+}
+
+async function migrateLegacyCategories(): Promise<boolean> {
+  let wrote = false;
+  await db.items.toCollection().modify((row: { categoryId?: string }) => {
+    if (row.categoryId === 'use' || row.categoryId === 'food') {
+      row.categoryId = 'needs';
+      wrote = true;
+    }
+  });
+  await db.selections.toCollection().modify((row: { categoryId?: string }) => {
+    if (row.categoryId === 'use' || row.categoryId === 'food') {
+      row.categoryId = 'needs';
+      wrote = true;
+    }
+  });
+  return wrote;
 }
 
 function trimmedLabel(label: string): string {
@@ -128,7 +145,7 @@ async function fillMissingSeedPhotos(now: number): Promise<boolean> {
 
 export async function ensureSeed(now = Date.now()): Promise<void> {
   let wrote = false;
-  await db.transaction('rw', db.items, db.settings, async () => {
+  await db.transaction('rw', db.items, db.selections, db.settings, async () => {
     const existing = await db.settings.get('settings');
     if (!existing?.seededAt) {
       await db.items.bulkAdd(buildSeedItems(now).map(toStored));
@@ -142,13 +159,14 @@ export async function ensureSeed(now = Date.now()): Promise<void> {
       );
       wrote = true;
     }
+    if (await migrateLegacyCategories()) wrote = true;
     if (await fillMissingSeedPhotos(now)) wrote = true;
   });
   if (wrote) rememberWrite();
 }
 
 export async function resetDemoData(now = Date.now()): Promise<void> {
-  await db.transaction('rw', db.items, db.settings, async () => {
+  await db.transaction('rw', db.items, db.selections, db.settings, async () => {
     await db.items.clear();
     await db.items.bulkAdd(buildSeedItems(now).map(toStored));
     const existing = await db.settings.get('settings');

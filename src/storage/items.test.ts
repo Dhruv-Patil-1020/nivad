@@ -18,8 +18,8 @@ describe('items', () => {
       value: { persist },
     });
 
-    await addItem({ categoryId: 'use', labelMr: 'एक' });
-    await addItem({ categoryId: 'use', labelMr: 'दोन' });
+    await addItem({ categoryId: 'needs', labelMr: 'एक' });
+    await addItem({ categoryId: 'needs', labelMr: 'दोन' });
 
     expect(persist).toHaveBeenCalledTimes(1);
   });
@@ -29,7 +29,7 @@ describe('items', () => {
     const photo = new NodeBlob([Uint8Array.from([1, 2, 3, 4])], { type: 'image/jpeg' }) as unknown as Blob;
     const recording = new NodeBlob([Uint8Array.from([9, 9, 9])], { type: 'audio/webm' }) as unknown as Blob;
     const created = await addItem({
-      categoryId: 'use',
+      categoryId: 'needs',
       labelMr: 'छत्री',
       labelEn: 'umbrella',
       photo,
@@ -55,12 +55,12 @@ describe('items', () => {
   });
 
   it('lists one category and skips archived rows', async () => {
-    await addItem({ categoryId: 'use', labelMr: 'अ' });
-    const hidden = await addItem({ categoryId: 'use', labelMr: 'ब' });
+    await addItem({ categoryId: 'needs', labelMr: 'अ' });
+    const hidden = await addItem({ categoryId: 'needs', labelMr: 'ब' });
     await updateItem(hidden.id, { archived: true });
-    await addItem({ categoryId: 'food', labelMr: 'क' });
+    await addItem({ categoryId: 'body', labelMr: 'क' });
 
-    expect((await listItems('use')).map((item) => item.labelMr)).toEqual(['अ']);
+    expect((await listItems('needs')).map((item) => item.labelMr)).toEqual(['अ']);
     expect((await listItems()).map((item) => item.labelMr).sort()).toEqual(['अ', 'क']);
   });
 
@@ -71,8 +71,8 @@ describe('items', () => {
     expect(await listItems()).toHaveLength(seedSpecs.length);
 
     await updateSettings({ personName: 'आई' });
-    const extra = await addItem({ categoryId: 'food', labelMr: 'भाकरी' });
-    const stick = (await listItems('use')).find((item) => item.labelMr === 'काठी');
+    const extra = await addItem({ categoryId: 'needs', labelMr: 'भाकरी' });
+    const stick = (await listItems('needs')).find((item) => item.labelMr === 'काठी');
     expect(stick).toBeTruthy();
     await deleteItem(stick!.id);
     await ensureSeed();

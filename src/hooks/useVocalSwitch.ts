@@ -15,6 +15,7 @@ type VocalSwitchOptions = {
   noiseSuppression: boolean;
   onSound: () => void;
   onSustained: () => void;
+  onLongSound?: () => void;
   onError: (reason: MicErrorReason) => void;
 };
 
@@ -27,9 +28,11 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
 } {
   const onSoundRef = useRef(options.onSound);
   const onSustainedRef = useRef(options.onSustained);
+  const onLongSoundRef = useRef(options.onLongSound);
   const onErrorRef = useRef(options.onError);
   onSoundRef.current = options.onSound;
   onSustainedRef.current = options.onSustained;
+  onLongSoundRef.current = options.onLongSound;
   onErrorRef.current = options.onError;
 
   const armRef = useRef(false);
@@ -81,6 +84,7 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
         const detector = new VocalDetector({
           noiseFloorDb: stored.calibration?.noiseFloorDb,
           marginDb: stored.calibration?.marginDb,
+          longHaThresholdMs: 2000,
         });
         detectorRef.current = detector;
         if (armRef.current) detector.arm();
@@ -110,6 +114,9 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
             } else if (event.type === 'sustained') {
               onSustainedRef.current();
               note('sustained');
+            } else if (event.type === 'longSound') {
+              onLongSoundRef.current?.();
+              note('long');
             }
           }
         });

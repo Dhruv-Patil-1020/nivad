@@ -31,7 +31,7 @@ describe('App navigation', () => {
     await user.click(screen.getByRole('button', { name: 'वस्तू' }));
 
     expect(await screen.findByRole('button', { name: '+ नवीन वस्तू' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { level: 2, name: 'वापरायची वस्तू' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'गरजा' })).toBeInTheDocument();
   });
 
   it('opens settings with the demo reset', async () => {

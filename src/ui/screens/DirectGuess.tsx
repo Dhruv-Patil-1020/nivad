@@ -3,6 +3,7 @@ import { Input, Label, TextField } from 'react-aria-components';
 import { ArrowLeft } from 'lucide-react';
 import { isVoiceMode, primeMic } from '../../audio/input/micStream';
 import { unlockAudio } from '../../audio/output/player';
+import { photosShown } from '../../domain/photos';
 import { readRunOverride } from '../../domain/flow/testOverride';
 import { mr } from '../../domain/strings.mr';
 import type { Item } from '../../domain/types';
@@ -50,6 +51,7 @@ export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
             <GuessButton
               key={item.id}
               item={item}
+              showPhoto={photosShown(settings)}
               onPress={() => {
                 unlockAudio();
                 const override = readRunOverride(window.location.search);
@@ -66,13 +68,13 @@ export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
   );
 }
 
-function GuessButton({ item, onPress }: { item: Item; onPress: () => void }) {
+function GuessButton({ item, onPress, showPhoto }: { item: Item; onPress: () => void; showPhoto: boolean }) {
   const blobUrl = useBlobUrl(item.photo);
   const src = blobUrl ?? (item.seedPhotoUrl ? resolvePublicPath(item.seedPhotoUrl) : undefined);
   const Icon = iconFor(item.icon);
   return (
     <BigButton variant="secondary" className="guess-row w-full justify-start" style={{ minHeight: '72px' }} onPress={onPress}>
-      {src ? (
+      {showPhoto && src ? (
         <img src={src} alt="" className="guess-photo content-photo" />
       ) : (
         <Icon aria-hidden="true" absoluteStrokeWidth size={28} strokeWidth={2} className="text-primary" />

@@ -9,43 +9,69 @@ export type CategoryDefinition = {
   icon: string;
   defaultOrder: number;
   resultClipKey: MarathiKey;
+  /** Caregivers can store belongings here. आज and काही ऐकलं का? use today cards. */
+  holdsItems: boolean;
 };
 
-/** Tie order from the blueprint: use, food, body, person. */
+/** Topic order: urgent, then आज, then the rest. Scan does not reshuffle this. */
 export const categories: readonly CategoryDefinition[] = [
   {
-    id: 'use',
-    labelMr: mr['cat.use'],
-    labelEn: 'Things to use',
-    icon: 'Hand',
+    id: 'urgent',
+    labelMr: mr['cat.urgent'],
+    labelEn: 'Call bell',
+    icon: 'Bell',
     defaultOrder: 0,
-    resultClipKey: 'clip.want',
+    resultClipKey: 'clip.say',
+    holdsItems: false,
   },
   {
-    id: 'food',
-    labelMr: mr['cat.food'],
-    labelEn: 'Food and drink',
-    icon: 'Utensils',
+    id: 'today',
+    labelMr: mr['cat.today'],
+    labelEn: 'Today',
+    icon: 'Sun',
     defaultOrder: 1,
     resultClipKey: 'clip.want',
+    holdsItems: false,
+  },
+  {
+    id: 'heard',
+    labelMr: mr['cat.heard'],
+    labelEn: 'Something I heard',
+    icon: 'Ear',
+    defaultOrder: 2,
+    resultClipKey: 'clip.say',
+    holdsItems: false,
   },
   {
     id: 'body',
     labelMr: mr['cat.body'],
-    labelEn: 'Body and comfort',
+    labelEn: 'Body',
     icon: 'Bed',
-    defaultOrder: 2,
+    defaultOrder: 3,
     resultClipKey: 'clip.say',
+    holdsItems: true,
+  },
+  {
+    id: 'needs',
+    labelMr: mr['cat.needs'],
+    labelEn: 'Needs',
+    icon: 'Hand',
+    defaultOrder: 4,
+    resultClipKey: 'clip.want',
+    holdsItems: true,
   },
   {
     id: 'person',
     labelMr: mr['cat.person'],
     labelEn: 'A person',
     icon: 'Users',
-    defaultOrder: 3,
+    defaultOrder: 5,
     resultClipKey: 'clip.call',
+    holdsItems: true,
   },
 ];
+
+export const itemCategories = categories.filter((category) => category.holdsItems);
 
 /**
  * "दुसरं काही" moves to the next page or the something-else panel.

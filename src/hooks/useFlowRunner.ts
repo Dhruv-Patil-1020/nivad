@@ -8,18 +8,32 @@ import { timeBucket } from '../domain/bucket';
 import type { Effect, Event, FlowContext, FlowState } from '../domain/flow/events';
 import { effectsFor, initialState, reduce, timerKey } from '../domain/flow/machine';
 import { buildFlowContext } from '../domain/flow/options';
+import { currentOption } from '../domain/flow/selectors';
 import { readRunOverride } from '../domain/flow/testOverride';
 import { cappedMs } from '../domain/flow/timing';
 import { mr } from '../domain/strings.mr';
 import type { CategoryId, Item, Selection, Settings, VoicePreference } from '../domain/types';
 import { addSelection, listSelections } from '../storage/history';
 import { ensureSeed, listItems } from '../storage/items';
+import { listTodayCards } from '../storage/today';
 import { resolveResponseMode, setSessionTouch } from '../storage/sessionMode';
 import { getSettings } from '../storage/settings';
 
 export type AudioPort = Pick<AudioPlayer, 'unlock' | 'play' | 'stop' | 'on'> & {
   playTone?(ms: number): Promise<void>;
+  startChime?(): void;
+  stopChime?(): void;
 };
+
+/** A long हा rings तातडीचं only while that option is the one being offered. */
+export function shouldForwardLongHa(
+  state: FlowState,
+  ctx: FlowContext | null,
+  longPressOnly: boolean,
+): boolean {
+  if (longPressOnly || !ctx || state.kind !== 'scan') return false;
+  return currentOption(state, ctx)?.kind === 'call-bell';
+}
 
 export type SpeechPort = {
   speak(text: string): Promise<void>;
@@ -59,6 +73,7 @@ export type RunnerSnapshot = {
   items: Item[];
   settings: Settings;
   selections?: Selection[];
+  todayCards?: Awaited<ReturnType<typeof listTodayCards>>;
 };
 
 type WaitBox = { id: number; resolve: (ok: boolean) => void };
@@ -74,13 +89,19 @@ export type FlowRunnerOptions = {
   manifest?: ClipManifest;
   initialGuessId?: string | null;
   initialCategoryId?: CategoryId | null;
+  reloadToken?: number;
   onStopped?: () => void;
 };
 
 async function defaultLoad(): Promise<RunnerSnapshot> {
   await ensureSeed();
-  const [items, settings, selections] = await Promise.all([listItems(), getSettings(), listSelections()]);
-  return { items, settings, selections };
+  const [items, settings, selections, todayCards] = await Promise.all([
+    listItems(),
+    getSettings(),
+    listSelections(),
+    listTodayCards(),
+  ]);
+  return { items, settings, selections, todayCards };
 }
 
 function isAudioFailed(state: FlowState): boolean {
@@ -235,6 +256,19 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
         setCaption(null);
         await playCapped(voice);
         if (generation.current !== gen) return;
+        if (effect.follow && (voice.kind === 'blob' || voice.kind === 'url')) {
+          const follow = resolveVoice(
+            { recording: effect.follow.recording, seedClipKey: effect.follow.seedClipKey, labelMr: effect.followLabel ?? '' },
+            manifestRef.current,
+            { voices: [], preference: preferenceRef.current },
+          );
+          if (follow.kind === 'blob' || follow.kind === 'url') {
+            await playCapped(follow);
+          } else if (follow.kind === 'speech') {
+            await speechRef.current.speak(follow.text);
+          }
+          if (generation.current !== gen) return;
+        }
         setAudioState('idle');
         dispatchRef.current({ type: 'CLIP_ENDED' });
       } catch (error) {
@@ -255,6 +289,13 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     const gen = ++generation.current;
     clearTimers();
     audioRef.current.stop();
+    if (next.kind === 'callBell') {
+      try {
+        audioRef.current.startChime?.();
+      } catch {
+        /* The shared context is unlocked on Start. A missing context stays silent. */
+      }
+    }
     const effects = effectsFor(next, current);
     let arm = false;
     for (const effect of effects) {
@@ -322,6 +363,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       const built = buildFlowContext({
         items: data.items,
         selections: data.selections ?? [],
+        todayCards: data.todayCards ?? [],
         now: new Date(clockRef.current.now()),
         responseMode: resolveResponseMode(override.mode, data.settings.responseMode),
         cycles: data.settings.cycles,
@@ -329,6 +371,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
         listenMs: override.listenMs ?? data.settings.listenMs,
         clipCapMs: override.clipCapMs,
         promptRecording: data.settings.promptRecording,
+        badDayMode: data.settings.badDayMode === true,
       });
       if (cancel) return;
       ctxRef.current = built;
@@ -352,7 +395,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       speechRef.current.cancel();
       micRef.current.disarm();
     };
-  }, [clearTimers, options.load, options.search, options.snapshot]);
+  }, [clearTimers, options.load, options.reloadToken, options.search, options.snapshot]);
 
   /** Touch for this tab only. The saved response mode is not changed. */
   const switchToTouch = useCallback(() => {
@@ -379,5 +422,49 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     somethingElse: () => dispatch({ type: 'SOMETHING_ELSE' }),
     back: () => dispatch({ type: 'BACK' }),
     switchToTouch,
+    confirmUnsure: () => dispatch({ type: 'CONFIRM_UNSURE', source: 'caregiver' }),
+    callBell: () => dispatch({ type: 'CALL_BELL', method: 'touch' }),
+    stopCallBell: () => dispatch({ type: 'CALL_BELL_STOP' }),
+    playAside: (request: { recording?: Blob; seedClipKey?: string; labelMr: string }) => {
+      const gen = ++generation.current;
+      clearTimers();
+      audioRef.current.stop();
+      speechRef.current.cancel();
+      micRef.current.disarm();
+      setCaption(request.labelMr);
+      setAudioState('playing');
+      void (async () => {
+        try {
+          await loadClipManifest();
+          if (generation.current !== gen) return;
+          let voice = resolveVoice(request, manifestRef.current, {
+            voices: [],
+            preference: preferenceRef.current,
+          });
+          if (voice.kind === 'tone') {
+            const marathi = await speechRef.current.marathiAvailable();
+            if (generation.current !== gen) return;
+            voice = resolveVoice(request, manifestRef.current, {
+              voices: marathi ? [{ lang: 'mr-IN', localService: true }] : [],
+              preference: preferenceRef.current,
+            });
+          }
+          if (generation.current !== gen) return;
+          if (voice.kind === 'blob' || voice.kind === 'url') await playCapped(voice);
+          else if (voice.kind === 'speech') await speechRef.current.speak(voice.text);
+          else {
+            setCaption(voice.caption);
+            const tone = audioRef.current.playTone?.(220) ?? Promise.resolve();
+            await wait(voice.estimateMs);
+            void tone;
+          }
+        } catch {
+          if (generation.current !== gen) return;
+          setCaption(mr['err.no-voice']);
+        }
+        if (generation.current !== gen) return;
+        setAudioState('idle');
+      })();
+    },
   };
 }

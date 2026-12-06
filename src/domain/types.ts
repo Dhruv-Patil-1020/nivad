@@ -1,12 +1,29 @@
 /** Domain records. Blob is the stored type only; this module does not touch browser APIs. */
 
-export type CategoryId = 'use' | 'food' | 'person' | 'body';
+export type CategoryId = 'urgent' | 'today' | 'heard' | 'body' | 'needs' | 'person';
+
+/** Dexie v1 values. Reads and the v2 upgrade map both to `needs`. */
+export type LegacyCategoryId = 'use' | 'food';
 
 export type ResponseMode = 'voice' | 'voice-caregiver-confirm' | 'touch' | 'caregiver';
 
 export type TimeBucket = 'morning' | 'midday' | 'evening' | 'night';
 
-export type SelectionOutcome = 'confirmed' | 'rejected' | 'unconfirmed-timeout';
+export type SelectionOutcome = 'confirmed' | 'rejected' | 'unconfirmed-timeout' | 'unsure' | 'call-bell';
+
+export type TodayBucket = 'today' | 'heard';
+
+export type PhotoSize = 'off' | 'medium' | 'large';
+
+export type AnswerBackId = 'ordered' | 'coming' | 'later' | 'check';
+
+const categoryIds: readonly CategoryId[] = ['urgent', 'today', 'heard', 'body', 'needs', 'person'];
+
+export function canonicalCategoryId(value: string): CategoryId {
+  if (value === 'use' || value === 'food') return 'needs';
+  if ((categoryIds as readonly string[]).includes(value)) return value as CategoryId;
+  return 'needs';
+}
 
 export type SelectionMethod = 'voice' | 'touch' | 'caregiver';
 
@@ -67,4 +84,39 @@ export interface Settings {
   voicePreference: VoicePreference;
   /** Set by ensureSeed. A later load must not insert the seed again. */
   seededAt?: number;
+  /** Slower 4.5 s scan and four flat essentials. */
+  badDayMode: boolean;
+  /** Bedside pictures stay hidden until a caregiver turns them on. */
+  photosEnabled: boolean;
+  photoSize: PhotoSize;
+  /** When set, only a long press rings तातडीचं. A long हा does not. */
+  callBellLongPressOnly: boolean;
 }
+
+export type TodayCard = {
+  id: string;
+  text: string;
+  bucket: TodayBucket;
+  order: number;
+  recording?: Blob;
+  recordingMime?: string;
+  createdAt: number;
+};
+
+export type AnswerBackClip = {
+  id: AnswerBackId;
+  label: string;
+  recording?: Blob;
+  recordingMime?: string;
+  updatedAt: number;
+};
+
+/** Reserved for a later personal हा enrollment. Empty until that work starts. */
+export type EnrollmentRecord = {
+  id: string;
+  embedding?: number[];
+  threshold?: number;
+  modelId?: string;
+  sampleCount?: number;
+  updatedAt?: number;
+};

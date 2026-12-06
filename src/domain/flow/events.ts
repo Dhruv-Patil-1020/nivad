@@ -1,7 +1,7 @@
 import type { MarathiKey } from '../strings.mr';
 import type { CategoryId, ResponseMode, SelectionMethod, SelectionOutcome } from '../types';
 
-export type OptionKind = 'category' | 'item' | 'else' | 'back';
+export type OptionKind = 'category' | 'item' | 'else' | 'back' | 'call-bell';
 
 export type ClipRefs = {
   recording?: Blob;
@@ -27,7 +27,7 @@ export type ConfirmSource = 'voice' | 'touch' | 'caregiver';
 export type MicErrorReason = 'denied' | 'missing' | 'busy';
 
 export type Event =
-  | { type: 'START' }
+  | { type: 'START'; startCategoryId?: CategoryId }
   | { type: 'OPEN_CATEGORY'; categoryId: CategoryId }
   | { type: 'CLIP_ENDED' }
   | { type: 'LISTEN_TIMEOUT' }
@@ -37,7 +37,10 @@ export type Event =
   | { type: 'CAREGIVER_GUESS'; itemId: string }
   | { type: 'CONFIRM_YES'; source: ConfirmSource }
   | { type: 'CONFIRM_NO'; source: ConfirmSource }
+  | { type: 'CONFIRM_UNSURE'; source: ConfirmSource }
   | { type: 'CONFIRM_TIMEOUT' }
+  | { type: 'CALL_BELL'; method: 'voice' | 'touch' }
+  | { type: 'CALL_BELL_STOP' }
   | { type: 'SOMETHING_ELSE' }
   | { type: 'BACK' }
   | { type: 'STOP' }
@@ -69,6 +72,10 @@ export type ScanState = RunFlags & {
   phase: 'speaking' | 'listening';
   noiseNotice: boolean;
   audioFailed: boolean;
+  /** Full passes that ended only on listen timeouts. Two of these pause the run. */
+  consecutiveSilentCycles: number;
+  /** False after a mark, rejection, touch, or navigation in the current pass. */
+  cycleSilent: boolean;
   pendingLog?: PendingLog;
   notice?: FlowNotice;
 };
@@ -84,7 +91,7 @@ type ItemPlace = RunFlags & {
 
 export type FlowState =
   | { kind: 'idle' }
-  | { kind: 'prompt'; audioFailed: boolean }
+  | { kind: 'prompt'; audioFailed: boolean; startCategoryId?: CategoryId }
   | ScanState
   | (ItemPlace & { kind: 'possible' })
   | (ItemPlace & { kind: 'readback'; audioFailed: boolean })
@@ -100,12 +107,22 @@ export type FlowState =
       pendingLog?: PendingLog;
     }
   | { kind: 'somethingElse'; categoryId: CategoryId | null }
-  | { kind: 'paused'; pendingLog?: PendingLog }
+  | { kind: 'paused'; pendingLog?: PendingLog; reason?: 'silent' }
+  | {
+      kind: 'callBell';
+      method: SelectionMethod;
+      level: 'category' | 'item';
+      categoryIndex: number;
+      page: number;
+      index: number;
+      cycle: number;
+      pendingLog?: PendingLog;
+    }
   | { kind: 'stopped' }
   | { kind: 'error'; reason: MicErrorReason };
 
 export type Effect =
-  | { type: 'play'; clip: ClipRefs; labelMr: string }
+  | { type: 'play'; clip: ClipRefs; labelMr: string; follow?: ClipRefs; followLabel?: string }
   | { type: 'timer'; ms: number; event: Event }
   | { type: 'armMic' }
   | { type: 'disarmMic' }
@@ -122,6 +139,9 @@ export type FlowContext = {
   itemsPerPage: number;
   listenMs: number;
   clipCapMs?: number;
+  badDayMode: boolean;
+  /** Category scan, or the four flat essentials when bad-day mode is on. */
+  rootOptions: Option[];
   categories: FlowCategory[];
   promptClip: ClipRefs;
   promptLabel: string;

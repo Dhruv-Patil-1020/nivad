@@ -1,9 +1,20 @@
+import { categoryById } from '../../domain/categories';
 import type { CategoryId } from '../../domain/types';
+import { iconFor } from '../icons';
 import { resolvePublicPath } from '../publicUrl';
 
-/** Household pictures for the four home cards. No faces. */
-export function CategoryArt({ id }: { id: CategoryId }) {
-  return (
-    <img src={resolvePublicPath(`category/${id}.jpg`)} alt="" />
-  );
+const artFile: Partial<Record<CategoryId, string>> = {
+  needs: 'category/use.jpg',
+  body: 'category/body.jpg',
+  person: 'category/person.jpg',
+};
+
+/** Household pictures for home cards. Hidden until photos are turned on. */
+export function CategoryArt({ id, showPhoto = false }: { id: CategoryId; showPhoto?: boolean }) {
+  const file = showPhoto ? artFile[id] : undefined;
+  if (!file) {
+    const Icon = iconFor(categoryById(id).icon);
+    return <Icon aria-hidden="true" absoluteStrokeWidth size={72} strokeWidth={1.75} className="text-ink" />;
+  }
+  return <img src={resolvePublicPath(file)} alt="" />;
 }

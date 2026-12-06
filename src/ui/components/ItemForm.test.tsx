@@ -19,13 +19,13 @@ describe('ItemForm', () => {
     const user = userEvent.setup();
     render(<ItemForm onSubmit={vi.fn()} onCancel={() => undefined} />);
 
-    const use = screen.getByRole('radio', { name: 'वापरायची वस्तू' });
-    const food = screen.getByRole('radio', { name: 'खाणं-पिणं' });
-    expect(use).toBeChecked();
+    const needs = screen.getByRole('radio', { name: 'गरजा' });
+    const body = screen.getByRole('radio', { name: 'शरीर' });
+    expect(needs).toBeChecked();
 
-    await user.click(food);
+    await user.click(body);
 
-    expect(food).toBeChecked();
-    expect(use).not.toBeChecked();
+    expect(body).toBeChecked();
+    expect(needs).not.toBeChecked();
   });
 });

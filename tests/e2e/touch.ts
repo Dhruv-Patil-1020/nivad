@@ -12,6 +12,12 @@ export async function watchMicrophone(page: Page): Promise<void> {
   });
 }
 
+export async function openOffered(page: Page, name: string): Promise<void> {
+  const button = page.getByRole('button', { name, exact: true });
+  await expect(button).toBeVisible({ timeout: 20_000 });
+  await button.click();
+}
+
 export async function startTouch(page: Page): Promise<void> {
   await watchMicrophone(page);
   await page.goto('/?testTiming=1&mode=touch');

@@ -1,5 +1,5 @@
 import { expect, test } from './fixture';
-import { startTouch } from './touch';
+import { openOffered, startTouch } from './touch';
 
 async function stoppedAtHome(page: import('@playwright/test').Page): Promise<void> {
   await page.getByRole('button', { name: 'थांबा' }).click();
@@ -21,7 +21,7 @@ test('थांबा during listening returns home', async ({ page }) => {
 
 test('थांबा during confirm returns home', async ({ page }) => {
   await startTouch(page);
-  await page.getByRole('button', { name: 'वापरायची वस्तू' }).click();
+  await openOffered(page, 'गरजा');
   await page.getByRole('button', { name: 'काठी' }).click();
   await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
   await stoppedAtHome(page);

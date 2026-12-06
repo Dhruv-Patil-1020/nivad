@@ -13,22 +13,38 @@ export const defaultSettings: Settings = {
   noiseSuppression: true,
   audioDebug: false,
   voicePreference: 'family-first',
+  badDayMode: false,
+  photosEnabled: false,
+  photoSize: 'off',
+  callBellLongPressOnly: false,
 };
 
 function normalizeSettings(settings: Settings): Settings {
-  if (settings.responseMode !== 'voice') return settings;
-  return { ...settings, responseMode: 'voice-caregiver-confirm' };
+  const photoSize = settings.photoSize === 'medium' || settings.photoSize === 'large' ? settings.photoSize : 'off';
+  const next: Settings = {
+    ...settings,
+    badDayMode: settings.badDayMode === true,
+    photosEnabled: settings.photosEnabled === true && photoSize !== 'off',
+    photoSize,
+    callBellLongPressOnly: settings.callBellLongPressOnly === true,
+  };
+  if (next.responseMode !== 'voice') return next;
+  return { ...next, responseMode: 'voice-caregiver-confirm' };
+}
+
+export function mergeSettings(row?: Partial<Settings> | null): Settings {
+  return normalizeSettings({ ...defaultSettings, ...row, id: 'settings' });
 }
 
 export async function getSettings(): Promise<Settings> {
   const row = await db.settings.get('settings');
-  return normalizeSettings({ ...defaultSettings, ...row, id: 'settings' });
+  return mergeSettings(row);
 }
 
 export async function updateSettings(patch: Partial<Omit<Settings, 'id'>>): Promise<Settings> {
   const next = await db.transaction('rw', db.settings, async () => {
     const current = await db.settings.get('settings');
-    const merged: Settings = normalizeSettings({ ...defaultSettings, ...current, ...patch, id: 'settings' });
+    const merged: Settings = mergeSettings({ ...current, ...patch });
     await db.settings.put(omitUndefined(merged));
     return merged;
   });

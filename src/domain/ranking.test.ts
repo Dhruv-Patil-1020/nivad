@@ -17,7 +17,7 @@ function confirmed(itemId: string, at: Date, bucket: Selection['bucket']): Selec
   return {
     id: `${itemId}-${at.getTime()}`,
     itemId,
-    categoryId: 'food',
+    categoryId: 'needs',
     at: at.getTime(),
     bucket,
     outcome: 'confirmed',
@@ -41,7 +41,7 @@ describe('ranking', () => {
   });
 
   it('scores 3 per bucket confirm, 1 per confirm, and 1 if any confirm is within 24 h', () => {
-    const tea = item({ id: 'tea', labelMr: 'चहा', categoryId: 'food', defaultOrder: 1 });
+    const tea = item({ id: 'tea', labelMr: 'चहा', categoryId: 'needs', defaultOrder: 1 });
     const recent = [
       confirmed('tea', new Date(2026, 0, 15, 7, 0), 'morning'),
       confirmed('tea', new Date(2026, 0, 15, 7, 10), 'morning'),
@@ -56,8 +56,8 @@ describe('ranking', () => {
   });
 
   it('ignores rejected and unconfirmed selections', () => {
-    const tea = item({ id: 'tea', labelMr: 'चहा', categoryId: 'food', defaultOrder: 1 });
-    const water = item({ id: 'water', labelMr: 'पाणी', categoryId: 'food', defaultOrder: 0 });
+    const tea = item({ id: 'tea', labelMr: 'चहा', categoryId: 'needs', defaultOrder: 1 });
+    const water = item({ id: 'water', labelMr: 'पाणी', categoryId: 'needs', defaultOrder: 0 });
     const rows: Selection[] = [
       { ...confirmed('tea', morning, 'morning'), outcome: 'rejected' },
       { ...confirmed('tea', morning, 'morning'), outcome: 'unconfirmed-timeout' },
@@ -68,28 +68,28 @@ describe('ranking', () => {
   });
 
   it('breaks ties by defaultOrder, then Marathi collation', () => {
-    const later = item({ id: 'b', labelMr: 'ब', categoryId: 'use', defaultOrder: 2 });
-    const earlier = item({ id: 'a', labelMr: 'अ', categoryId: 'use', defaultOrder: 0 });
+    const later = item({ id: 'b', labelMr: 'ब', categoryId: 'needs', defaultOrder: 2 });
+    const earlier = item({ id: 'a', labelMr: 'अ', categoryId: 'needs', defaultOrder: 0 });
     expect(rankItems([later, earlier], [], morning).map((row) => row.id)).toEqual(['a', 'b']);
     const sameOrder = [
-      item({ id: 'second', labelMr: 'चष्मा', categoryId: 'use', defaultOrder: 1 }),
-      item({ id: 'first', labelMr: 'काठी', categoryId: 'use', defaultOrder: 1 }),
+      item({ id: 'second', labelMr: 'चष्मा', categoryId: 'needs', defaultOrder: 1 }),
+      item({ id: 'first', labelMr: 'काठी', categoryId: 'needs', defaultOrder: 1 }),
     ];
     const expected = sameOrder.slice().sort((a, b) => new Intl.Collator('mr').compare(a.labelMr, b.labelMr));
     expect(rankItems(sameOrder, [], morning).map((row) => row.id)).toEqual(expected.map((row) => row.id));
   });
 
   it('ranks a category by the sum of its item scores', () => {
-    const tea = item({ id: 'tea', labelMr: 'चहा', categoryId: 'food', defaultOrder: 0 });
-    const stick = item({ id: 'stick', labelMr: 'काठी', categoryId: 'use', defaultOrder: 0 });
+    const tea = item({ id: 'tea', labelMr: 'चहा', categoryId: 'needs', defaultOrder: 0 });
+    const stick = item({ id: 'stick', labelMr: 'काठी', categoryId: 'body', defaultOrder: 0 });
     const ranked = rankCategories(categories, [stick, tea], [confirmed('tea', morning, 'morning')], morning);
-    expect(ranked[0]?.id).toBe('food');
-    expect(ranked.map((category) => category.id).slice(1)).toEqual(['use']);
+    expect(ranked[0]?.id).toBe('needs');
+    expect(ranked.map((category) => category.id)).toEqual(['needs', 'body']);
   });
 
   it('paginates four items and keeps दुसरं काही last, with मागे on item pages', () => {
     const rows = [0, 1, 2, 3, 4].map((order) =>
-      item({ id: `i${order}`, labelMr: `वस्तू ${order}`, categoryId: 'use', defaultOrder: order }),
+      item({ id: `i${order}`, labelMr: `वस्तू ${order}`, categoryId: 'needs', defaultOrder: order }),
     );
     const pages = paginate(rows, 4);
     expect(pages).toHaveLength(2);
@@ -101,8 +101,8 @@ describe('ranking', () => {
   });
 
   it('puts चहा first in food at 07:30 after three morning confirms', () => {
-    const water = item({ id: 'water', labelMr: 'पाणी', categoryId: 'food', defaultOrder: 0 });
-    const tea = item({ id: 'tea', labelMr: 'चहा', categoryId: 'food', defaultOrder: 1 });
+    const water = item({ id: 'water', labelMr: 'पाणी', categoryId: 'needs', defaultOrder: 0 });
+    const tea = item({ id: 'tea', labelMr: 'चहा', categoryId: 'needs', defaultOrder: 1 });
     const selections = [7, 7.1, 7.2].map((hour) =>
       confirmed('tea', new Date(2026, 0, 15, Math.floor(hour), Math.round((hour % 1) * 60)), 'morning'),
     );
@@ -115,8 +115,8 @@ describe('ranking', () => {
       itemsPerPage: 4,
       listenMs: 2500,
     });
-    const food = ctx.categories.find((category) => category.option.id === 'food');
-    expect(food?.pages[0]?.[0]?.labelMr).toBe('चहा');
+    const needs = ctx.categories.find((category) => category.option.id === 'needs');
+    expect(needs?.pages[0]?.[0]?.labelMr).toBe('चहा');
     expect(whyFirst(tea, selections, morning)).toBe('सकाळी 3 वेळा निवडलं · एकूण 3');
   });
 });

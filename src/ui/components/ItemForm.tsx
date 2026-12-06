@@ -8,7 +8,7 @@ import {
   RadioGroup,
   TextField,
 } from 'react-aria-components';
-import { categories, isCategoryId } from '../../domain/categories';
+import { isCategoryId, itemCategories } from '../../domain/categories';
 import { mr } from '../../domain/strings.mr';
 import type { CategoryId } from '../../domain/types';
 import { iconFor } from '../icons';
@@ -39,7 +39,11 @@ type ItemFormProps = {
 export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProps) {
   const [labelMr, setLabelMr] = useState(initial?.labelMr ?? '');
   const [labelEn, setLabelEn] = useState(initial?.labelEn ?? '');
-  const [categoryId, setCategoryId] = useState<CategoryId>(initial?.categoryId ?? 'use');
+  const [categoryId, setCategoryId] = useState<CategoryId>(
+    initial?.categoryId && itemCategories.some((category) => category.id === initial.categoryId)
+      ? initial.categoryId
+      : 'needs',
+  );
   const [photo, setPhoto] = useState<Blob | undefined>(initial?.photo);
   const [recording, setRecording] = useState<Blob | undefined>(initial?.recording);
   const [recordingMime, setRecordingMime] = useState(initial?.recordingMime);
@@ -113,7 +117,7 @@ export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProp
           className="flex flex-col gap-3"
         >
           <Label className="text-heading">{mr['editor.category']}</Label>
-          {categories.map((category) => {
+          {itemCategories.map((category) => {
             const Icon = iconFor(category.icon);
             return (
               <Radio key={category.id} value={category.id} className="option-radio">

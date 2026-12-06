@@ -18,7 +18,7 @@ test('home has no serious axe violations', async ({ page }) => {
 
 test('communicate scanning has no serious axe violations', async ({ page }) => {
   await startTouch(page);
-  await expect(page.getByRole('button', { name: 'वापरायची वस्तू' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'तातडीचं', exact: true })).toBeVisible();
   await expect(page.locator('[data-flow-state="scan.speaking"], [data-flow-state="scan.listening"]')).toBeVisible();
   await expectNoSeriousAxe(page);
   await expectNoAxeRules(page, runLandmarks);
@@ -26,7 +26,9 @@ test('communicate scanning has no serious axe violations', async ({ page }) => {
 
 test('communicate confirm has no serious axe violations', async ({ page }) => {
   await startTouch(page);
-  await page.getByRole('button', { name: 'वापरायची वस्तू' }).click();
+  const needs = page.getByRole('button', { name: 'गरजा', exact: true });
+  await expect(needs).toBeVisible({ timeout: 20_000 });
+  await needs.click();
   await page.getByRole('button', { name: 'काठी' }).click();
   await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
   await expectNoSeriousAxe(page);
@@ -35,7 +37,9 @@ test('communicate confirm has no serious axe violations', async ({ page }) => {
 
 test('result has no serious axe violations', async ({ page }) => {
   await startTouch(page);
-  await page.getByRole('button', { name: 'वापरायची वस्तू' }).click();
+  const needs = page.getByRole('button', { name: 'गरजा', exact: true });
+  await expect(needs).toBeVisible({ timeout: 20_000 });
+  await needs.click();
   await page.getByRole('button', { name: 'काठी' }).click();
   await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
   await page.getByRole('button', { name: 'हो' }).click();
@@ -47,7 +51,7 @@ test('result has no serious axe violations', async ({ page }) => {
 test('inventory has no serious axe violations', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'वस्तू', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'वापरायची वस्तू' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'गरजा' })).toBeVisible();
   await expectNoSeriousAxe(page);
 });
 

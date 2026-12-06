@@ -4,12 +4,21 @@ import { buildSeedItems, seedPhotoUrlFor, seedSpecs } from './seed';
 
 describe('seed inventory', () => {
   it('keeps something-else out of the stored categories', () => {
-    expect(categories.map((category) => category.id)).toEqual(['use', 'food', 'body', 'person']);
+    expect(categories.map((category) => category.id)).toEqual([
+      'urgent',
+      'today',
+      'heard',
+      'body',
+      'needs',
+      'person',
+    ]);
     expect(somethingElseOption.id).toBe('else');
     expect(categories.map((category) => category.resultClipKey)).toEqual([
-      'clip.want',
+      'clip.say',
       'clip.want',
       'clip.say',
+      'clip.say',
+      'clip.want',
       'clip.call',
     ]);
   });
@@ -33,5 +42,6 @@ describe('seed inventory', () => {
     expect(items.find((item) => item.labelMr === 'काठी')?.icon).toBe('Package');
     expect(items.find((item) => item.labelMr === 'मुलगा')?.labelEn).toBe('son');
     expect(items.filter((item) => item.categoryId === 'body')).toHaveLength(6);
+    expect(items.filter((item) => item.categoryId === 'needs')).toHaveLength(9);
   });
 });

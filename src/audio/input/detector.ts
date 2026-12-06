@@ -3,6 +3,7 @@ export type LevelFrame = { t: number; db: number };
 export type DetectorEvent =
   | { type: 'burst'; start: number; end: number; peakDb: number }
   | { type: 'sustained'; start: number }
+  | { type: 'longSound'; start: number }
   | { type: 'level'; db: number; thresholdDb: number };
 
 export const detectorDefaults = {
@@ -23,6 +24,8 @@ export type DetectorOptions = {
   /** Fixed floor from calibration. Omit it and the floor adapts, with a warm-up. */
   noiseFloorDb?: number;
   marginDb?: number;
+  /** Continuous above-threshold sound that emits `longSound`. Default 2000 ms. */
+  longHaThresholdMs?: number;
 };
 
 type Phase = 'idle' | 'open' | 'cooldown' | 'sustained';
@@ -35,6 +38,8 @@ export class VocalDetector {
   private readonly marginDb: number;
   private readonly warmupMs: number;
   private readonly fixedFloor: number | undefined;
+  private readonly longHaThresholdMs: number;
+  private longSent = false;
   private armed = false;
   private playing = false;
   private playbackUntil = 0;
@@ -51,6 +56,7 @@ export class VocalDetector {
     this.marginDb = options.marginDb ?? detectorDefaults.marginDb;
     this.fixedFloor = options.noiseFloorDb;
     this.warmupMs = options.noiseFloorDb === undefined ? detectorDefaults.warmupMs : 0;
+    this.longHaThresholdMs = options.longHaThresholdMs ?? 2000;
   }
 
   arm(): void {
@@ -61,6 +67,7 @@ export class VocalDetector {
     this.armed = false;
     this.phase = 'idle';
     this.quietAt = null;
+    this.longSent = false;
   }
 
   notifyPlaybackStart(_t: number): void {
@@ -68,6 +75,7 @@ export class VocalDetector {
     this.playbackUntil = Number.POSITIVE_INFINITY;
     this.phase = 'idle';
     this.quietAt = null;
+    this.longSent = false;
   }
 
   notifyPlaybackEnd(t: number): void {
@@ -75,6 +83,7 @@ export class VocalDetector {
     this.playbackUntil = t + detectorDefaults.tailGuardMs;
     this.phase = 'idle';
     this.quietAt = null;
+    this.longSent = false;
   }
 
   floorDb(): number {
@@ -117,6 +126,7 @@ export class VocalDetector {
     }
     if (this.phase === 'sustained') {
       this.quietAt = null;
+      this.markLong(frame, events);
       this.remember(frame, true);
       return;
     }
@@ -125,10 +135,12 @@ export class VocalDetector {
       this.origin = frame.t;
       this.peak = frame.db;
       this.lastAbove = frame.t;
+      this.longSent = false;
     } else {
       this.peak = Math.max(this.peak, frame.db);
       this.lastAbove = frame.t;
     }
+    this.markLong(frame, events);
     if (frame.t - this.origin >= detectorDefaults.maxBurstMs) {
       events.push({ type: 'sustained', start: this.origin });
       this.phase = 'sustained';
@@ -145,6 +157,7 @@ export class VocalDetector {
       else if (frame.t - this.quietAt >= detectorDefaults.quietAfterSustainedMs) {
         this.phase = 'idle';
         this.quietAt = null;
+        this.longSent = false;
       }
       this.remember(frame, false);
       return;
@@ -178,6 +191,14 @@ export class VocalDetector {
       return;
     }
     this.phase = 'idle';
+    this.longSent = false;
+  }
+
+  private markLong(frame: LevelFrame, events: DetectorEvent[]): void {
+    if (this.longSent) return;
+    if (frame.t - this.origin < this.longHaThresholdMs) return;
+    this.longSent = true;
+    events.push({ type: 'longSound', start: this.origin });
   }
 
   /** Below-threshold frames, and sustained noise, feed the adaptive floor. */

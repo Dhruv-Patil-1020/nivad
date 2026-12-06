@@ -9,9 +9,10 @@ type OptionStageProps = {
   frame: 'speaking' | 'listening' | 'possible' | 'readback';
   badge?: string;
   onSelect?: () => void;
+  showPhoto?: boolean;
 };
 
-export function OptionStage({ option, frame, badge, onSelect }: OptionStageProps) {
+export function OptionStage({ option, frame, badge, onSelect, showPhoto = false }: OptionStageProps) {
   const blob = option.photo?.kind === 'blob' ? option.photo.blob : undefined;
   const blobUrl = useBlobUrl(blob);
   const src =
@@ -29,7 +30,7 @@ export function OptionStage({ option, frame, badge, onSelect }: OptionStageProps
   const body = (
     <>
       <div className={frameClass} data-layer={frame === 'possible' ? 'selection' : undefined}>
-        {src ? (
+        {showPhoto && src ? (
           <img src={src} alt={option.labelMr} className="stage-photo-img content-photo" />
         ) : (
           <Icon aria-hidden="true" absoluteStrokeWidth size={112} strokeWidth={1.75} className="text-primary" />

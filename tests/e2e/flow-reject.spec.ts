@@ -1,9 +1,9 @@
 import { expect, test } from './fixture';
-import { expectNoMicrophone, startTouch } from './touch';
+import { expectNoMicrophone, openOffered, startTouch } from './touch';
 
 test('नाही returns to the next item and logs a rejection', async ({ page }) => {
   await startTouch(page);
-  await page.getByRole('button', { name: 'वापरायची वस्तू' }).click();
+  await openOffered(page, 'गरजा');
   await page.getByRole('button', { name: 'काठी' }).click();
   await page.getByRole('button', { name: 'नाही' }).click();
   await expect(page.getByRole('button', { name: 'चष्मा' })).toBeVisible();

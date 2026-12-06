@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Item, Selection, Settings } from '../domain/types';
+import type { AnswerBackClip, EnrollmentRecord, Item, Selection, Settings, TodayCard } from '../domain/types';
 
 /**
  * IndexedDB keys cannot be booleans. `archived` is stored as 0 or 1 so the
@@ -31,6 +31,9 @@ export class NivadDatabase extends Dexie {
   items!: EntityTable<StoredItem, 'id'>;
   selections!: EntityTable<Selection, 'id'>;
   settings!: EntityTable<Settings, 'id'>;
+  todayCards!: EntityTable<TodayCard, 'id'>;
+  answerBacks!: EntityTable<AnswerBackClip, 'id'>;
+  enrollment!: EntityTable<EnrollmentRecord, 'id'>;
 
   constructor() {
     super('nivad');
@@ -39,6 +42,23 @@ export class NivadDatabase extends Dexie {
       selections: 'id, itemId, at, bucket, outcome',
       settings: 'id',
     });
+    this.version(2)
+      .stores({
+        items: 'id, categoryId, archived, defaultOrder',
+        selections: 'id, itemId, at, bucket, outcome',
+        settings: 'id',
+        todayCards: 'id, bucket, order, createdAt',
+        answerBacks: 'id',
+        enrollment: 'id',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('items').toCollection().modify((row: { categoryId?: string }) => {
+          if (row.categoryId === 'use' || row.categoryId === 'food') row.categoryId = 'needs';
+        });
+        await tx.table('selections').toCollection().modify((row: { categoryId?: string }) => {
+          if (row.categoryId === 'use' || row.categoryId === 'food') row.categoryId = 'needs';
+        });
+      });
   }
 }
 

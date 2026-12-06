@@ -18,6 +18,33 @@
   padding: 8px 16px 4px;
 }
 
+.bed-tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 42%;
+}
+
+.bed-tool {
+  max-width: 9.5rem;
+  padding: 6px 8px;
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.bed-tool[aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-bg);
+}
+
 .bed-brand {
   display: flex;
   min-width: 0;
@@ -137,6 +164,74 @@
   width: 100%;
   padding: 0;
   background: transparent;
+}
+
+.confirm-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.confirm-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.confirm-row .big-button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.confirm-row-secondary .big-button {
+  min-height: 64px;
+}
+
+.run[data-bedside][data-flow-state='confirm'] {
+  --bed-bar: 188px;
+}
+
+.run[data-bedside][data-flow-state='confirm'] .run-controls,
+.run[data-bedside][data-flow-state='result'] .run-controls {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.answer-back {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
+.answer-back .big-button {
+  min-height: 64px;
+  white-space: normal;
+}
+
+.call-bell-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  background: #5c1f1f;
+  color: #fff8ea;
+}
+
+.call-bell-title {
+  margin: 0;
+  font-size: clamp(4.5rem, 14vw, 8rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.call-bell-stop {
+  min-width: min(100%, 28rem);
 }
 
 .run[data-bedside] .run-no {

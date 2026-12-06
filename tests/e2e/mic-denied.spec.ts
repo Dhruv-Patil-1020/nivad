@@ -13,7 +13,8 @@ test('a denied microphone offers one tap into touch mode @nomic', async ({ page 
   await page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' }).click();
   await expect(page.getByRole('alert')).toContainText('मायक्रोफोन वापरायची परवानगी नाही');
   await page.getByRole('button', { name: 'स्पर्श वापरा' }).click();
-  await page.getByRole('button', { name: 'वापरायची वस्तू' }).click();
+  await expect(page.getByRole('button', { name: 'गरजा', exact: true })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'गरजा', exact: true }).click();
   await page.getByRole('button', { name: 'काठी' }).click();
   await expect(page.locator('[data-flow-state="possible"]')).toBeVisible();
 });

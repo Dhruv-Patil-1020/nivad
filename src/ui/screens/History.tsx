@@ -83,7 +83,7 @@ function HistoryRow({ row, item }: { row: Selection; item: Item | undefined }) {
   const blobUrl = useBlobUrl(item?.photo);
   const src = blobUrl ?? (item?.seedPhotoUrl ? resolvePublicPath(item.seedPhotoUrl) : undefined);
   const Icon = iconFor(item?.icon);
-  const label = item?.labelMr ?? row.itemId;
+  const label = row.outcome === 'call-bell' ? mr['cat.urgent'] : (item?.labelMr ?? row.itemId);
   return (
     <article data-outcome={row.outcome} className="item-card">
       <div className="item-photo">

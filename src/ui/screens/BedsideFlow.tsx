@@ -1,4 +1,5 @@
 import { ArrowRight, Check } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { Button, type PressEvent } from 'react-aria-components';
 import type { FlowContext, FlowState, Option } from '../../domain/flow/events';
 import { pageOptions } from '../../domain/flow/options';
@@ -12,7 +13,10 @@ import {
   readbackLine,
   type IndicatorName,
 } from '../../domain/flow/selectors';
+import { photosShown } from '../../domain/photos';
 import { mr } from '../../domain/strings.mr';
+import type { AnswerBackId, PhotoSize } from '../../domain/types';
+import { answerBackIds } from '../../storage/answerBacks';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
 import type { MeterReading } from '../../hooks/useVocalSwitch';
 import { BigButton } from '../components/BigButton';
@@ -43,24 +47,53 @@ type BedsideFlowProps = {
   onSomethingElse: () => void;
   onYes: (event: PressEvent) => void;
   onNo: (event: PressEvent) => void;
+  onUnsure: (event: PressEvent) => void;
+  onBack: () => void;
   onStop: () => void;
   onRestart: () => void;
   onUseTouch: () => void;
+  showPhotos?: boolean;
+  photoSize?: PhotoSize;
+  badDayMode?: boolean;
+  onToggleBadDay?: () => void;
+  onOpenToday?: () => void;
+  onCallBell?: () => void;
+  onCallBellStop?: () => void;
+  onAnswerBack?: (id: AnswerBackId) => void;
 };
 
-function OptionVisual({ option, alt, iconSize }: { option: Option; alt: string; iconSize: number }) {
+function OptionVisual({
+  option,
+  alt,
+  iconSize,
+  showPhotos,
+  photoSize,
+}: {
+  option: Option;
+  alt: string;
+  iconSize: number;
+  showPhotos: boolean;
+  photoSize: PhotoSize;
+}) {
   const blob = option.photo?.kind === 'blob' ? option.photo.blob : undefined;
   const blobUrl = useBlobUrl(blob);
   const src = blobUrl ?? (option.photo?.kind === 'url' ? resolvePublicPath(option.photo.url) : undefined);
   if (option.kind === 'category' && option.categoryId) {
     return (
       <span className="bed-category-art">
-        <CategoryArt id={option.categoryId} />
+        <CategoryArt id={option.categoryId} showPhoto={showPhotos} />
       </span>
     );
   }
-  if (src) {
-    return <img src={src} alt={alt} className="content-photo bed-photo" />;
+  if (showPhotos && src) {
+    return (
+      <img
+        src={src}
+        alt={alt}
+        className={`content-photo bed-photo photo-${photoSize}`}
+        data-photo-size={photoSize}
+      />
+    );
   }
   const Icon = iconFor(option.icon);
   return <Icon aria-hidden="true" absoluteStrokeWidth size={iconSize} strokeWidth={iconSize > 48 ? 1.75 : 2} className="text-ink" />;
@@ -120,12 +153,30 @@ export function BedsideFlow({
   onSomethingElse,
   onYes,
   onNo,
+  onUnsure,
+  onBack,
   onStop,
   onRestart,
   onUseTouch,
+  showPhotos = false,
+  photoSize = 'off',
+  badDayMode = false,
+  onToggleBadDay,
+  onOpenToday,
+  onCallBell,
+  onCallBellStop,
+  onAnswerBack,
 }: BedsideFlowProps) {
+  const pictures = photosShown({ photosEnabled: showPhotos, photoSize: showPhotos ? photoSize : 'off' });
+  const size: PhotoSize = pictures ? photoSize : 'off';
+  const holdTimer = useRef<number | null>(null);
   const option = currentOption(state, ctx);
-  const controls = controlsFor(state);
+  useEffect(() => {
+    return () => {
+      if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
+    };
+  }, [option?.id, state.kind]);
+  const controls = controlsFor(state, ctx);
   const announcement = announcementFor(state, ctx, resultLine);
   const phase = voicePhase(state);
   const word = voiceWord(state, controls.indicator, ctx, heard);
@@ -141,7 +192,9 @@ export function BedsideFlow({
   const upcoming =
     place && option
       ? pageOptions(ctx, queueLevel, place.categoryIndex, place.page).filter(
-          (entry) => (entry.kind === 'item' || entry.kind === 'category') && entry.id !== option.id,
+          (entry) =>
+            (entry.kind === 'item' || entry.kind === 'category' || entry.kind === 'call-bell') &&
+            entry.id !== option.id,
         )
       : [];
   const showQueue = state.kind === 'scan' && upcoming.length > 0;
@@ -160,7 +213,7 @@ export function BedsideFlow({
           .join(' ')}
         data-layer={state.kind === 'possible' ? 'selection' : undefined}
       >
-        <OptionVisual option={option} alt="" iconSize={112} />
+        <OptionVisual option={option} alt="" iconSize={112} showPhotos={pictures} photoSize={size} />
         {state.kind === 'possible' ? <span className="stage-badge">{mr.this}</span> : null}
       </div>
       <div className="run-copy">
@@ -195,6 +248,25 @@ export function BedsideFlow({
     <VoiceCanvas phase={phase} word={word} heard={heard} level={level} />
   );
 
+  function clearHold() {
+    if (holdTimer.current !== null) {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+  }
+
+  if (state.kind === 'callBell') {
+    return (
+      <main className="run call-bell-screen" data-flow-state="callBell" data-call-bell="active" data-audio-state={audioState}>
+        <LiveRegion text={mr['cat.urgent']} politeness="assertive" />
+        <p className="call-bell-title">{mr['cat.urgent']}</p>
+        <BigButton variant="primary" size="person" className="call-bell-stop" onPress={() => onCallBellStop?.()}>
+          {mr['callbell.stop']}
+        </BigButton>
+      </main>
+    );
+  }
+
   return (
     <main
       className="run"
@@ -211,6 +283,18 @@ export function BedsideFlow({
           <Logo size={36} />
           <span className="wordmark">{mr.wordmark}</span>
           <span className="bed-pill-cat">{levelLabel(state, ctx)}</span>
+        </div>
+        <div className="bed-tools">
+          {onOpenToday ? (
+            <button type="button" className="bed-tool" onClick={onOpenToday}>
+              {mr['today.drawer']}
+            </button>
+          ) : null}
+          {onToggleBadDay ? (
+            <button type="button" className="bed-tool" aria-pressed={badDayMode} onClick={onToggleBadDay}>
+              {mr['badDay.toggle']}
+            </button>
+          ) : null}
         </div>
         {dots ? (
           <ProgressDots
@@ -248,7 +332,24 @@ export function BedsideFlow({
             </div>
           ) : null}
           {option && canTapSelect ? (
-            <Button data-stage="true" className="stage-button bed-card" onPress={() => onSelect(option.id)}>
+            <Button
+              data-stage="true"
+              data-option-kind={option.kind}
+              className="stage-button bed-card"
+              onPressStart={() => {
+                if (option.kind !== 'call-bell' || !onCallBell) return;
+                clearHold();
+                holdTimer.current = window.setTimeout(() => {
+                  holdTimer.current = null;
+                  onCallBell();
+                }, 800);
+              }}
+              onPressEnd={clearHold}
+              onPress={() => {
+                if (option.kind === 'call-bell') return;
+                onSelect(option.id);
+              }}
+            >
               {cardBody}
             </Button>
           ) : null}
@@ -261,7 +362,7 @@ export function BedsideFlow({
                 <li key={entry.id}>
                   <span className="bed-pill">
                     <span className="bed-pill-photo">
-                      <OptionVisual option={entry} alt="" iconSize={22} />
+                      <OptionVisual option={entry} alt="" iconSize={22} showPhotos={pictures} photoSize={size} />
                     </span>
                     <span>{entry.labelMr}</span>
                   </span>
@@ -273,6 +374,19 @@ export function BedsideFlow({
           <div className="run-controls">
             {state.kind === 'result' ? (
               <>
+                <div className="answer-back" data-answer-back="true">
+                  {answerBackIds.map((id) => (
+                    <BigButton
+                      key={id}
+                      variant="secondary"
+                      size="caregiver"
+                      className="run-action"
+                      onPress={() => onAnswerBack?.(id)}
+                    >
+                      {mr[`answer.${id}`]}
+                    </BigButton>
+                  ))}
+                </div>
                 <div className="bed-quiet">
                   {controls.askAgain ? (
                     <BigButton variant="sand" size="caregiver" className="run-action" onPress={onRestart}>
@@ -294,7 +408,15 @@ export function BedsideFlow({
                     {mr['cat.else']}
                   </BigButton>
                 ) : null}
-                {controls.no && controls.yes ? <ConfirmBar onNo={onNo} onYes={onYes} /> : null}
+                {controls.no && controls.yes ? (
+                  <ConfirmBar
+                    onNo={onNo}
+                    onYes={onYes}
+                    onUnsure={onUnsure}
+                    onBack={() => onBack()}
+                    stop={controls.stop ? <StopButton onPress={onStop} /> : null}
+                  />
+                ) : null}
                 {controls.restart ? (
                   <BigButton variant="terracotta" size="person" className="run-action" onPress={onRestart}>
                     {mr['paused.restart']}
@@ -305,7 +427,7 @@ export function BedsideFlow({
                     {mr['touch.switch']}
                   </BigButton>
                 ) : null}
-                {controls.stop ? <StopButton onPress={onStop} /> : null}
+                {controls.stop && !(controls.no && controls.yes) ? <StopButton onPress={onStop} /> : null}
               </>
             )}
           </div>

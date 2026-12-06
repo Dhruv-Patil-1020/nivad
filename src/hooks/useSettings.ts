@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Settings } from '../domain/types';
 import { db } from '../storage/db';
-import { defaultSettings } from '../storage/settings';
+import { defaultSettings, mergeSettings } from '../storage/settings';
 
 export type SettingsState = { settings: Settings; loaded: boolean };
 
@@ -14,7 +14,7 @@ export function useSettingsState(): SettingsState {
   const row = useLiveQuery(async () => (await db.settings.get('settings')) ?? null, []);
   if (row === undefined) return { settings: defaultSettings, loaded: false };
   if (row === null) return { settings: defaultSettings, loaded: true };
-  return { settings: { ...defaultSettings, ...row, id: 'settings' }, loaded: true };
+  return { settings: mergeSettings(row), loaded: true };
 }
 
 export function useSettings(): Settings {

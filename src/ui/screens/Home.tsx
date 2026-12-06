@@ -1,5 +1,6 @@
 import { AudioLines, History, ListChecks, Mic, Package, Settings } from 'lucide-react';
 import { useState } from 'react';
+import { photosShown } from '../../domain/photos';
 import { isVoiceMode, primeMic } from '../../audio/input/micStream';
 import { unlockAudio } from '../../audio/output/player';
 import { categories } from '../../domain/categories';
@@ -8,9 +9,11 @@ import { mr } from '../../domain/strings.mr';
 import type { CategoryId, ResponseMode } from '../../domain/types';
 import { useSettingsState } from '../../hooks/useSettings';
 import { isSessionTouch, resolveResponseMode, setSessionTouch } from '../../storage/sessionMode';
+import { updateSettings } from '../../storage/settings';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import { CategoryArt } from '../components/CategoryArt';
+import { TodayDrawer } from '../components/TodayDrawer';
 import { VoiceStage } from '../components/VoiceStage';
 import type { View } from '../navigation';
 
@@ -27,15 +30,19 @@ const modeCopy: Record<ResponseMode, string> = {
 };
 
 const band: Record<CategoryId, string> = {
-  use: 'home-card-use',
-  food: 'home-card-food',
+  urgent: 'home-card-urgent',
+  today: 'home-card-today',
+  heard: 'home-card-heard',
   body: 'home-card-body',
+  needs: 'home-card-needs',
   person: 'home-card-person',
 };
 
 export function Home({ onNavigate, onStartCategory }: HomeProps) {
   const { settings, loaded } = useSettingsState();
   const [touchThisSession, setTouchThisSession] = useState(isSessionTouch);
+  const [todayOpen, setTodayOpen] = useState(false);
+  const pictures = photosShown(settings);
   const override = readRunOverride(window.location.search);
   const activeMode = resolveResponseMode(override.mode, settings.responseMode);
   const modeLine = !loaded
@@ -45,10 +52,11 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
       : modeCopy[activeMode];
   const offerVoiceAgain = loaded && touchThisSession && !override.mode && isVoiceMode(settings.responseMode);
 
-  function start() {
+  function begin(categoryId?: CategoryId) {
     unlockAudio();
     if (isVoiceMode(activeMode)) primeMic(settings.noiseSuppression);
-    onNavigate('communicate');
+    if (categoryId && onStartCategory) onStartCategory(categoryId);
+    else onNavigate('communicate');
   }
 
   return (
@@ -63,9 +71,24 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
               {modeLine}
             </p>
           </div>
-          <BigButton variant="primary" size="person" icon={AudioLines} className="home-start w-full" onPress={start}>
+          <BigButton variant="primary" size="person" icon={AudioLines} className="home-start w-full" onPress={() => begin()}>
             {mr['prompt.start']}
           </BigButton>
+          <div className="home-tools">
+            <BigButton variant="secondary" size="caregiver" className="w-full" onPress={() => setTodayOpen(true)}>
+              {mr['today.drawer']}
+            </BigButton>
+            <BigButton
+              variant={settings.badDayMode ? 'primary' : 'secondary'}
+              size="caregiver"
+              className="w-full"
+              onPress={() => {
+                void updateSettings({ badDayMode: !settings.badDayMode });
+              }}
+            >
+              {mr['badDay.toggle']}
+            </BigButton>
+          </div>
           {offerVoiceAgain ? (
             <BigButton
               variant="secondary"
@@ -87,10 +110,10 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
               key={category.id}
               type="button"
               className={`home-card ${band[category.id]}`}
-              onClick={() => (onStartCategory ? onStartCategory(category.id) : start())}
+              onClick={() => begin(category.id)}
             >
               <span className="home-card-art">
-                <CategoryArt id={category.id} />
+                <CategoryArt id={category.id} showPhoto={pictures} />
               </span>
               <span className="home-card-label">{category.labelMr}</span>
             </button>
@@ -111,6 +134,7 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
           </BigButton>
         </div>
       </div>
+      <TodayDrawer open={todayOpen} onClose={() => setTodayOpen(false)} />
     </AppShell>
   );
 }

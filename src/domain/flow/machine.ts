@@ -16,6 +16,7 @@ import { cappedMs, estimateMs } from './timing';
 export const initialState: FlowState = { kind: 'idle' };
 
 const POSSIBLE_DWELL_MS = 600;
+const SILENT_PAUSE_AFTER = 2;
 
 type Place = {
   categoryIndex: number;
@@ -51,6 +52,8 @@ function categoryStart(): ScanState {
     suggestTouch: false,
     noiseNotice: false,
     audioFailed: false,
+    consecutiveSilentCycles: 0,
+    cycleSilent: true,
   };
 }
 
@@ -79,6 +82,8 @@ function itemStart(
     suggestTouch: flags.suggestTouch,
     noiseNotice: false,
     audioFailed: false,
+    consecutiveSilentCycles: 0,
+    cycleSilent: true,
   };
 }
 
@@ -99,6 +104,8 @@ function speakingAt(
     suggestTouch: state.suggestTouch,
     noiseNotice: false,
     audioFailed: false,
+    consecutiveSilentCycles: state.consecutiveSilentCycles,
+    cycleSilent: state.cycleSilent,
     pendingLog: extra?.pendingLog,
     notice: extra?.notice,
   };
@@ -113,10 +120,21 @@ function advance(
   if (state.index + 1 < options.length) {
     return speakingAt(state, { index: state.index + 1 }, extra);
   }
-  if (state.cycle < ctx.cycles) {
-    return speakingAt(state, { index: 0, cycle: state.cycle + 1 }, extra);
+  const finishedSilent = state.cycleSilent;
+  const nextCount = finishedSilent ? state.consecutiveSilentCycles + 1 : state.consecutiveSilentCycles;
+  if (finishedSilent && nextCount >= SILENT_PAUSE_AFTER) {
+    return extra?.pendingLog
+      ? { kind: 'paused', pendingLog: extra.pendingLog, reason: 'silent' }
+      : { kind: 'paused', reason: 'silent' };
   }
-  return extra?.pendingLog ? { kind: 'paused', pendingLog: extra.pendingLog } : { kind: 'paused' };
+  if (state.cycle >= ctx.cycles) {
+    return extra?.pendingLog ? { kind: 'paused', pendingLog: extra.pendingLog } : { kind: 'paused' };
+  }
+  return speakingAt(
+    { ...state, consecutiveSilentCycles: nextCount, cycleSilent: true },
+    { index: 0, cycle: state.cycle + 1 },
+    extra,
+  );
 }
 
 function nextItemPage(state: Place & { categoryIndex: number }, ctx: FlowContext): FlowState {
@@ -129,6 +147,9 @@ function nextItemPage(state: Place & { categoryIndex: number }, ctx: FlowContext
 }
 
 function choose(state: ScanState, option: Option, source: SelectionMethod, ctx: FlowContext): FlowState {
+  if (option.kind === 'call-bell') {
+    return { ...state, consecutiveSilentCycles: 0, cycleSilent: false };
+  }
   if (option.kind === 'else') {
     if (state.level === 'category') return { kind: 'somethingElse', categoryId: null };
     return nextItemPage(state, ctx);
@@ -204,7 +225,7 @@ function resultClipKey(option: Option): MarathiKey {
 }
 
 function categoryIdOf(option: Option): CategoryId {
-  return option.categoryId ?? 'use';
+  return option.categoryId ?? 'needs';
 }
 
 function toResult(state: Extract<FlowState, { kind: 'confirm' }>, method: SelectionMethod): FlowState {
@@ -229,12 +250,12 @@ function toResult(state: Extract<FlowState, { kind: 'confirm' }>, method: Select
 function leaveConfirm(
   state: Extract<FlowState, { kind: 'confirm' }>,
   ctx: FlowContext,
-  outcome: 'rejected' | 'unconfirmed-timeout',
+  outcome: 'rejected' | 'unconfirmed-timeout' | 'unsure',
   method: SelectionMethod,
 ): FlowState {
   const scan: ScanState = {
     kind: 'scan',
-    level: 'item',
+    level: ctx.badDayMode ? 'category' : 'item',
     categoryIndex: state.categoryIndex,
     page: state.page,
     index: state.index,
@@ -244,6 +265,8 @@ function leaveConfirm(
     suggestTouch: state.suggestTouch,
     noiseNotice: false,
     audioFailed: false,
+    consecutiveSilentCycles: 0,
+    cycleSilent: false,
   };
   return advance(scan, ctx, {
     pendingLog: {
@@ -252,8 +275,26 @@ function leaveConfirm(
       outcome,
       method,
     },
-    notice: outcome === 'rejected' ? 'rejected' : 'timeout',
+    notice: outcome === 'rejected' ? 'rejected' : outcome === 'unconfirmed-timeout' ? 'timeout' : undefined,
   });
+}
+
+function resumeScan(state: Extract<FlowState, { kind: 'callBell' }>): ScanState {
+  return {
+    kind: 'scan',
+    level: state.level,
+    categoryIndex: state.categoryIndex,
+    page: state.page,
+    index: state.index,
+    cycle: state.cycle,
+    phase: 'listening',
+    sustainedCount: 0,
+    suggestTouch: false,
+    noiseNotice: false,
+    audioFailed: false,
+    consecutiveSilentCycles: 0,
+    cycleSilent: true,
+  };
 }
 
 function voiceMode(ctx: FlowContext): boolean {
@@ -290,12 +331,24 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
   if (event.type === 'MIC_ERROR') return { kind: 'error', reason: event.reason };
 
   if (event.type === 'START') {
-    if (state.kind === 'idle' || state.kind === 'stopped') return { kind: 'prompt', audioFailed: false };
-    return state;
+    if (state.kind !== 'idle' && state.kind !== 'stopped') return state;
+    return event.startCategoryId
+      ? { kind: 'prompt', audioFailed: false, startCategoryId: event.startCategoryId }
+      : { kind: 'prompt', audioFailed: false };
   }
 
   if (event.type === 'OPEN_CATEGORY') {
     if (state.kind !== 'prompt' && state.kind !== 'idle') return state;
+    if (event.categoryId === 'urgent') {
+      const index = pageOptions(ctx, 'category', 0, 0).findIndex((option) => option.kind === 'call-bell');
+      return { ...categoryStart(), index: Math.max(0, index) };
+    }
+    if (ctx.badDayMode) {
+      const index = pageOptions(ctx, 'category', 0, 0).findIndex(
+        (option) => option.kind !== 'call-bell' && option.categoryId === event.categoryId,
+      );
+      return index >= 0 ? { ...categoryStart(), index } : categoryStart();
+    }
     const categoryIndex = ctx.categories.findIndex((category) => category.option.categoryId === event.categoryId);
     if (categoryIndex < 0) return state;
     return itemStart(categoryIndex, 0, { sustainedCount: 0, suggestTouch: false });
@@ -333,7 +386,16 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
   }
 
   if (event.type === 'CLIP_ENDED') {
-    if (state.kind === 'prompt') return categoryStart();
+    if (state.kind === 'prompt') {
+      if (state.startCategoryId && !ctx.badDayMode) {
+        if (state.startCategoryId === 'urgent') return categoryStart();
+        const categoryIndex = ctx.categories.findIndex(
+          (category) => category.option.categoryId === state.startCategoryId,
+        );
+        if (categoryIndex >= 0) return itemStart(categoryIndex, 0, { sustainedCount: 0, suggestTouch: false });
+      }
+      return categoryStart();
+    }
     if (state.kind === 'scan' && state.phase === 'speaking') {
       return { ...state, phase: 'listening', audioFailed: false, pendingLog: undefined, notice: undefined };
     }
@@ -381,8 +443,36 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
   }
 
   if (event.type === 'BACK') {
+    if (state.kind === 'confirm') return backToCategories(state);
     if (state.kind === 'scan' && state.level === 'item') return backToCategories(state);
+    if (state.kind === 'callBell') return resumeScan(state);
     return state;
+  }
+
+  if (event.type === 'CALL_BELL') {
+    if (state.kind !== 'scan') return state;
+    const option = pageOptions(ctx, state.level, state.categoryIndex, state.page)[state.index];
+    if (!option || option.kind !== 'call-bell') return state;
+    return {
+      kind: 'callBell',
+      method: event.method,
+      level: state.level,
+      categoryIndex: state.categoryIndex,
+      page: state.page,
+      index: state.index,
+      cycle: state.cycle,
+      pendingLog: {
+        itemId: 'urgent',
+        categoryId: 'urgent',
+        outcome: 'call-bell',
+        method: event.method,
+      },
+    };
+  }
+
+  if (event.type === 'CALL_BELL_STOP') {
+    if (state.kind !== 'callBell') return state;
+    return resumeScan(state);
   }
 
   if (event.type === 'SUSTAINED_NOISE') {
@@ -404,6 +494,11 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
   if (event.type === 'CONFIRM_NO') {
     if (state.kind !== 'confirm') return state;
     return leaveConfirm(state, ctx, 'rejected', event.source);
+  }
+
+  if (event.type === 'CONFIRM_UNSURE') {
+    if (state.kind !== 'confirm') return state;
+    return leaveConfirm(state, ctx, 'unsure', event.source);
   }
 
   if (event.type === 'CONFIRM_TIMEOUT') {
@@ -432,7 +527,14 @@ export function effectsFor(state: FlowState, ctx: FlowContext): Effect[] {
   }
 
   const line = spoken(state, ctx);
-  if (line && !audioFailed(state)) effects.push({ type: 'play', clip: line.clip, labelMr: line.labelMr });
+  if (line && !audioFailed(state)) {
+    const play: Effect = { type: 'play', clip: line.clip, labelMr: line.labelMr };
+    if (state.kind === 'readback' && (line.clip.recording || line.clip.seedClipKey)) {
+      play.follow = { seedClipKey: 'confirm.right' };
+      play.followLabel = mr['confirm.right'];
+    }
+    effects.push(play);
+  }
   if (line && audioFailed(state)) {
     effects.push({
       type: 'timer',
@@ -444,7 +546,7 @@ export function effectsFor(state: FlowState, ctx: FlowContext): Effect[] {
   if (state.kind === 'result' && state.play === 'item' && state.pendingLog) {
     effects.push({ type: 'log', selection: state.pendingLog });
   }
-  if ((state.kind === 'scan' || state.kind === 'paused') && state.pendingLog) {
+  if ((state.kind === 'scan' || state.kind === 'paused' || state.kind === 'callBell') && state.pendingLog) {
     effects.push({ type: 'log', selection: state.pendingLog });
   }
   return effects;
@@ -465,6 +567,8 @@ export function timerKey(state: FlowState): string {
       return `confirm:${state.option.id}`;
     case 'result':
       return `result:${state.option.id}:${state.play}:${state.audioFailed}`;
+    case 'callBell':
+      return `callBell:${state.method}:${state.index}`;
     default:
       return state.kind;
   }
