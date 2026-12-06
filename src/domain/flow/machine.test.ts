@@ -3,7 +3,7 @@ import { mr } from '../strings.mr';
 import type { CategoryId, Item, ResponseMode } from '../types';
 import type { Event, FlowContext, FlowState } from './events';
 import { effectsFor, initialState, reduce, timerKey } from './machine';
-import { allPages, buildFlowContext } from './options';
+import { allPages, buildFlowContext, pageOptions } from './options';
 import { announcementFor, controlsFor, currentOption, keyAction, progress, readbackLine } from './selectors';
 import { readRunOverride } from './testOverride';
 import { estimateMs } from './timing';
@@ -119,14 +119,19 @@ describe('flow reducer rules 1–21', () => {
     expect(currentOption(state, touch)?.kind).not.toBe('else');
 
     const once = ctxFor('touch', 1);
-    let paused = categoryListening(once);
-    for (let guard = 0; guard < 12 && paused.kind === 'scan'; guard += 1) {
-      paused =
-        paused.phase === 'speaking'
-          ? step(paused, { type: 'CLIP_ENDED' }, once)
-          : step(paused, { type: 'LISTEN_TIMEOUT' }, once);
+    let continued = categoryListening(once);
+    for (
+      let guard = 0;
+      guard < 40 && !(continued.kind === 'scan' && continued.cycle === 2 && continued.index === 0);
+      guard += 1
+    ) {
+      if (continued.kind !== 'scan') break;
+      continued =
+        continued.phase === 'speaking'
+          ? step(continued, { type: 'CLIP_ENDED' }, once)
+          : step(continued, { type: 'LISTEN_TIMEOUT' }, once);
     }
-    expect(paused).toEqual({ kind: 'paused' });
+    expect(continued).toMatchObject({ kind: 'scan', cycle: 2, index: 0, consecutiveSilentCycles: 1 });
   });
 
   it('rule 5: a sound at category level opens items; a sound at item level is only possible', () => {
@@ -481,11 +486,98 @@ describe('sprint 2 read-back, silence, bad day, and the call bell', () => {
     expect(step(itemListen, { type: 'CALL_BELL', method: 'voice' }, voice)).toBe(itemListen);
     expect(step(confirmState(voice), { type: 'CALL_BELL', method: 'touch' }, voice).kind).toBe('confirm');
   });
+
+  it('keeps all six topics when body, needs, and person have no items', () => {
+    const empty = buildFlowContext({
+      items: [],
+      responseMode: 'touch',
+      cycles: 2,
+      itemsPerPage: 4,
+      listenMs: 2500,
+    });
+    expect(empty.rootOptions.map((option) => option.labelMr)).toEqual([
+      mr['cat.urgent'],
+      mr['cat.today'],
+      mr['cat.heard'],
+      mr['cat.body'],
+      mr['cat.needs'],
+      mr['cat.person'],
+      mr['cat.else'],
+    ]);
+    const opened = step(step(initialState, { type: 'START' }, empty), { type: 'OPEN_CATEGORY', categoryId: 'body' }, empty);
+    expect(opened.kind).toBe('scan');
+    if (opened.kind !== 'scan') return;
+    const labels = pageOptions(empty, opened.level, opened.categoryIndex, opened.page).map((option) => option.labelMr);
+    expect(labels).toContain(mr['empty.category']);
+    expect(labels).toContain(mr['confirm.back']);
+    expect(labels).toContain(mr['cat.else']);
+    expect(controlsFor(opened).stop).toBe(true);
+    expect(step(opened, { type: 'SOUND' }, empty).kind).not.toBe('result');
+  });
+
+  it('नाही, माहित नाही, and मागे जा leave read-back, and हो does not confirm it', () => {
+    const readback = step(step(itemSpeaking(), { type: 'TOUCH_SELECT', optionId: 'stick' }), { type: 'CLIP_ENDED' });
+    expect(readback.kind).toBe('readback');
+    expect(controlsFor(readback)).toMatchObject({ yes: false, no: true, unsure: true, back: true, stop: true });
+    expect(step(readback, { type: 'CONFIRM_YES', source: 'caregiver' })).toBe(readback);
+
+    const rejected = step(readback, { type: 'CONFIRM_NO', source: 'touch' });
+    expect(rejected).toMatchObject({
+      kind: 'scan',
+      level: 'item',
+      phase: 'speaking',
+      pendingLog: { outcome: 'rejected', itemId: 'stick' },
+    });
+    expect(rejected.kind).not.toBe('result');
+    expect(effectsFor(rejected, touch).some((effect) => effect.type === 'play' && effect.labelMr.includes('बरोबर'))).toBe(
+      false,
+    );
+
+    const unsure = step(readback, { type: 'CONFIRM_UNSURE', source: 'caregiver' });
+    expect(unsure).toMatchObject({ kind: 'scan', pendingLog: { outcome: 'unsure', itemId: 'stick' } });
+    expect(unsure.kind === 'scan' ? unsure.notice : 'kept').toBeUndefined();
+
+    const back = step(readback, { type: 'BACK' });
+    expect(back).toMatchObject({ kind: 'scan', level: 'category', phase: 'speaking' });
+    expect(logOf(back)).toBeUndefined();
+  });
+
+  it('a noisy pass does not count as silent, and two later silent passes pause', () => {
+    const quiet = buildFlowContext({
+      items: [
+        makeItem('seed.food.water', 'needs', 0, 'पाणी'),
+        makeItem('seed.body.bathroom', 'body', 0, 'बाथरूम'),
+      ],
+      responseMode: 'touch',
+      cycles: 1,
+      itemsPerPage: 4,
+      listenMs: 1000,
+      badDayMode: true,
+    });
+    let noisy = categoryListening(quiet);
+    noisy = step(noisy, { type: 'SUSTAINED_NOISE' }, quiet);
+    expect(noisy.kind === 'scan' ? noisy.cycleSilent : true).toBe(false);
+    const afterNoise = finishSilentPasses(1, quiet, noisy);
+    expect(afterNoise.kind).toBe('scan');
+    expect(afterNoise.kind === 'scan' ? afterNoise.consecutiveSilentCycles : -1).toBe(0);
+
+    const firstSilent = finishSilentPasses(1, quiet, afterNoise);
+    expect(firstSilent.kind).toBe('scan');
+    expect(firstSilent.kind === 'scan' ? firstSilent.consecutiveSilentCycles : -1).toBe(1);
+    const paused = finishSilentPasses(1, quiet, firstSilent);
+    expect(paused).toMatchObject({ kind: 'paused', reason: 'silent' });
+  });
 });
 
 describe('flow invariants', () => {
   it('puts दुसरं काही last on every page', () => {
-    expect(touch.categories.map((category) => category.option.id)).toEqual(['today', 'heard', 'needs']);
+    expect(touch.categories.map((category) => category.option.id)).toEqual([
+      'today',
+      'heard',
+      'body',
+      'needs',
+      'person',
+    ]);
     for (const page of allPages(touch)) {
       expect(page.length).toBeGreaterThan(0);
       expect(page.at(-1)?.kind).toBe('else');
@@ -637,15 +729,7 @@ function everyState(): FlowState[] {
   states.push(step(categorySpeaking(), { type: 'SOMETHING_ELSE' }));
   states.push(step(prompt, { type: 'MIC_ERROR', reason: 'busy' }));
   states.push(step(prompt, { type: 'STOP' }));
-  const once = ctxFor('touch', 1);
-  let paused = categorySpeaking(once);
-  for (let guard = 0; guard < 12 && paused.kind === 'scan'; guard += 1) {
-    paused =
-      paused.kind === 'scan' && paused.phase === 'speaking'
-        ? step(paused, { type: 'CLIP_ENDED' }, once)
-        : step(paused, { type: 'LISTEN_TIMEOUT' }, once);
-  }
-  states.push(paused);
+  states.push(finishSilentPasses(2, touch, categoryListening()));
   return states;
 }
 

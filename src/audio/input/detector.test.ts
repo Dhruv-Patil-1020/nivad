@@ -32,6 +32,20 @@ describe('VocalDetector', () => {
     expect(events.some((event) => event.type === 'level' && event.thresholdDb === -45)).toBe(true);
   });
 
+  it('does not emit longSound across a 380 ms quiet gap, and does emit one for a continuous 2 s hold', () => {
+    const gapped = new VocalDetector({ noiseFloorDb: -60, longHaThresholdMs: 2000 });
+    gapped.arm();
+    const first = push(gapped, 0, 1500, -20);
+    const quiet = push(gapped, 1520, 1900, -80);
+    const second = push(gapped, 1920, 2100, -20);
+    expect([...first, ...quiet, ...second].filter((event) => event.type === 'longSound')).toEqual([]);
+
+    const held = new VocalDetector({ noiseFloorDb: -60, longHaThresholdMs: 2000 });
+    held.arm();
+    const continuous = push(held, 0, 2200, -20);
+    expect(continuous.filter((event) => event.type === 'longSound')).toHaveLength(1);
+  });
+
   it('emits one longSound when a continuous sound reaches 2000 ms', () => {
     const detector = new VocalDetector({ noiseFloorDb: -60, longHaThresholdMs: 2000 });
     detector.arm();

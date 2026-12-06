@@ -104,6 +104,20 @@ function states(): FlowState[] {
 }
 
 describe('Communicate controls', () => {
+  it('shows नाही, माहित नाही, मागे जा, and थांबा during read-back, and hides हो', () => {
+    const prompt = reduce(initialState, { type: 'START' }, ctx);
+    const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
+    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'needs' }, ctx);
+    const readback = reduce(reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, ctx), { type: 'CLIP_ENDED' }, ctx);
+    expect(readback.kind).toBe('readback');
+    renderState(readback);
+    expect(screen.getByRole('button', { name: mr['confirm.no'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: mr['confirm.unsure'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: mr['confirm.back'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: mr.stop })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: mr['confirm.yes'] })).not.toBeInTheDocument();
+  });
+
   it('shows थांबा in every run state', () => {
     for (const state of states()) {
       const view = renderState(state);

@@ -13,6 +13,10 @@ export type MeterReading = { db: number; threshold: number; floor: number };
 type VocalSwitchOptions = {
   enabled: boolean;
   noiseSuppression: boolean;
+  /** Drawer recording owns the mic. The switch stays mounted and reacquires on close. */
+  suspended?: boolean;
+  /** Bumps when the drawer closes so a released mic is opened again. */
+  micEpoch?: number;
   onSound: () => void;
   onSustained: () => void;
   onLongSound?: () => void;
@@ -58,7 +62,7 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
   );
 
   useEffect(() => {
-    if (!options.enabled) return undefined;
+    if (!options.enabled || options.suspended) return undefined;
     let cancelled = false;
     let stopMeter = () => undefined as void;
     let stream: MediaStream | null = null;
@@ -138,7 +142,7 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
       const leftover = takePrimedMic();
       if (leftover) void leftover.then((live) => releaseStream(live)).catch(() => undefined);
     };
-  }, [options.enabled, options.noiseSuppression]);
+  }, [options.enabled, options.micEpoch, options.noiseSuppression, options.suspended]);
 
   return { mic, meter, heard, events, readLevel };
 }

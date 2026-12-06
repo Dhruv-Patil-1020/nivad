@@ -120,15 +120,11 @@ function advance(
   if (state.index + 1 < options.length) {
     return speakingAt(state, { index: state.index + 1 }, extra);
   }
-  const finishedSilent = state.cycleSilent;
-  const nextCount = finishedSilent ? state.consecutiveSilentCycles + 1 : state.consecutiveSilentCycles;
-  if (finishedSilent && nextCount >= SILENT_PAUSE_AFTER) {
+  const nextCount = state.cycleSilent ? state.consecutiveSilentCycles + 1 : 0;
+  if (state.cycleSilent && nextCount >= SILENT_PAUSE_AFTER) {
     return extra?.pendingLog
       ? { kind: 'paused', pendingLog: extra.pendingLog, reason: 'silent' }
       : { kind: 'paused', reason: 'silent' };
-  }
-  if (state.cycle >= ctx.cycles) {
-    return extra?.pendingLog ? { kind: 'paused', pendingLog: extra.pendingLog } : { kind: 'paused' };
   }
   return speakingAt(
     { ...state, consecutiveSilentCycles: nextCount, cycleSilent: true },
@@ -147,7 +143,7 @@ function nextItemPage(state: Place & { categoryIndex: number }, ctx: FlowContext
 }
 
 function choose(state: ScanState, option: Option, source: SelectionMethod, ctx: FlowContext): FlowState {
-  if (option.kind === 'call-bell') {
+  if (option.kind === 'call-bell' || option.kind === 'notice') {
     return { ...state, consecutiveSilentCycles: 0, cycleSilent: false };
   }
   if (option.kind === 'else') {
@@ -247,8 +243,16 @@ function toResult(state: Extract<FlowState, { kind: 'confirm' }>, method: Select
   };
 }
 
-function leaveConfirm(
-  state: Extract<FlowState, { kind: 'confirm' }>,
+function leaveCandidate(
+  state: {
+    option: Option;
+    categoryIndex: number;
+    page: number;
+    index: number;
+    cycle: number;
+    sustainedCount: number;
+    suggestTouch: boolean;
+  },
   ctx: FlowContext,
   outcome: 'rejected' | 'unconfirmed-timeout' | 'unsure',
   method: SelectionMethod,
@@ -443,7 +447,7 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
   }
 
   if (event.type === 'BACK') {
-    if (state.kind === 'confirm') return backToCategories(state);
+    if (state.kind === 'readback' || state.kind === 'confirm') return backToCategories(state);
     if (state.kind === 'scan' && state.level === 'item') return backToCategories(state);
     if (state.kind === 'callBell') return resumeScan(state);
     return state;
@@ -483,6 +487,8 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
       sustainedCount,
       noiseNotice: true,
       suggestTouch: state.suggestTouch || sustainedCount >= 3,
+      consecutiveSilentCycles: 0,
+      cycleSilent: false,
     };
   }
 
@@ -492,18 +498,18 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
   }
 
   if (event.type === 'CONFIRM_NO') {
-    if (state.kind !== 'confirm') return state;
-    return leaveConfirm(state, ctx, 'rejected', event.source);
+    if (state.kind !== 'confirm' && state.kind !== 'readback') return state;
+    return leaveCandidate(state, ctx, 'rejected', event.source);
   }
 
   if (event.type === 'CONFIRM_UNSURE') {
-    if (state.kind !== 'confirm') return state;
-    return leaveConfirm(state, ctx, 'unsure', event.source);
+    if (state.kind !== 'confirm' && state.kind !== 'readback') return state;
+    return leaveCandidate(state, ctx, 'unsure', event.source);
   }
 
   if (event.type === 'CONFIRM_TIMEOUT') {
     if (state.kind !== 'confirm') return state;
-    return leaveConfirm(state, ctx, 'unconfirmed-timeout', state.source);
+    return leaveCandidate(state, ctx, 'unconfirmed-timeout', state.source);
   }
 
   return state;

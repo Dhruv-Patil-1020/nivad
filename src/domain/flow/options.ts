@@ -108,8 +108,24 @@ function cardOption(card: FlowCard, categoryId: CategoryId, resultClipKey: Marat
   };
 }
 
+function emptyCategoryPage(categoryId: CategoryId): Option[][] {
+  const back = backOption(categoryId);
+  return [[
+    {
+      kind: 'notice',
+      id: `empty.${categoryId}`,
+      labelMr: mr['empty.category'],
+      clip: {},
+      icon: 'Ellipsis',
+      categoryId,
+    },
+    { ...back, labelMr: mr['confirm.back'] },
+    elseOption(),
+  ]];
+}
+
 function pagesForCards(cards: readonly FlowCard[], categoryId: CategoryId, resultClipKey: MarathiKey, icon: string): Option[][] {
-  if (cards.length === 0) return [[backOption(categoryId), elseOption()]];
+  if (cards.length === 0) return emptyCategoryPage(categoryId);
   const per = cards.map((card) => cardOption(card, categoryId, resultClipKey, icon));
   return [per.concat([backOption(categoryId), elseOption()])];
 }
@@ -197,14 +213,15 @@ export function buildFlowContext(input: {
         selections,
         now,
       );
-      if (rows.length === 0) continue;
-      pages = paginate(rows, perPage).map((slots) =>
-        slots.map((slot) => {
-          if (slot.kind === 'item') return itemOption(slot.item, category.resultClipKey);
-          if (slot.kind === 'back') return backOption(category.id);
-          return elseOption();
-        }),
-      );
+      pages = rows.length === 0
+        ? emptyCategoryPage(category.id)
+        : paginate(rows, perPage).map((slots) =>
+            slots.map((slot) => {
+              if (slot.kind === 'item') return itemOption(slot.item, category.resultClipKey);
+              if (slot.kind === 'back') return backOption(category.id);
+              return elseOption();
+            }),
+          );
     }
     built.push({ option: categoryOption(category), pages });
   }

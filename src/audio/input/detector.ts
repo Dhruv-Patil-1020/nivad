@@ -39,6 +39,9 @@ export class VocalDetector {
   private readonly warmupMs: number;
   private readonly fixedFloor: number | undefined;
   private readonly longHaThresholdMs: number;
+  /** Independent of the burst/sustained clock. Null after a gap longer than 60 ms. */
+  private longOrigin: number | null = null;
+  private longLastAbove: number | null = null;
   private longSent = false;
   private armed = false;
   private playing = false;
@@ -67,6 +70,8 @@ export class VocalDetector {
     this.armed = false;
     this.phase = 'idle';
     this.quietAt = null;
+    this.longOrigin = null;
+    this.longLastAbove = null;
     this.longSent = false;
   }
 
@@ -75,6 +80,8 @@ export class VocalDetector {
     this.playbackUntil = Number.POSITIVE_INFINITY;
     this.phase = 'idle';
     this.quietAt = null;
+    this.longOrigin = null;
+    this.longLastAbove = null;
     this.longSent = false;
   }
 
@@ -83,6 +90,8 @@ export class VocalDetector {
     this.playbackUntil = t + detectorDefaults.tailGuardMs;
     this.phase = 'idle';
     this.quietAt = null;
+    this.longOrigin = null;
+    this.longLastAbove = null;
     this.longSent = false;
   }
 
@@ -120,13 +129,13 @@ export class VocalDetector {
   }
 
   private above(frame: LevelFrame, events: DetectorEvent[]): void {
+    this.noteLong(frame, events);
     if (this.phase === 'cooldown') {
       if (frame.t < this.cooldownUntil) return;
       this.phase = 'idle';
     }
     if (this.phase === 'sustained') {
       this.quietAt = null;
-      this.markLong(frame, events);
       this.remember(frame, true);
       return;
     }
@@ -135,12 +144,10 @@ export class VocalDetector {
       this.origin = frame.t;
       this.peak = frame.db;
       this.lastAbove = frame.t;
-      this.longSent = false;
     } else {
       this.peak = Math.max(this.peak, frame.db);
       this.lastAbove = frame.t;
     }
-    this.markLong(frame, events);
     if (frame.t - this.origin >= detectorDefaults.maxBurstMs) {
       events.push({ type: 'sustained', start: this.origin });
       this.phase = 'sustained';
@@ -152,6 +159,7 @@ export class VocalDetector {
   }
 
   private below(frame: LevelFrame, events: DetectorEvent[]): void {
+    this.noteLongGap(frame);
     if (this.phase === 'sustained') {
       if (this.quietAt === null) this.quietAt = frame.t;
       else if (frame.t - this.quietAt >= detectorDefaults.quietAfterSustainedMs) {
@@ -194,11 +202,25 @@ export class VocalDetector {
     this.longSent = false;
   }
 
-  private markLong(frame: LevelFrame, events: DetectorEvent[]): void {
+  /** Continuous-hold clock. A gap longer than 60 ms starts it over. */
+  private noteLong(frame: LevelFrame, events: DetectorEvent[]): void {
+    if (this.longOrigin === null) {
+      this.longOrigin = frame.t;
+      this.longSent = false;
+    }
+    this.longLastAbove = frame.t;
     if (this.longSent) return;
-    if (frame.t - this.origin < this.longHaThresholdMs) return;
+    if (frame.t - this.longOrigin < this.longHaThresholdMs) return;
     this.longSent = true;
-    events.push({ type: 'longSound', start: this.origin });
+    events.push({ type: 'longSound', start: this.longOrigin });
+  }
+
+  private noteLongGap(frame: LevelFrame): void {
+    if (this.longLastAbove === null) return;
+    if (frame.t - this.longLastAbove <= detectorDefaults.gapToleranceMs) return;
+    this.longOrigin = null;
+    this.longLastAbove = null;
+    this.longSent = false;
   }
 
   /** Below-threshold frames, and sustained noise, feed the adaptive floor. */

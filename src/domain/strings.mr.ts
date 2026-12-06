@@ -15,6 +15,7 @@ export const mr = {
   "cat.needs": "गरजा",
   "cat.person": "माणूस",
   "cat.else": "दुसरं काही",
+  "empty.category": "इथे काही नाही",
   "nav.back": "मागे",
   "confirm.unsure": "माहित नाही",
   "confirm.back": "मागे जा",

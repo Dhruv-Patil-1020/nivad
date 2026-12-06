@@ -31,6 +31,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
   const [micError, setMicError] = useState<MicErrorReason | null>(null);
   const [todayOpen, setTodayOpen] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
+  const [micEpoch, setMicEpoch] = useState(0);
   const flowRef = useRef<{ state: FlowState; ctx: FlowContext | null }>({
     state: { kind: 'idle' },
     ctx: null,
@@ -39,8 +40,16 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
   const override = readRunOverride(search);
   const mode = touchNow ? 'touch' : resolveResponseMode(override.mode, settings.responseMode);
   const dispatchRef = useRef<(event: Event) => void>(() => undefined);
+  function closeToday() {
+    setTodayOpen(false);
+    setMicEpoch((epoch) => epoch + 1);
+    setReloadToken((token) => token + 1);
+  }
+
   const vocal = useVocalSwitch({
     enabled: settingsLoaded && isVoiceMode(mode),
+    suspended: todayOpen,
+    micEpoch,
     noiseSuppression: settings.noiseSuppression,
     onSound: () => dispatchRef.current({ type: 'SOUND' }),
     onSustained: () => dispatchRef.current({ type: 'SUSTAINED_NOISE' }),
@@ -55,6 +64,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     initialGuessId,
     initialCategoryId,
     reloadToken,
+    pausedForDrawer: todayOpen,
     onStopped: onHome,
     mic: vocal.mic,
   });
@@ -72,8 +82,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
       if (todayOpen) {
         if (event.key === 'Escape') {
           event.preventDefault();
-          setTodayOpen(false);
-          setReloadToken((token) => token + 1);
+          closeToday();
         }
         return;
       }
@@ -171,10 +180,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     />
     <TodayDrawer
       open={todayOpen}
-      onClose={() => {
-        setTodayOpen(false);
-        setReloadToken((token) => token + 1);
-      }}
+      onClose={closeToday}
     />
     </>
   );

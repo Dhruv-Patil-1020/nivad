@@ -120,7 +120,7 @@ export function controlsFor(state: FlowState, ctx?: { badDayMode?: boolean }): C
     case 'possible':
       return { ...noControls, stop: true, indicator: 'possible' };
     case 'readback':
-      return { ...noControls, stop: true, indicator: 'readback' };
+      return { ...noControls, stop: true, no: true, unsure: true, back: true, yes: false, indicator: 'readback' };
     case 'confirm':
       return {
         ...noControls,

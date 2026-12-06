@@ -90,6 +90,8 @@ export type FlowRunnerOptions = {
   initialGuessId?: string | null;
   initialCategoryId?: CategoryId | null;
   reloadToken?: number;
+  /** Today drawer is open. The scan mic is released until it closes. */
+  pausedForDrawer?: boolean;
   onStopped?: () => void;
 };
 
@@ -347,6 +349,10 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
   const dispatch = useCallback((event: Event) => {
     dispatchRef.current(event);
   }, []);
+
+  useEffect(() => {
+    if (options.pausedForDrawer) micRef.current.disarm();
+  }, [options.pausedForDrawer]);
 
   useEffect(() => {
     let cancel = false;

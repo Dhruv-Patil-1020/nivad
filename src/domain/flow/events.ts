@@ -1,7 +1,7 @@
 import type { MarathiKey } from '../strings.mr';
 import type { CategoryId, ResponseMode, SelectionMethod, SelectionOutcome } from '../types';
 
-export type OptionKind = 'category' | 'item' | 'else' | 'back' | 'call-bell';
+export type OptionKind = 'category' | 'item' | 'else' | 'back' | 'call-bell' | 'notice';
 
 export type ClipRefs = {
   recording?: Blob;

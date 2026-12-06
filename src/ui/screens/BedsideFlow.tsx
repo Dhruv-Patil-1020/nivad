@@ -408,10 +408,10 @@ export function BedsideFlow({
                     {mr['cat.else']}
                   </BigButton>
                 ) : null}
-                {controls.no && controls.yes ? (
+                {controls.no ? (
                   <ConfirmBar
                     onNo={onNo}
-                    onYes={onYes}
+                    onYes={controls.yes ? onYes : undefined}
                     onUnsure={onUnsure}
                     onBack={() => onBack()}
                     stop={controls.stop ? <StopButton onPress={onStop} /> : null}
@@ -427,7 +427,7 @@ export function BedsideFlow({
                     {mr['touch.switch']}
                   </BigButton>
                 ) : null}
-                {controls.stop && !(controls.no && controls.yes) ? <StopButton onPress={onStop} /> : null}
+                {controls.stop && !controls.no ? <StopButton onPress={onStop} /> : null}
               </>
             )}
           </div>

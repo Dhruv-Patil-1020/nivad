@@ -26,6 +26,7 @@ export class AudioPlayer {
   private finish: (() => void) | null = null;
   private chimeTimer = 0;
   private chimeLive = false;
+  private chimeNodes: { osc: OscillatorNode; gain: GainNode }[] = [];
   private readonly listeners: Record<'playing' | 'ended', Set<Listener>> = {
     playing: new Set(),
     ended: new Set(),
@@ -134,8 +135,13 @@ export class AudioPlayer {
       gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.45);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(when);
-      osc.stop(when + 0.48);
+      this.chimeNodes.push({ osc, gain });
+      try {
+        osc.start(when);
+        osc.stop(when + 0.48);
+      } catch {
+        /* already stopped */
+      }
     };
     const pulse = () => {
       if (!this.chimeLive || !this.context) return;
@@ -153,6 +159,31 @@ export class AudioPlayer {
       window.clearInterval(this.chimeTimer);
       this.chimeTimer = 0;
     }
+    const now = this.context?.currentTime ?? 0;
+    for (const { osc, gain } of this.chimeNodes) {
+      try {
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(0, now);
+      } catch {
+        /* already silent */
+      }
+      try {
+        osc.stop(now);
+      } catch {
+        /* already stopped */
+      }
+      try {
+        osc.disconnect();
+      } catch {
+        /* already disconnected */
+      }
+      try {
+        gain.disconnect();
+      } catch {
+        /* already disconnected */
+      }
+    }
+    this.chimeNodes = [];
   }
 
   stop(): void {

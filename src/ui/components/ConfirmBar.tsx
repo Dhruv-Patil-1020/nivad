@@ -5,7 +5,7 @@ import { mr } from '../../domain/strings.mr';
 import { BigButton } from './BigButton';
 
 type ConfirmBarProps = {
-  onYes: (event: PressEvent) => void;
+  onYes?: (event: PressEvent) => void;
   onNo: (event: PressEvent) => void;
   onUnsure: (event: PressEvent) => void;
   onBack: (event: PressEvent) => void;
@@ -19,9 +19,11 @@ export function ConfirmBar({ onYes, onNo, onUnsure, onBack, stop }: ConfirmBarPr
         <BigButton variant="secondary" size="person" icon={X} className="run-action run-no" onPress={onNo}>
           {mr['confirm.no']}
         </BigButton>
-        <BigButton variant="confirm" size="person" icon={Check} className="run-action run-yes" onPress={onYes}>
-          {mr['confirm.yes']}
-        </BigButton>
+        {onYes ? (
+          <BigButton variant="confirm" size="person" icon={Check} className="run-action run-yes" onPress={onYes}>
+            {mr['confirm.yes']}
+          </BigButton>
+        ) : null}
         {stop}
       </div>
       <div className="confirm-row confirm-row-secondary">
