@@ -1,14 +1,44 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sharedPlayer } from '../audio/output/player';
-import { VocalDetector } from '../audio/input/detector';
+import { acousticEmbedding, topKCosineScore } from '../audio/input/acousticEmbed';
+import { computeFloor } from '../audio/input/calibration';
+import { CASCADE_VERDICTS, CascadeLatency, decideCascade, rejectKind } from '../audio/input/cascadeGate';
+import { VocalDetector, type LevelFrame } from '../audio/input/detector';
 import { startLevelMeter, visualLevel } from '../audio/input/levelMeter';
-import { holdSwitch } from '../audio/input/micOwner';
+import { LevelFramer } from '../audio/input/levelFramer';
+import { closeSwitchSession, openSwitchSession, type MicSession } from '../audio/input/micSession';
 import { acquireMic, MicStreamError, releaseStream, takePrimedMic } from '../audio/input/micStream';
+import { extractPeakCenteredSlice, PcmCapture, SLICE_SAMPLES } from '../audio/input/pcmCapture';
+import { classifySlice, ensureYamnet, unavailableReading, type YamnetReading } from '../audio/input/yamnetClassifier';
 import type { MicErrorReason } from '../domain/flow/events';
+import { effectiveThreshold, enrollmentCount, getEnrollment, saveNoiseFloor } from '../storage/enrollment';
 import { getSettings } from '../storage/settings';
+import type { EnrollmentRecord } from '../domain/types';
 import type { MicPort } from './useFlowRunner';
 
 export type MeterReading = { db: number; threshold: number; floor: number };
+
+export type JudgeReading = {
+  yamnetStatus: 'idle' | 'ready' | 'unavailable';
+  yamnetTop: { label: string; score: number }[];
+  personalScore: number | null;
+  personalThreshold: number | null;
+  enrolled: number;
+  p50: number;
+  p95: number;
+  verdict: string | null;
+};
+
+const idleJudge: JudgeReading = {
+  yamnetStatus: 'idle',
+  yamnetTop: [],
+  personalScore: null,
+  personalThreshold: null,
+  enrolled: 0,
+  p50: 0,
+  p95: 0,
+  verdict: null,
+};
 
 type VocalSwitchOptions = {
   enabled: boolean;
@@ -17,6 +47,11 @@ type VocalSwitchOptions = {
   suspended?: boolean;
   /** Bumps when the drawer closes so a released mic is opened again. */
   micEpoch?: number;
+  /**
+   * When false, a burst is forwarded as soon as the level detector hears it.
+   * `?testTiming=1` uses that path so the synthetic clips keep their timing.
+   */
+  cascade?: boolean;
   onSound: () => void;
   onSustained: () => void;
   onLongSound?: () => void;
@@ -28,6 +63,8 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
   meter: MeterReading | null;
   heard: boolean;
   events: string[];
+  judge: JudgeReading;
+  calibrateRoom: () => Promise<void>;
   readLevel: () => number;
 } {
   const onSoundRef = useRef(options.onSound);
@@ -41,11 +78,38 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
 
   const armRef = useRef(false);
   const detectorRef = useRef<VocalDetector | null>(null);
+  const sessionRef = useRef<MicSession | null>(null);
+  const liveCapture = useRef(false);
+  const calibrateSink = useRef<((db: number) => void) | null>(null);
+  const calibrateTimer = useRef(0);
   const [meter, setMeter] = useState<MeterReading | null>(null);
   const [heard, setHeard] = useState(false);
   const [events, setEvents] = useState<string[]>([]);
+  const [judge, setJudge] = useState<JudgeReading>(idleJudge);
   const levelRef = useRef(0);
   const readLevel = useCallback(() => levelRef.current, []);
+
+  const calibrateRoom = useCallback(() => {
+    if (!liveCapture.current) return Promise.resolve();
+    window.clearTimeout(calibrateTimer.current);
+    return new Promise<void>((resolve) => {
+      const frames: number[] = [];
+      const started = performance.now();
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        calibrateSink.current = null;
+        window.clearTimeout(calibrateTimer.current);
+        void saveNoiseFloor(computeFloor(frames.length ? frames : [-60])).finally(() => resolve());
+      };
+      calibrateSink.current = (db) => {
+        frames.push(db);
+        if (performance.now() - started >= 3000) finish();
+      };
+      calibrateTimer.current = window.setTimeout(finish, 3200);
+    });
+  }, []);
 
   const mic = useMemo<MicPort>(
     () => ({
@@ -63,11 +127,12 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
 
   useEffect(() => {
     if (!options.enabled || options.suspended) return undefined;
-    let cancelled = false;
-    let stopMeter = () => undefined as void;
-    let stream: MediaStream | null = null;
-    let dropHold = () => undefined as void;
+    const session = openSwitchSession();
+    sessionRef.current = session;
+    liveCapture.current = false;
     const heardTimer = { id: 0 };
+    const graph = { stopMeter: () => undefined as void };
+    const useCascade = options.cascade !== false;
 
     const player = sharedPlayer();
     const offPlaying = player.on('playing', () => {
@@ -84,7 +149,13 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
     void (async () => {
       try {
         const stored = await getSettings();
-        if (cancelled) return;
+        if (session.cancelled) return;
+        const enrolled = await getEnrollment();
+        if (session.cancelled) return;
+        const enrollment: EnrollmentRecord | null = enrolled;
+        const yamnetEnabled = stored.yamnetEnabled !== false;
+        const personalEnabled = stored.personalCheckEnabled !== false;
+        const offset = Number.isFinite(stored.personalThresholdOffset) ? stored.personalThresholdOffset : 0;
         const detector = new VocalDetector({
           noiseFloorDb: stored.calibration?.noiseFloorDb,
           marginDb: stored.calibration?.marginDb,
@@ -92,57 +163,140 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
         });
         detectorRef.current = detector;
         if (armRef.current) detector.arm();
-        const primed = takePrimedMic();
-        stream = primed ? await primed : await acquireMic({ noiseSuppression: stored.noiseSuppression !== false });
-        if (cancelled) {
-          releaseStream(stream);
-          return;
+        const framer = new LevelFramer();
+        const latency = new CascadeLatency();
+        const box: { capture: PcmCapture | null } = { capture: null };
+
+        if (useCascade && yamnetEnabled) {
+          void ensureYamnet().then((status) => {
+            if (session.cancelled) return;
+            setJudge((current) => ({ ...current, yamnetStatus: status, enrolled: enrollmentCount(enrollment) }));
+          });
         }
-        dropHold = holdSwitch(() => {
-          stopMeter();
-          releaseStream(stream);
-          stream = null;
-          detector.disarm();
-        });
-        stopMeter = startLevelMeter(stream, (frame) => {
-          const found = detector.push(frame);
-          levelRef.current = visualLevel(frame.db, detector.floorDb());
-          setMeter({ db: frame.db, threshold: detector.thresholdDb(), floor: detector.floorDb() });
-          for (const event of found) {
-            if (event.type === 'burst') {
+
+        const onFrame = (frame: LevelFrame) => {
+          if (session.cancelled) return;
+          const capture = box.capture;
+            const found = detector.push(frame);
+            levelRef.current = visualLevel(frame.db, detector.floorDb());
+            setMeter({ db: frame.db, threshold: detector.thresholdDb(), floor: detector.floorDb() });
+            calibrateSink.current?.(frame.db);
+            for (const event of found) {
+              if (event.type === 'longSound') {
+                onLongSoundRef.current?.();
+                note('long');
+                continue;
+              }
+              if (event.type === 'sustained') {
+                onSustainedRef.current();
+                note('sustained');
+                continue;
+              }
+              if (event.type !== 'burst') continue;
+              if (!useCascade) {
+                setHeard(true);
+                window.clearTimeout(heardTimer.id);
+                heardTimer.id = window.setTimeout(() => setHeard(false), 400);
+                onSoundRef.current();
+                note(`burst ${event.peakDb.toFixed(0)}`);
+                continue;
+              }
+              const started = performance.now();
+              const slice = capture ? extractPeakCenteredSlice(capture.ring(), SLICE_SAMPLES) : new Float32Array(SLICE_SAMPLES);
+              const reading: YamnetReading = yamnetEnabled ? classifySlice(slice) : unavailableReading();
+              const blocked = reading.status === 'ready' && rejectKind(reading.topClass) !== null;
+              let personalScore: number | null = null;
+              let personalThreshold: number | null = null;
+              const takes = enrollment?.takes ?? [];
+              const enrolledCount = enrollmentCount(enrollment);
+              if (!blocked && personalEnabled && enrolledCount >= 5 && takes.length >= 5) {
+                personalScore = topKCosineScore(acousticEmbedding(slice), takes.map((take) => take.embedding));
+                personalThreshold = effectiveThreshold(enrollment, offset);
+              }
+              const decision = decideCascade({
+                yamnetStatus: reading.status,
+                topClass: reading.topClass,
+                personalEnabled,
+                enrolled: enrolledCount,
+                score: personalScore,
+                threshold: personalThreshold,
+              });
+              latency.note(performance.now() - started);
+              setJudge({
+                yamnetStatus: yamnetEnabled ? reading.status : 'idle',
+                yamnetTop: reading.top,
+                personalScore,
+                personalThreshold,
+                enrolled: enrolledCount,
+                p50: latency.p50(),
+                p95: latency.p95(),
+                verdict: decision.verdict,
+              });
+              note(decision.verdict);
+              if (!decision.accepted) continue;
               setHeard(true);
               window.clearTimeout(heardTimer.id);
               heardTimer.id = window.setTimeout(() => setHeard(false), 400);
               onSoundRef.current();
               note(`burst ${event.peakDb.toFixed(0)}`);
-            } else if (event.type === 'sustained') {
-              onSustainedRef.current();
-              note('sustained');
-            } else if (event.type === 'longSound') {
-              onLongSoundRef.current?.();
-              note('long');
             }
+        };
+
+        const onSamples = (samples: Float32Array) => {
+          for (const frame of framer.push(samples)) onFrame(frame);
+        };
+
+        const primed = takePrimedMic();
+        const stream = primed ? await primed : await acquireMic({ noiseSuppression: stored.noiseSuppression !== false });
+        if (session.cancelled) {
+          releaseStream(stream);
+          return;
+        }
+        session.stream = stream;
+        try {
+          const capture = await PcmCapture.start(stream, (_db, samples) => onSamples(samples));
+          session.capture = capture;
+          if (session.cancelled) {
+            await capture.stop();
+            releaseStream(stream);
+            session.capture = null;
+            session.stream = null;
+            return;
           }
-        });
+          box.capture = capture;
+          liveCapture.current = true;
+        } catch {
+          if (session.cancelled) {
+            releaseStream(stream);
+            session.stream = null;
+            return;
+          }
+          graph.stopMeter = startLevelMeter(stream, onFrame);
+          liveCapture.current = true;
+        }
       } catch (error) {
-        if (cancelled) return;
+        if (session.cancelled) return;
         onErrorRef.current(error instanceof MicStreamError ? error.reason : 'missing');
       }
     })();
 
     return () => {
-      cancelled = true;
       window.clearTimeout(heardTimer.id);
+      window.clearTimeout(calibrateTimer.current);
+      calibrateSink.current = null;
+      graph.stopMeter();
       offPlaying();
       offEnded();
-      stopMeter();
-      releaseStream(stream);
-      dropHold();
+      liveCapture.current = false;
+      closeSwitchSession(session);
+      if (sessionRef.current === session) sessionRef.current = null;
       detectorRef.current = null;
       const leftover = takePrimedMic();
       if (leftover) void leftover.then((live) => releaseStream(live)).catch(() => undefined);
     };
-  }, [options.enabled, options.micEpoch, options.noiseSuppression, options.suspended]);
+  }, [options.cascade, options.enabled, options.micEpoch, options.noiseSuppression, options.suspended]);
 
-  return { mic, meter, heard, events, readLevel };
+  return { mic, meter, heard, events, judge, calibrateRoom, readLevel };
 }
+
+export { CASCADE_VERDICTS };

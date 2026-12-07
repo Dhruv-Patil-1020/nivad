@@ -10,6 +10,7 @@ export const views = [
   'history',
   'settings',
   'calibration',
+  'enrollment',
   'directGuess',
   'lab',
 ] as const;
@@ -88,6 +89,7 @@ export const viewTitle: Record<View, string> = {
   history: mr['nav.history'],
   settings: mr['nav.settings'],
   calibration: mr['cal.quiet'],
+  enrollment: mr['enroll.title'],
   directGuess: mr['nav.guess'],
   lab: 'रेकॉर्डिंग',
 };

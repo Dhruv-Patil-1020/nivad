@@ -30,6 +30,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 type SettingsProps = {
   onBack: () => void;
   onCalibrate: () => void;
+  onEnroll: () => void;
 };
 
 const modes: ResponseMode[] = ['voice-caregiver-confirm', 'touch', 'caregiver'];
@@ -48,7 +49,7 @@ const modeExplain: Record<ResponseMode, string> = {
   caregiver: mr['mode.explain.caregiver'],
 };
 
-export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
+export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps) {
   const settings = useSettings();
   const answerBacks = useLiveQuery(() => listAnswerBacks(), []) ?? [];
   const [draft, setDraft] = useState<string | null>(null);
@@ -166,6 +167,26 @@ export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
             </span>
             <span>{mr['debug.title']}</span>
           </Switch>
+          <Switch
+            isSelected={settings.yamnetEnabled}
+            onChange={(selected) => void patch({ yamnetEnabled: selected })}
+            className="switch-row"
+          >
+            <span className="switch-track" aria-hidden="true">
+              <span className="switch-thumb" />
+            </span>
+            <span>{mr['settings.yamnet']}</span>
+          </Switch>
+          <Switch
+            isSelected={settings.personalCheckEnabled}
+            onChange={(selected) => void patch({ personalCheckEnabled: selected })}
+            className="switch-row"
+          >
+            <span className="switch-track" aria-hidden="true">
+              <span className="switch-thumb" />
+            </span>
+            <span>{mr['settings.personal']}</span>
+          </Switch>
         </section>
         <section className="support-card settings-group">
           <RadioGroup
@@ -250,6 +271,9 @@ export function SettingsScreen({ onBack, onCalibrate }: SettingsProps) {
           />
           <BigButton variant="secondary" onPress={onCalibrate}>
             {mr['settings.recalibrate']}
+          </BigButton>
+          <BigButton variant="secondary" onPress={onEnroll}>
+            {mr['settings.enroll']}
           </BigButton>
         </section>
         <BigButton variant="secondary" onPress={() => setConfirming(true)}>

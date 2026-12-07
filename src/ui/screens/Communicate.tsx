@@ -34,6 +34,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
   const answerBacks = useLiveQuery(() => listAnswerBacks(), []) ?? [];
   const [answerPlaying, setAnswerPlaying] = useState<AnswerBackId | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [calibrating, setCalibrating] = useState(false);
   const [micEpoch, setMicEpoch] = useState(0);
   const flowRef = useRef<{ state: FlowState; ctx: FlowContext | null }>({
     state: { kind: 'idle' },
@@ -54,6 +55,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     suspended: todayOpen,
     micEpoch,
     noiseSuppression: settings.noiseSuppression,
+    cascade: !override.testTiming,
     onSound: () => dispatchRef.current({ type: 'SOUND' }),
     onSustained: () => dispatchRef.current({ type: 'SUSTAINED_NOISE' }),
     onLongSound: () => {
@@ -147,7 +149,27 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
         showLayers={isVoiceMode(mode)}
         meter={vocal.meter}
         heard={vocal.heard}
-        debug={settings.audioDebug ? { floor: vocal.meter?.floor ?? null, events: vocal.events } : null}
+        debug={
+          settings.audioDebug
+            ? {
+                floor: vocal.meter?.floor ?? null,
+                events: vocal.events,
+                fsm: flowStateName(runner.state),
+                yamnetStatus: vocal.judge.yamnetStatus,
+                yamnetTop: vocal.judge.yamnetTop,
+                personalScore: vocal.judge.personalScore,
+                personalThreshold: vocal.judge.personalThreshold,
+                p50: vocal.judge.p50,
+                p95: vocal.judge.p95,
+                verdict: vocal.judge.verdict,
+                calibrating,
+                onCalibrate: () => {
+                  setCalibrating(true);
+                  void vocal.calibrateRoom().finally(() => setCalibrating(false));
+                },
+              }
+            : null
+        }
         onSelect={runner.select}
         onSomethingElse={runner.somethingElse}
         onYes={runner.confirmYes}

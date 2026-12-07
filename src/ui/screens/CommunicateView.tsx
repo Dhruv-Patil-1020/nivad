@@ -14,6 +14,7 @@ import { BigButton } from '../components/BigButton';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { MicMeter } from '../components/MicMeter';
 import type { MeterReading } from '../../hooks/useVocalSwitch';
+import { JudgeInspector, type AudioDebugInfo } from '../components/JudgeInspector';
 import { LiveRegion } from '../components/LiveRegion';
 import { StopButton } from '../components/StopButton';
 import type { VoiceLevelSource } from '../components/VoiceCanvas';
@@ -62,7 +63,7 @@ type CommunicateViewProps = CommunicateActions & {
   showLayers?: boolean;
   meter?: MeterReading | null;
   heard?: boolean;
-  debug?: { floor: number | null; events: string[] } | null;
+  debug?: AudioDebugInfo | null;
   confirmPointerGuardMs?: number;
   level?: VoiceLevelSource;
 };
@@ -208,18 +209,23 @@ export function CommunicateView({
       ) : null}
       {debug ? (
         <aside className="audio-debug" data-audio-debug="true">
-          <p>
-            {mr['debug.level']} {meter ? meter.db.toFixed(0) : '—'}
-          </p>
-          <p>
-            {mr['debug.threshold']} {meter ? meter.threshold.toFixed(0) : '—'}
-          </p>
-          <p>
-            {mr['debug.floor']} {debug.floor === null ? '—' : debug.floor.toFixed(0)}
-          </p>
-          <p>
-            {mr['debug.events']} {debug.events.join(', ') || '—'}
-          </p>
+          <JudgeInspector
+            compact
+            db={meter?.db ?? null}
+            floor={debug.floor}
+            threshold={meter?.threshold ?? null}
+            yamnetStatus={debug.yamnetStatus}
+            yamnetTop={debug.yamnetTop}
+            personalScore={debug.personalScore}
+            personalThreshold={debug.personalThreshold}
+            p50={debug.p50}
+            p95={debug.p95}
+            fsm={debug.fsm}
+            verdict={debug.verdict}
+            events={debug.events}
+            onCalibrate={debug.onCalibrate}
+            calibrating={debug.calibrating}
+          />
         </aside>
       ) : null}
       <div className="run-main">

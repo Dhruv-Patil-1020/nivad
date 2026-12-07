@@ -235,10 +235,10 @@ export class PcmCapture {
     private readonly mute: GainNode,
     private readonly converter: RateConverter,
     private readonly ringBuffer: ContiguousRing,
-    private readonly onLevel?: (db: number) => void,
+    private readonly onLevel?: (db: number, samples: Float32Array) => void,
   ) {}
 
-  static async start(stream: MediaStream, onLevel?: (db: number) => void): Promise<PcmCapture> {
+  static async start(stream: MediaStream, onLevel?: (db: number, samples: Float32Array) => void): Promise<PcmCapture> {
     const context = openContext();
     const graph: {
       source: MediaStreamAudioSourceNode | null;
@@ -311,7 +311,7 @@ export class PcmCapture {
     this.chunks.push(samples);
     this.total += samples.length;
     this.ringBuffer.push(samples);
-    this.onLevel?.(rmsToDb(samples));
+    this.onLevel?.(rmsToDb(samples), samples);
   }
 
   async stop(): Promise<Float32Array> {

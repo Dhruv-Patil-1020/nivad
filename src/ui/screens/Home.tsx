@@ -10,6 +10,7 @@ import { mr } from '../../domain/strings.mr';
 import type { CategoryId, ResponseMode } from '../../domain/types';
 import { useSettingsState } from '../../hooks/useSettings';
 import { isSessionTouch, resolveResponseMode, setSessionTouch } from '../../storage/sessionMode';
+import { enrollmentCount, getEnrollment } from '../../storage/enrollment';
 import { listTodayCards } from '../../storage/today';
 import { updateSettings } from '../../storage/settings';
 import { AppShell } from '../components/AppShell';
@@ -45,6 +46,8 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
   const [todayOpen, setTodayOpen] = useState(false);
   const pictures = photosShown(settings);
   const today = useLiveQuery(() => listTodayCards('today'), []) ?? [];
+  const enrollment = useLiveQuery(() => getEnrollment(), []);
+  const enrolled = enrollmentCount(enrollment ?? null);
   const override = readRunOverride(window.location.search);
   const activeMode = resolveResponseMode(override.mode, settings.responseMode);
   const modeLine = !loaded
@@ -71,6 +74,14 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
             <p className="home-mode" data-mode-line={loaded ? 'loaded' : 'loading'}>
               {modeLine}
             </p>
+            <button
+              type="button"
+              className="home-enroll"
+              data-enrollment-count={enrolled}
+              onClick={() => onNavigate('enrollment')}
+            >
+              {enrolled >= 5 ? `${mr['enroll.home']} · ${enrolled}` : mr['enroll.need']}
+            </button>
           </div>
           <BigButton variant="primary" size="person" icon={AudioLines} className="home-start w-full" onPress={() => begin()}>
             {mr['prompt.start']}

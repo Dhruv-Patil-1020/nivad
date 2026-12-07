@@ -91,6 +91,12 @@ export interface Settings {
   photoSize: PhotoSize;
   /** When set, only a long press rings तातडीचं. A long हा does not. */
   callBellLongPressOnly: boolean;
+  /** Layer 2. On unless a caregiver turns it off. */
+  yamnetEnabled: boolean;
+  /** Layer 3. Runs only after at least five हा takes are saved. */
+  personalCheckEnabled: boolean;
+  /** Added to the leave-one-out threshold. Positive is stricter. */
+  personalThresholdOffset: number;
 }
 
 export type TodayCard = {
@@ -111,10 +117,17 @@ export type AnswerBackClip = {
   updatedAt: number;
 };
 
-/** Reserved for a later personal हा enrollment. Empty until that work starts. */
+export type EnrollmentTake = {
+  embedding: number[];
+  peakDb: number;
+  at: number;
+};
+
+/** One row, id `primary`, holds the हा takes for the personal check. */
 export type EnrollmentRecord = {
   id: string;
   embedding?: number[];
+  takes?: EnrollmentTake[];
   threshold?: number;
   modelId?: string;
   sampleCount?: number;

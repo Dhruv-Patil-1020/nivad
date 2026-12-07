@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { mr } from './domain/strings.mr';
 import { ensureSeed } from './storage/items';
+import { setSessionTouch } from './storage/sessionMode';
 import { AppShell } from './ui/components/AppShell';
 import { BigButton } from './ui/components/BigButton';
 import { EmptyState } from './ui/components/EmptyState';
@@ -11,6 +12,7 @@ import { Communicate } from './ui/screens/Communicate';
 import { MicDebug } from './ui/screens/MicDebug';
 import { DirectGuess } from './ui/screens/DirectGuess';
 import { HistoryScreen } from './ui/screens/History';
+import { Enrollment } from './ui/screens/Enrollment';
 import { Home } from './ui/screens/Home';
 import { Inventory } from './ui/screens/Inventory';
 import { ItemEditor } from './ui/screens/ItemEditor';
@@ -108,7 +110,25 @@ export function App() {
   }
 
   if (nav.view === 'settings') {
-    return <SettingsScreen onBack={() => go('home')} onCalibrate={() => go('calibration')} />;
+    return (
+      <SettingsScreen
+        onBack={() => go('home')}
+        onCalibrate={() => go('calibration')}
+        onEnroll={() => go('enrollment')}
+      />
+    );
+  }
+
+  if (nav.view === 'enrollment') {
+    return (
+      <Enrollment
+        onDone={() => go('home')}
+        onTapMode={() => {
+          setSessionTouch(true);
+          go('home');
+        }}
+      />
+    );
   }
 
   if (nav.view === 'calibration') {

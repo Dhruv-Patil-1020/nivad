@@ -295,9 +295,15 @@ function csvCell(value) {
   return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-function ratioAtLeast(hit, total, needHit, needTotal) {
+/** Scale a ratio onto `total` without floating-point ceil bumps on exact multiples. */
+function scaledNeed(total, needHit, needTotal) {
+  if (total <= 0 || needTotal <= 0) return 0;
+  return Math.ceil((total * needHit) / needTotal - 1e-9);
+}
+
+function gateMet(hit, total, needHit, needTotal) {
   if (total <= 0) return false;
-  return hit / total + 1e-9 >= needHit / needTotal;
+  return hit >= scaledNeed(total, needHit, needTotal);
 }
 
 function countWhere(rows, labelTest, predicate) {
@@ -334,18 +340,17 @@ function loadClips(dir) {
   });
 }
 
-/** Leave-one-out needs 20 different aaba_ha recordings. Fewer, or copies, is not a threshold. */
+/** Leave-one-out accepts 5 to 20 different aaba_ha recordings. Fewer, more, or copies, is not a threshold. */
 function assertAabaEnrollment(clips) {
   const enrollment = clips.filter((clip) => clip.label === 'aaba_ha');
-  if (enrollment.length !== 20) {
-    throw new Error(
-      `F0 needs exactly 20 distinct aaba_ha takes before a leave-one-out threshold. Found ${enrollment.length}.`,
-    );
+  const n = enrollment.length;
+  if (n < 5 || n > 20) {
+    throw new Error(`F0 needs 5 to 20 distinct aaba_ha takes before a leave-one-out threshold. Found ${n}.`);
   }
   const names = new Set(enrollment.map((clip) => clip.filename));
   const hashes = new Set(enrollment.map((clip) => clip.contentHash));
-  if (names.size !== 20 || hashes.size !== 20 || [...hashes].some((hash) => !hash)) {
-    throw new Error('F0 needs exactly 20 distinct aaba_ha takes. Filenames or audio hashes are repeated.');
+  if (names.size !== n || hashes.size !== n || [...hashes].some((hash) => !hash)) {
+    throw new Error('F0 needs 5 to 20 distinct aaba_ha takes. Filenames or audio hashes are repeated.');
   }
 }
 
@@ -401,19 +406,28 @@ function summarize(rows, yamnetRan) {
     (row) => Number(row.acoustic_cos_sim) < Number(row.acousticThreshold),
   );
   const mom = countWhere(rows, (label) => label === 'mom_ha_tv', (row) => Number(row.acoustic_cos_sim) < Number(row.acousticThreshold));
+  const n = aaba.total;
   console.log('');
-  console.log('F0 summary');
+  console.log(`F0 summary (n=${n})`);
   if (!yamnetRan) {
     console.log('SKIPPED  YAMNet classes: pass --yamnet with tasks-audio and yamnet.tflite installed');
   } else {
-    const yamnetGo = ratioAtLeast(aaba.hit, aaba.total, 16, 20) && ratioAtLeast(cough.hit, cough.total, 9, 10);
-    printGate('YAMNet classes', yamnetGo, `aaba_ha kept ${aaba.hit}/${aaba.total} (need >= 16/20), cough rejected ${cough.hit}/${cough.total} (need >= 9/10)`);
+    const keepNeed = scaledNeed(aaba.total, 16, 20);
+    const coughNeed = scaledNeed(cough.total, 9, 10);
+    const yamnetGo = gateMet(aaba.hit, aaba.total, 16, 20) && gateMet(cough.hit, cough.total, 9, 10);
+    printGate(
+      'YAMNet classes',
+      yamnetGo,
+      `aaba_ha kept ${aaba.hit}/${aaba.total} (need >= ${keepNeed}/${aaba.total}), cough rejected ${cough.hit}/${cough.total} (need >= ${coughNeed}/${cough.total})`,
+    );
   }
-  const personalGo = ratioAtLeast(other.hit, other.total, 16, 20) && ratioAtLeast(mom.hit, mom.total, 8, 10);
+  const otherNeed = scaledNeed(other.total, 16, 20);
+  const momNeed = scaledNeed(mom.total, 8, 10);
+  const personalGo = gateMet(other.hit, other.total, 16, 20) && gateMet(mom.hit, mom.total, 8, 10);
   printGate(
     'Personal Check (acoustic)',
     personalGo,
-    `other_ha rejected ${other.hit}/${other.total} (need >= 16/20), mom_ha_tv rejected ${mom.hit}/${mom.total} (need >= 8/10)`,
+    `other_ha rejected ${other.hit}/${other.total} (need >= ${otherNeed}/${other.total}), mom_ha_tv rejected ${mom.hit}/${mom.total} (need >= ${momNeed}/${mom.total})`,
   );
   if (yamnetRan) {
     const otherVec = countWhere(
@@ -426,11 +440,13 @@ function summarize(rows, yamnetRan) {
       (label) => label === 'mom_ha_tv',
       (row) => row.yamnet_vec_cos_sim !== '' && Number(row.yamnet_vec_cos_sim) < Number(row.yamnetThreshold),
     );
-    const vectorGo = ratioAtLeast(otherVec.hit, otherVec.total, 16, 20) && ratioAtLeast(momVec.hit, momVec.total, 8, 10);
+    const otherVecNeed = scaledNeed(otherVec.total, 16, 20);
+    const momVecNeed = scaledNeed(momVec.total, 8, 10);
+    const vectorGo = gateMet(otherVec.hit, otherVec.total, 16, 20) && gateMet(momVec.hit, momVec.total, 8, 10);
     printGate(
       'Personal Check (YAMNet vectors)',
       vectorGo,
-      `other_ha rejected ${otherVec.hit}/${otherVec.total} (need >= 16/20), mom_ha_tv rejected ${momVec.hit}/${momVec.total} (need >= 8/10)`,
+      `other_ha rejected ${otherVec.hit}/${otherVec.total} (need >= ${otherVecNeed}/${otherVec.total}), mom_ha_tv rejected ${momVec.hit}/${momVec.total} (need >= ${momVecNeed}/${momVec.total})`,
     );
   }
 }
@@ -531,27 +547,31 @@ function selfTest() {
   const decoded = readWav(bytes);
   assertCheck(decoded.sampleRate === SAMPLE_RATE, 'wav sample rate was not read');
   assertCheck(decoded.samples.length === 2 && Math.abs(decoded.samples[1] - 0.5) < 0.01, 'wav samples were not read');
-  const enrolled = synthEnrollment(20);
-  try {
-    const table = acousticTable(loadClips(enrolled.dir));
-    assertCheck(Number.isFinite(table.threshold), '20-clip threshold was not a number');
-    console.log(`20-clip enrollment accepted, threshold ${table.threshold.toFixed(4)}`);
-  } finally {
-    rmSync(enrolled.dir, { recursive: true, force: true });
+  for (const count of [5, 20]) {
+    const enrolled = synthEnrollment(count);
+    try {
+      const table = acousticTable(loadClips(enrolled.dir));
+      assertCheck(Number.isFinite(table.threshold), `${count}-clip threshold was not a number`);
+      console.log(`${count}-clip enrollment accepted, threshold ${table.threshold.toFixed(4)}`);
+    } finally {
+      rmSync(enrolled.dir, { recursive: true, force: true });
+    }
   }
-  const single = synthEnrollment(1);
+  const short = synthEnrollment(4);
   try {
     let rejected = false;
+    let exitCode = 0;
     try {
-      acousticTable(loadClips(single.dir));
+      acousticTable(loadClips(short.dir));
     } catch (error) {
-      rejected = error instanceof Error && error.message.includes('exactly 20');
+      exitCode = 1;
+      rejected = error instanceof Error && error.message.includes('5 to 20') && error.message.includes('Found 4');
       if (!rejected) throw error;
     }
-    assertCheck(rejected, '1-clip enrollment was accepted');
-    console.log('1-clip enrollment rejected');
+    assertCheck(rejected && exitCode !== 0, 'fewer than 5 takes was accepted');
+    console.log('4-clip enrollment rejected');
   } finally {
-    rmSync(single.dir, { recursive: true, force: true });
+    rmSync(short.dir, { recursive: true, force: true });
   }
   console.log('eval-f0 self-test passed');
 }

@@ -154,3 +154,23 @@ Every row is prefilled from the blueprint §6 and §9 and from the design system
 | seed.person.daughter-in-law | सून | Daughter-in-law | Seed item, person; icon avatar | yes | yes (Dhruv, 29 Nov 2026) |
 | seed.person.grandson | नातू | Grandson | Seed item, person; icon avatar | yes | yes (Dhruv, 29 Nov 2026) |
 | seed.person.doctor | डॉक्टर | Doctor | Seed item, person, `doctor.jpg` | yes | yes (Dhruv, 29 Nov 2026) |
+| debug.yamnet | वरचे प्रकार | Top classes | Judge inspector | no | no |
+| debug.personal | साम्य | Similarity | Judge inspector | no | no |
+| debug.latency | वेळ | Latency | Judge inspector | no | no |
+| debug.fsm | स्थिती | State | Judge inspector | no | no |
+| debug.verdict | निर्णय | Verdict | Judge inspector | no | no |
+| debug.calibrate | ३ सेकंद खोली | 3 second room check | Judge inspector | no | no |
+| debug.unavailable | उपलब्ध नाही | Unavailable | Judge inspector | no | no |
+| enroll.title | आबाचा हा नोंदवा | Save Aaba's हा | Enrollment | no | no |
+| enroll.start | नोंद सुरू करा | Start enrollment | Enrollment | no | no |
+| enroll.say | हळू हा म्हणा | Say हा, unhurried | Enrollment | no | no |
+| enroll.deleteLast | शेवटचा हा काढा | Remove the last हा | Enrollment | no | no |
+| enroll.add5 | अजून ५ जोडा | Add five more | Enrollment | no | no |
+| enroll.done | झालं | Done | Enrollment | no | no |
+| enroll.tap | स्पर्शाने निवड | Choose by touch | Enrollment escape | no | no |
+| enroll.need | ५ हा नोंदवा | Save five हा | Home pill | no | no |
+| enroll.home | हा नोंद | हा enrollment | Home pill | no | no |
+| enroll.clear | नोंद पुसून टाका | Clear enrollment | Enrollment | no | no |
+| settings.enroll | आबाचा हा नोंदवा | Save Aaba's हा | Settings | no | no |
+| settings.yamnet | खोकला आणि टीव्ही वेगळे करा | Separate cough and TV | Settings | no | no |
+| settings.personal | नोंदलेला हा तपासा | Check the saved हा | Settings | no | no |

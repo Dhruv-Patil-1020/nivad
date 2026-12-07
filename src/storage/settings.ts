@@ -17,6 +17,9 @@ export const defaultSettings: Settings = {
   photosEnabled: false,
   photoSize: 'off',
   callBellLongPressOnly: false,
+  yamnetEnabled: true,
+  personalCheckEnabled: true,
+  personalThresholdOffset: 0,
 };
 
 function normalizeSettings(settings: Settings): Settings {
@@ -27,6 +30,9 @@ function normalizeSettings(settings: Settings): Settings {
     photosEnabled: settings.photosEnabled === true && photoSize !== 'off',
     photoSize,
     callBellLongPressOnly: settings.callBellLongPressOnly === true,
+    yamnetEnabled: settings.yamnetEnabled !== false,
+    personalCheckEnabled: settings.personalCheckEnabled !== false,
+    personalThresholdOffset: Number.isFinite(settings.personalThresholdOffset) ? settings.personalThresholdOffset : 0,
   };
   if (next.responseMode !== 'voice') return next;
   return { ...next, responseMode: 'voice-caregiver-confirm' };
