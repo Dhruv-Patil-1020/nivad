@@ -9,10 +9,24 @@ export type DetectorEvent =
 export const detectorDefaults = {
   marginDb: 15,
   absMinDb: -55,
-  minBurstMs: 150,
+  /** 100 ms clicks stay under this. A short Lekha हा is only about 160 ms at the gate. */
+  minBurstMs: 120,
   maxBurstMs: 1500,
   gapToleranceMs: 60,
   releaseMs: 120,
+  /**
+   * Once a vowel has risen this far above the gate, frames that fall back into
+   * the bottom `vowelMarginDb` are the gap between हा bursts, not the vowel.
+   * A flat hold never enters that band, so a long हा still reaches longSound.
+   */
+  vowelMarginDb: 6,
+  vowelPeakDb: 12,
+  /** A between-हा gap is only a gap when it has actually fallen out of a loud bed. */
+  quietGapDb: -36,
+  /** A new हा this far above the gap cancels the post-burst cooldown. */
+  attackRearmDb: 8,
+  /** How long the gap band must last before the burst closes. Shorter than a syllable, longer than a 40 ms dip. */
+  softReleaseMs: 80,
   cooldownMs: 800,
   tailGuardMs: 400,
   quietAfterSustainedMs: 500,
@@ -48,6 +62,8 @@ export class VocalDetector {
   private armed = false;
   private playing = false;
   private playbackUntil = 0;
+  /** Clip playback and browser speech are separate outputs. The tail starts only when the last one ends. */
+  private readonly outputs = new Set<string>();
   private warmupOrigin: number | null = null;
   private phase: Phase = 'idle';
   private origin = 0;
@@ -55,6 +71,8 @@ export class VocalDetector {
   private lastAbove = 0;
   private cooldownUntil = 0;
   private quietAt: number | null = null;
+  /** Quietest frame since this vowel left its peak. Used only to recognise the next attack. */
+  private dipMin = -90;
   private readonly samples: LevelFrame[] = [];
 
   constructor(options: DetectorOptions = {}) {
@@ -70,28 +88,29 @@ export class VocalDetector {
 
   disarm(): void {
     this.armed = false;
-    this.phase = 'idle';
-    this.quietAt = null;
-    this.longOrigin = null;
-    this.longLastAbove = null;
-    this.longSent = false;
-    this.longFromSustain = false;
+    this.clearOpen();
   }
 
-  notifyPlaybackStart(_t: number): void {
+  notifyPlaybackStart(_t: number, source = 'playback'): void {
+    this.outputs.add(source);
     this.playing = true;
     this.playbackUntil = Number.POSITIVE_INFINITY;
-    this.phase = 'idle';
-    this.quietAt = null;
-    this.longOrigin = null;
-    this.longLastAbove = null;
-    this.longSent = false;
-    this.longFromSustain = false;
+    this.clearOpen();
   }
 
-  notifyPlaybackEnd(t: number): void {
+  notifyPlaybackEnd(t: number, source = 'playback'): void {
+    this.outputs.delete(source);
+    this.clearOpen();
+    if (this.outputs.size > 0) {
+      this.playing = true;
+      this.playbackUntil = Number.POSITIVE_INFINITY;
+      return;
+    }
     this.playing = false;
     this.playbackUntil = t + detectorDefaults.tailGuardMs;
+  }
+
+  private clearOpen(): void {
     this.phase = 'idle';
     this.quietAt = null;
     this.longOrigin = null;
@@ -123,7 +142,7 @@ export class VocalDetector {
       this.remember(frame, false);
       return events;
     }
-    if (frame.db >= thresholdDb) this.above(frame, events);
+    if (frame.db >= thresholdDb) this.above(frame, events, thresholdDb);
     else this.below(frame, events);
     return events;
   }
@@ -138,14 +157,20 @@ export class VocalDetector {
     return frame.t - this.warmupOrigin < this.warmupMs;
   }
 
-  private above(frame: LevelFrame, events: DetectorEvent[]): void {
+  private above(frame: LevelFrame, events: DetectorEvent[], thresholdDb: number): void {
     this.noteLong(frame, events);
     if (this.phase === 'cooldown') {
-      if (frame.t < this.cooldownUntil) return;
+      if (frame.t < this.cooldownUntil && !this.freshAttack(frame.db, thresholdDb)) return;
       this.phase = 'idle';
     }
     if (this.phase === 'sustained') {
       this.quietAt = null;
+      this.remember(frame, true);
+      return;
+    }
+    if (this.phase === 'open' && this.leftVowel(frame.db, thresholdDb)) {
+      this.dipMin = Math.min(this.dipMin, frame.db);
+      this.finishIfReleased(frame.t, events, detectorDefaults.softReleaseMs);
       this.remember(frame, true);
       return;
     }
@@ -154,6 +179,7 @@ export class VocalDetector {
       this.origin = frame.t;
       this.peak = frame.db;
       this.lastAbove = frame.t;
+      this.dipMin = frame.db;
     } else {
       this.peak = Math.max(this.peak, frame.db);
       this.lastAbove = frame.t;
@@ -181,17 +207,42 @@ export class VocalDetector {
       return;
     }
     if (this.phase === 'cooldown') {
+      this.dipMin = Math.min(this.dipMin, frame.db);
       if (frame.t >= this.cooldownUntil) this.phase = 'idle';
       this.remember(frame, false);
       return;
     }
     if (this.phase === 'open') {
-      const gap = frame.t - this.lastAbove;
-      if (gap > detectorDefaults.gapToleranceMs && gap >= detectorDefaults.releaseMs) {
-        this.close(frame.t, events);
-      }
+      this.dipMin = Math.min(this.dipMin, frame.db);
+      this.finishIfReleased(frame.t, events, detectorDefaults.releaseMs);
     }
     this.remember(frame, false);
+  }
+
+  /**
+   * The gate is still crossed, but the level has fallen out of the vowel.
+   * That is the bedside gap between two हा bursts. A continuous hold stays up
+   * in the vowel, so it does not take this path.
+   */
+  private leftVowel(db: number, thresholdDb: number): boolean {
+    // A loud bed has already lifted the gate. Splitting it would turn television into bursts.
+    if (thresholdDb > detectorDefaults.quietGapDb) return false;
+    return (
+      this.peak >= thresholdDb + detectorDefaults.vowelPeakDb &&
+      db < thresholdDb + detectorDefaults.vowelMarginDb &&
+      db <= detectorDefaults.quietGapDb
+    );
+  }
+
+  /** A distinct next हा, not a small bounce in the gap. */
+  private freshAttack(db: number, thresholdDb: number): boolean {
+    if (thresholdDb > detectorDefaults.quietGapDb) return false;
+    return db >= thresholdDb + detectorDefaults.vowelMarginDb && db >= this.dipMin + detectorDefaults.attackRearmDb;
+  }
+
+  private finishIfReleased(t: number, events: DetectorEvent[], releaseMs: number): void {
+    const gap = t - this.lastAbove;
+    if (gap > detectorDefaults.gapToleranceMs && gap >= releaseMs) this.close(t, events);
   }
 
   private close(t: number, events: DetectorEvent[]): void {
@@ -200,6 +251,10 @@ export class VocalDetector {
       events.push({ type: 'burst', start: this.origin, end: this.lastAbove, peakDb: this.peak });
       this.phase = 'cooldown';
       this.cooldownUntil = t + detectorDefaults.cooldownMs;
+      // The next हा is a new utterance. Do not let these syllables add up to a long hold.
+      this.longOrigin = null;
+      this.longLastAbove = null;
+      this.longSent = false;
       return;
     }
     if (duration > detectorDefaults.maxBurstMs) {

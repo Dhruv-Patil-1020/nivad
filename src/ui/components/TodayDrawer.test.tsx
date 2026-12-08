@@ -84,6 +84,20 @@ async function startRecording(recorder: DrawerRecorder) {
 const closeSpy = vi.fn();
 const reacquireSpy = vi.fn();
 
+describe('TodayDrawer privacy', () => {
+  it('stores typed text on the phone and does not claim a voice keyboard stays offline', async () => {
+    const { recorder } = deferredRecorder();
+    render(<TodayDrawer open onClose={() => undefined} recorder={recorder} />);
+    expect(await screen.findByText(mr['today.privacy'])).toBeVisible();
+    expect(mr['today.privacy']).toContain('या फोनवरच साठवते');
+    expect(mr['today.privacy']).toContain('Wispr Flow');
+    expect(mr['today.privacy']).toContain('सांगत नाही');
+    expect(mr['today.privacy']).not.toContain('या फोनवरील टायपिंग');
+    expect(mr['ui.wispr']).not.toContain('Ready');
+    expect(screen.getByText(mr['ui.wispr'])).toBeVisible();
+  });
+});
+
 describe('TodayDrawer close waits for the recorder', () => {
   beforeEach(() => {
     closeSpy.mockClear();

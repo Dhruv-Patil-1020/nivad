@@ -3,7 +3,14 @@ import { onBrowserSpeech } from '../audio/output/browserTts';
 import { sharedPlayer } from '../audio/output/player';
 import { acousticEmbedding, topKCosineScore } from '../audio/input/acousticEmbed';
 import { computeFloor } from '../audio/input/calibration';
-import { acceptLongSound, CASCADE_VERDICTS, CascadeLatency, decideCascade, rejectKind } from '../audio/input/cascadeGate';
+import {
+  acceptLongSound,
+  burstRejection,
+  CASCADE_VERDICTS,
+  CascadeLatency,
+  decideCascade,
+  steadyVoicedTone,
+} from '../audio/input/cascadeGate';
 import { VocalDetector, type LevelFrame } from '../audio/input/detector';
 import { startLevelMeter, visualLevel } from '../audio/input/levelMeter';
 import { LevelFramer } from '../audio/input/levelFramer';
@@ -144,16 +151,16 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
 
     const player = sharedPlayer();
     const offPlaying = player.on('playing', () => {
-      detectorRef.current?.notifyPlaybackStart(performance.now());
+      detectorRef.current?.notifyPlaybackStart(performance.now(), 'clip');
     });
     const offEnded = player.on('ended', () => {
-      detectorRef.current?.notifyPlaybackEnd(performance.now());
+      detectorRef.current?.notifyPlaybackEnd(performance.now(), 'clip');
     });
     const offSpeechStart = onBrowserSpeech('start', () => {
-      detectorRef.current?.notifyPlaybackStart(performance.now());
+      detectorRef.current?.notifyPlaybackStart(performance.now(), 'speech');
     });
     const offSpeechEnd = onBrowserSpeech('end', () => {
-      detectorRef.current?.notifyPlaybackEnd(performance.now());
+      detectorRef.current?.notifyPlaybackEnd(performance.now(), 'speech');
     });
 
     const note = (line: string) => {
@@ -267,7 +274,8 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
                 reading = classifySlice(usable);
                 if (reading.status === 'unavailable') yamnetFaulted.current = true;
               }
-              const blocked = reading.status === 'ready' && rejectKind(reading.topClass) !== null;
+              const steadyVowel = reading.topClass === 'Music' && usable ? steadyVoicedTone(usable) : false;
+              const blocked = reading.status === 'ready' && burstRejection(reading.topClass, steadyVowel, reading.top) !== null;
               const allowPersonal =
                 usable !== null && reading.fault !== 'pcm' && reading.fault !== 'empty' && reading.status !== 'loading';
               let personalScore: number | null = null;
@@ -285,6 +293,8 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
                 enrolled: enrolledCount,
                 score: personalScore,
                 threshold: personalThreshold,
+                steadyVowel,
+                classes: reading.top,
               });
               latency.note(performance.now() - started);
               setJudge({

@@ -106,6 +106,51 @@ describe('browser speech lifecycle', () => {
     }
   });
 
+  it('does not speak when cancelled while the Marathi voice lookup is still pending', async () => {
+    const listeners = new Set<() => void>();
+    let voices: SpeechSynthesisVoice[] = [];
+    const synthSpeak = vi.fn();
+    window.speechSynthesis = {
+      getVoices: () => voices,
+      speak: synthSpeak,
+      cancel: () => undefined,
+      addEventListener: (_type: string, listener: EventListener) => {
+        listeners.add(listener as () => void);
+      },
+      removeEventListener: (_type: string, listener: EventListener) => {
+        listeners.delete(listener as () => void);
+      },
+      pending: false,
+      speaking: false,
+      paused: false,
+      pause: () => undefined,
+      resume: () => undefined,
+      onvoiceschanged: null,
+    } as unknown as SpeechSynthesis;
+
+    let settled = false;
+    const pending = speak('एक').then(() => {
+      settled = true;
+    });
+    expect(listeners.size).toBe(1);
+    cancelSpeech();
+    voices = [
+      {
+        lang: 'mr-IN',
+        localService: true,
+        name: 'Local Marathi',
+        voiceURI: 'local-mr',
+        default: true,
+      } as SpeechSynthesisVoice,
+    ];
+    for (const listener of listeners) listener();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(synthSpeak).not.toHaveBeenCalled();
+    await pending;
+    expect(settled).toBe(true);
+  });
+
   it('keeps a burst inside the 400 ms tail quiet and counts only the live part that starts at +399 ms', async () => {
     const detector = new VocalDetector({ noiseFloorDb: -60 });
     detector.arm();

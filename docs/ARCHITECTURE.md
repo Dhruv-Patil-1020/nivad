@@ -27,7 +27,8 @@ Versions and licences were checked on npm on 28 Nov 2026 and re-checked in Stage
 | Browser tests | @playwright/test 1.65.1 with installed Google Chrome (`channel: "chrome"`) and fake-microphone WAV fixtures | Chrome's headless shell may not support fake media devices |
 | Accessibility tests | @axe-core/playwright 4.14.1 (MPL-2.0, dev only) | Automated WCAG checks on every screen |
 | Container | Build: `node:24-alpine` (Node 24 LTS). Serve: `nginx:1.30-alpine` (stable) on port 3000 | Static files, no runtime secrets, nginx listens on all interfaces by default |
-| Live link (P2) | GitHub Pages via GitHub Actions | HTTPS, so the microphone works on Android. No account beyond GitHub |
+| Offline shell | `vite-plugin-pwa` 2.0.0 generates `sw.js` with Workbox (`workbox-build` 7.4.1, MIT, devDependency). `maximumFileSizeToCacheInBytes` is 30 MiB so the 23 MB wasm and the 4 MB `.tflite` are precached with the app shell and the Marathi mp3s. `globIgnores` excludes `son.jpg`, `daughter-in-law.jpg`, and `grandson.jpg`. `src/main.tsx` registers `${import.meta.env.BASE_URL}sw.js` in production. nginx serves `/sw.js` with `Cache-Control: no-cache` | A first visit still needs the network. After the precache, a reload can be served from Cache Storage. Playwright `offline-pwa` is the browser check. A phone airplane-mode matrix is not filled in |
+| Live link (P2) | GitHub Pages. The published Pages commit is `c61e93a`, which deployed `main` `3bae6be`. This working tree is not that deploy | HTTPS, so the microphone works on Android. No account beyond GitHub |
 
 Not used, on purpose: backend server, database server, authentication, router library, state-management library, LLMs, cloud speech APIs, `webkitSpeechRecognition`, VAD packages (@ricky0123/vad-web 0.0.31 is pre-1.0 and is not a dependency), in-browser Piper (@mintplex-labs/piper-tts-web 1.0.5 downloads a large model at runtime). YAMNet runs from local files. That is the runtime model. It is not a cloud API.
 
@@ -40,7 +41,7 @@ nivad/
 ├─ nginx.conf                # listen 3000; SPA fallback; correct MIME; gzip
 ├─ .dockerignore  .gitignore  .env.example  LICENSE (MIT)  ATTRIBUTION.md  README.md
 ├─ package.json  package-lock.json  tsconfig.json   # one TypeScript project (types: vite/client, node)
-├─ vite.config.ts            # includes Vitest config
+├─ vite.config.ts            # Vitest config, Workbox precache, portrait guard
 ├─ playwright.config.ts
 ├─ index.html                # <html lang="mr">
 ├─ public/

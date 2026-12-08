@@ -182,11 +182,11 @@ On 8 Dec 2026 the shipped strings in `src/domain/strings.mr.ts` are ahead of som
 | settings.callbell.voiceHoldHint | ऐच्छिक. फक्त शांत खोलीसाठी. टीव्ही चालू असेल तर बंद ठेवा. | Optional. Only for a quiet room. Leave it off when the TV is on. | Settings, under the voice-hold switch | no | pending family review |
 | settings.result-hint | नाव बदलल्यावर हे वाक्य सुचवलं जातं. हवं असल्यास स्वतः लिहा. | When the name changes, this sentence is suggested. Write your own if you want. | Settings, result sentence | no | pending family review |
 | badDay.toggle | कठीण दिवस | A difficult day | Home and Settings toggle. The English “Bad-Day Mode” suffix was removed. | no | pending family review |
-| ui.wispr | Wispr Flow Ready | Honest badge for on-device dictation. The product name stays in English. | Today drawer | no | pending family review |
+| ui.wispr | Wispr Flow — बाहेरचं धोरण | Wispr Flow — its own policy. Names the third-party voice keyboard. Does not say the keyboard audio stays on the phone. | Today drawer | no | pending family review |
 | today.drawer | आजच्या गोष्टी | Today's things | Home button and drawer title. The “/ Today” suffix was removed. | no | pending family review |
 | today.tab | आज | Today | Today drawer tab. The “(Today)” suffix was removed. | no | pending family review |
 | heard.tab | काही ऐकलं का? | Did you hear something? | Today drawer tab. The English gloss was removed. | no | pending family review |
-| today.privacy | घरचे या फोनवर लिहितात. Wispr Flow हा या फोनवरील टायपिंग आहे. साठवलेली कार्डे या फोनवरच, इंटरनेटशिवाय वाजतात. | Family members type on this phone. Wispr Flow is typing on this phone. Saved cards play on this phone, without the internet. | Today drawer. `data-dictation="wispr"` stays on the field. | no | pending family review |
+| today.privacy | निवड लिहिलेला मजकूर या फोनवरच साठवते. Wispr Flow किंवा दुसरं आवाज-कीबोर्ड स्वतःच्या गोपनीयता आणि नेटवर्क धोरणाने चालतं. तो आवाज फोनवरच राहतो, असं निवड सांगत नाही. | Nivad stores typed text on this phone only. Wispr Flow or another voice keyboard follows its own privacy and network policy. Nivad does not claim that this audio stays on the phone. | Today drawer. `data-dictation="wispr"` stays on the field. Saved card text is local. The keyboard is not. | no | pending family review |
 | settings.backup.heading | बॅकअप | Backup | Settings | no | pending family review |
 | settings.backup.hint | ही फाईल या फोनवर राहते. ती कुठे पाठवली जात नाही. | This file stays on this phone. It is not sent anywhere. | Settings, under the backup heading | no | pending family review |
 | settings.backup.export | बॅकअप जतन करा | Save a backup | Settings | no | pending family review |

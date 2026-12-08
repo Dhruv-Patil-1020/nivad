@@ -1,6 +1,6 @@
 <h1><img src="public/logo.png" alt="" width="63" height="56" align="absmiddle" /> निवड · Nivad</h1>
 
-When someone understands everything but can't name what they want, Nivad speaks his own list in Marathi. He marks a choice with one short sound, **हा**, or with a tap. A choice is stored only after the person beside him presses **हो**.
+For an adult with preserved Marathi comprehension who cannot name what he wants, Nivad speaks his own list in Marathi. He marks a choice with one short sound, **हा**, or with a tap. A choice is stored only after the person beside him presses **हो**.
 
 Nivad संवादासाठी मदत आहे; उपचार नाही.
 
@@ -8,10 +8,10 @@ Nivad संवादासाठी मदत आहे; उपचार ना
 |---|---|
 | Code | https://github.com/Dhruv-Patil-1020/nivad |
 | Live page | https://dhruv-patil-1020.github.io/nivad/ |
-| Deck text | `docs/DECK_TEXT_FINAL.md` (the PDF at `deck/Nivad-pitch.pdf` is the 30 Nov 2026 file and was not rebuilt for this tree) |
-| Video | https://youtu.be/pQbZhefsIHA (the 30 Nov upload; it was not re-recorded for this tree) |
+| Deck text | `docs/DECK_TEXT_FINAL.md`. `deck/Nivad-pitch.pdf` is `PENDING REBUILD FOR FINAL FREEZE` |
+| Video | https://youtu.be/pQbZhefsIHA is `PENDING REBUILD FOR FINAL FREEZE` |
 
-The public page and the video were published from the 30 November 2026 tree. This working tree is ahead of `origin/main` and has not been pushed. Do not treat the live page as a copy of the code described below.
+`origin/main` is `3bae6be`. GitHub Pages is `c61e93a` (`deploy: main@3bae6be`) at https://dhruv-patil-1020.github.io/nivad/. Sprint 1–2 is in this working tree and is not that Pages deploy. Do not treat the live page as a copy of the code described below.
 
 ## Try it
 
@@ -25,7 +25,7 @@ docker compose up --build
 
 Then open http://localhost:3000. That port shows this app. `.env` is not required. `.env.example` only has `NIVAD_PORT=3000`.
 
-A clone of the published GitHub history does not include the unpushed commits on this machine. `docker compose` on a fresh clone of `origin/main` builds that older tree.
+A clone of `origin/main` (`3bae6be`) does not include the uncommitted Sprint 1–2 files in this working tree. `docker compose` on that clone builds `3bae6be`, not this tree.
 
 ### Environment variables and API keys
 
@@ -67,7 +67,7 @@ Bedside pictures stay off until **सेटिंग्ज → फोटो द�
 
 ## Who it is for
 
-A person who understands the question and cannot say the name of the thing he wants, and the family member sitting with him. The list is his: a stick, water, tea, someone to call. The family stops guessing one idea after another.
+An adult with preserved Marathi comprehension who cannot say the name of the thing he wants, and the family member sitting with him. The list is his: a stick, water, tea, someone to call. The family stops guessing one idea after another.
 
 ## How a run goes
 
@@ -85,17 +85,17 @@ The microphone is disarmed while a clip or the browser voice is playing, and for
 
 The default gate is a level detector plus on-device YAMNet (`@mediapipe/tasks-audio` 1.3.0, model file under `/models/yamnet/`). YAMNet drops a burst whose top class is cough, throat clearing, sneeze, clapping, television, or music. After five saved **हा** takes, a personal MFCC check can also run. That check is on in settings and does nothing until five takes exist. A caregiver can turn either layer off.
 
-This is not speech recognition. It does not know that the sound was the word **हा**. On 8 Dec 2026 an offline WAV replay of one bedroom (`docs/eval/real-room-20261208.md`, n = 1 beneficiary, n = 1 other household speaker) measured Level + YAMNet. It is an engineering benchmark of those files. It is not a clinical result and it is not a multi-household efficacy result. In that replay YAMNet cut cough accepts on one cough file from 4 to 1, with no loss of beneficiary recall, and did not separate the two speakers, because both came back as Speech. The level gate emitted 0 bursts on the television files, so YAMNet was not invoked on those files. Beneficiary recall at the level gate stayed partial (6/21 on one enrollment file, 8/17 on the other). The live bedside rows in `docs/AUDIO_TEST_LOG.md` are still blank.
+This is not speech recognition. It does not know that the sound was the word **हा**. The same one-bedroom offline WAV set is in `docs/eval/real-room-20261208.md` and re-scored in `docs/eval/real-room-20261209.md` (n = 1 beneficiary, n = 1 other household speaker). It is an engineering benchmark of those files. It is not a clinical result and it is not a multi-household efficacy result. On the 9 Dec rescore, level and YAMNet recall are 18/21 on bench A and 16/17 on bench B. Bench C stays 0/36. Television and TV-plus-fan files still emit 0 bursts, so YAMNet is not asked on them. `dist_cough_02` is 6 bursts at the level gate, 1 after YAMNet, and 0 after the personal check. YAMNet does not separate the two speakers: both come back as Speech. The live bedside rows in `docs/AUDIO_TEST_LOG.md` are still blank.
 
 If YAMNet cannot load, voice selection is closed and the Marathi degraded-filter line is shown. Touch remains.
 
 ## Pictures, today, and voice
 
-The demo list has neutral pictures for the belongings, the body rows, and **डॉक्टर**. **मुलगा**, **सून**, and **नातू** stay icons in the Docker and live-page builds. Real family photos are added locally, on the family's own device, in **वस्तू**. A developer machine can also hold the gitignored files `public/demo/son.jpg`, `daughter-in-law.jpg`, and `grandson.jpg`. They are not in the repository, are excluded from the Docker image (`.dockerignore`), and are removed from a Pages build by `scripts/deploy-pages.sh`.
+The demo list has neutral pictures for the belongings, the body rows, and **डॉक्टर**. **मुलगा**, **सून**, and **नातू** stay icons in a plain production build. Real family photos are added locally, on the family's own device, in **वस्तू**. A developer machine can also hold the gitignored files `public/demo/son.jpg`, `daughter-in-law.jpg`, and `grandson.jpg`. They are not in the repository. A plain `npm run build` leaves them out of `dist/` unless `NIVAD_INCLUDE_LOCAL_PORTRAITS=1`. The service-worker precache ignores those three names either way. They are also excluded from the Docker image (`.dockerignore`) and from a Pages build (`scripts/deploy-pages.sh`).
 
-**आज** cards are typed by the caregiver for that day. Four answer-backs can be recorded in the family's voice (**हो, ऑर्डर झाली आहे**, **मी लगेच येतो**, **थोड्या वेळाने करूया**, **बघून सांगतो**). Until a recording exists they use the browser-voice or tone fallback. They have no committed mp3.
+**आज** cards are typed by the caregiver for that day. Nivad stores that typed text on the phone. A third-party voice keyboard, including Wispr Flow, follows its own privacy and network policy. The drawer does not claim that keyboard audio stays on the phone. Four answer-backs can be recorded in the family's voice (**हो, ऑर्डर झाली आहे**, **मी लगेच येतो**, **थोड्या वेळाने करूया**, **बघून सांगतो**). This working tree also has four `mr_lim_M` mp3s for those lines (`ans_ordered`, `ans_coming`, `ans_later`, `ans_check`). A saved family recording still wins under the default preference. A restored `piper-first` preference plays the bundled clip first. The LIMMITS speaker-consent gap for `mr_lim_M` is still open. Those four lines were not part of the 30 Nov listen. They are not in `origin/main` `3bae6be` until they are committed.
 
-The voice used is, in order: a family recording if one was saved, then a committed Marathi clip, then a local Marathi browser voice, then a short tone. The committed clips are synthetic, from Indic Tiny TTS Marathi, male voice `mr_lim_M`. All six live categories now have a bundled clip in that voice. The LIMMITS 2024 speaker-consent gap is still open. Native replacement clips are not installed. The five category lines added on 8 Dec 2026 were not part of the 30 Nov listen. Coverage is in `ATTRIBUTION.md`. The model is not in the app and not in the Docker image. There is no speech-service API key. `webkitSpeechRecognition` is not in this build.
+The default voice order is a family recording if one was saved, then a Marathi clip in this tree, then a local Marathi browser voice, then a short tone. A restored `piper-first` preference plays the bundled clip before that family recording. The clips are synthetic, from Indic Tiny TTS Marathi, male voice `mr_lim_M`. All six live categories have a bundled clip in that voice. The working tree has 40 manifest mp3s. The LIMMITS 2024 speaker-consent gap is still open until human-recorded native Marathi clips replace `mr_lim_M`. Native replacement clips are not installed. The lines added on 8 Dec 2026, including the four answer-backs, were not part of the 30 Nov listen. Coverage is in `ATTRIBUTION.md`. The model is not in the app and not in the Docker image. There is no speech-service API key. `webkitSpeechRecognition` is not in this build.
 
 Typing is not required for a choice. The result sentence can be edited in **सेटिंग्ज**. Renaming the person updates a sentence that was still the automatic one. A sentence the caregiver has edited stays.
 
@@ -121,21 +121,20 @@ Nivad is not for a medical decision or for consent.
 
 ## Checks on this working tree (8 December 2026)
 
-These numbers are this tree, not the 29 Nov counts (102 unit tests, 68 browser tests, 5,798 meaningful lines) and not a measure of human accuracy.
+These numbers are this tree, not the 29 Nov counts (102 unit tests, 68 browser tests, 5,798 meaningful lines) and not a measure of human accuracy. The old "66" and "67" were not the same kind of number: 66 was a Playwright total on an earlier tree, and 67.0 in `docs/AUDIT_REPORT.md` is a weighted score out of 100 for commit `e775078`.
 
 | Check | Result |
 |---|---|
-| Unit tests (`npm test`) | 240 passed, 59 files, 8 Dec 2026 |
-| Playwright `default`, `mic-yamnet`, `filter-unavailable` | 53 passed |
-| Earlier full non-Docker Playwright | 66 passed (2.4m) on 8 Dec 2026. The Cycle 4 command had been 64. That run added the reload confirmation of the same item and the corrupt-backup refusal |
-| Meaningful lines (`node scripts/count-lines.mjs`) | 13,689. Tests are not included |
-| `node scripts/verify-marathi-clips.mjs` | PASS, 36 manifest mp3s, all non-empty. All six live categories have a bundled male clip. Coverage is in `ATTRIBUTION.md` |
+| Unit tests (`npm test`) | 248 passed, 59 files. Vitest printed `Start at 00:30:10` on 9 Dec 2026 |
+| Meaningful lines (`node scripts/count-lines.mjs`) | 13,862. Tests are not included |
+| `node scripts/verify-marathi-clips.mjs` | PASS, `files=40 orphans=0 categories=6 seeds=19 answerBacks=4` |
 | Contrast (`node scripts/contrast-check.mjs`) | 30 pairs pass |
-| `scripts/check-secrets.sh` | ok, after the MediaPipe wasm export name `mediapipeLoggerGetEncodedApiKey` was excluded. That identifier is not a stored key |
-| Docker | NOT VERIFIED. `docker info` could not connect to `unix://~/.docker/run/docker.sock`. The daemon was not running. Compose and `--project=docker` were not run |
-| Production `dist/` | 34,598,075 bytes, portrait-free. The three gitignored family portraits were moved aside before `vite build`. `dist/` contains no `son.jpg`, `daughter-in-law.jpg`, or `grandson.jpg` |
+| `scripts/check-secrets.sh` | ok. The MediaPipe wasm export name `mediapipeLoggerGetEncodedApiKey` is excluded. That identifier is not a stored key |
+| Docker | NOT VERIFIED (daemon stopped). `docker info` exited 1 because the daemon socket was not there. Compose, `--project=docker`, and `scripts/fresh-clone-test.sh` were not run. That script clones committed history and then runs Compose |
+| Plain `npm run build` | exit 0. `dist/` is 34,680,377 bytes. `scripts/check-dist-invariants.mjs` printed `portraits=0`, `precache_files=118`, `precache_bytes=34656151`, `precache_mp3s=40`, and both `yamnet.tflite` and `audio_wasm_internal.wasm` precached. Workbox logged 121 entries (33,843.90 KiB); three URLs are repeated in that list |
+| Non-Docker Playwright | 70 passed (2.0m). `default` 28, `a11y` 12, `layout` 10, `mic-tv` 4, `filter-unavailable` 3, `mic-yamnet` 2, and 1 each for `offline-pwa`, `mic-spike`, `mic-ha`, `mic-ha-off`, `mic-haha`, `mic-silence`, `mic-yamnet-reject`, `mic-reject`, `mic-personal`, `mic-personal-mismatch`, `mic-denied`. `npx playwright test --list` also lists 50 `docker` rows (120 total). Docker was not run |
 
-`dist/` on 8 Dec 2026, portraits excluded:
+`dist/` from that plain build. Family portraits were on disk under `public/demo/` and were not copied into `dist/`.
 
 | Piece | Bytes |
 |---|---|
@@ -143,13 +142,18 @@ These numbers are this tree, not the 29 Nov counts (102 unit tests, 68 browser t
 | `audio_wasm_internal.wasm` | 23,062,221 |
 | `yamnet.tflite` | 4,126,810 |
 | `audio_wasm_internal.js` | 332,910 |
-| Images (`demo/`, `category/`, and the bundled copies) | 4,757,338 |
+| Images outside `/models/` and `/audio/` | 4,757,338 |
 | Fonts | 1,187,712 |
-| JavaScript (`index` 421,073, React runtime 218,235, `audio_bundle` 66,876, rolldown 590) | 706,774 |
-| `/audio/mr/` (36 mp3s plus `manifest.json`) | 350,036 |
-| CSS | 73,224 |
-| `index.html` | 1,050 |
+| JavaScript in `/assets/` (`index` 423,569, React runtime 218,235, `audio_bundle` 66,876, rolldown 590) | 709,270 |
+| `/audio/mr/` (40 mp3s plus `manifest.json`) | 405,036 |
+| CSS | 73,346 |
+| `sw.js` | 9,114 |
+| `workbox-9c191d2f.js` | 15,112 |
+| `manifest.webmanifest` | 408 |
+| `index.html` | 1,100 |
 
-nginx serves `/models/` and `/audio/` with `Cache-Control: public, max-age=2592000`. The names are not hashed, so that cache can expire. `/assets/` stays `immutable` for one year. `index.html` stays `no-cache`. `.wasm` is `application/wasm`, the wasm `.js` is `application/javascript`, `.tflite` is `application/octet-stream`, `.mp3` is `audio/mpeg`.
+nginx serves `/models/` and `/audio/` with `Cache-Control: public, max-age=2592000`. The names are not hashed, so that cache can expire. `/assets/` stays `immutable` for one year. `index.html`, `/sw.js`, and `/manifest.webmanifest` stay `no-cache`. `.wasm` is `application/wasm`, the wasm `.js` is `application/javascript`, `.tflite` is `application/octet-stream`, `.mp3` is `audio/mpeg`, and the manifest is `application/manifest+json`.
+
+A root preview registers `/sw.js`. A build with `VITE_BASE=/nivad/` registers `/nivad/sw.js`, and the manifest `scope` and `start_url` are `/nivad/`. The precache URLs stay relative to that scope.
 
 The build was done with AI coding agents in Cursor. Prompts were dictated with Wispr Flow.

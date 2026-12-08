@@ -73,13 +73,14 @@ let active: { finish: () => void; generation: number } | null = null;
 
 /** Resolves on the later of onend and estimateMs, and never later than estimate + 2 s. */
 export function speak(text: string): Promise<void> {
+  const generation = ++speechGeneration;
   return getMarathiVoice().then((voice) => {
+    if (generation !== speechGeneration) return;
     if (!voice || !normaliseLang(voice.lang).startsWith('mr')) {
       return Promise.reject(new Error('no marathi voice'));
     }
     const synth = window.speechSynthesis;
     const estimate = estimateMs(text);
-    const generation = ++speechGeneration;
     const previous = active;
     active = null;
     previous?.finish();
@@ -95,6 +96,10 @@ export function speak(text: string): Promise<void> {
         resolve();
       };
       const current = () => generation === speechGeneration;
+      if (!current()) {
+        resolve();
+        return;
+      }
       active = { finish, generation };
       const utter = new SpeechSynthesisUtterance(text);
       utter.voice = voice;
@@ -122,6 +127,10 @@ export function speak(text: string): Promise<void> {
         finish();
       }, estimate + 2000);
       synth.cancel();
+      if (!current()) {
+        finish();
+        return;
+      }
       synth.speak(utter);
       if (current()) markSpeechStart();
     });

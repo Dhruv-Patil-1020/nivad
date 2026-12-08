@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { acceptLongSound, CASCADE_VERDICTS, CascadeLatency, decideCascade, type CascadeInput } from './cascadeGate';
+import {
+  acceptLongSound,
+  burstRejection,
+  CASCADE_VERDICTS,
+  CascadeLatency,
+  decideCascade,
+  steadyVoicedTone,
+  type CascadeInput,
+} from './cascadeGate';
 
 const ready: CascadeInput = {
   yamnetStatus: 'ready',
@@ -47,6 +55,54 @@ describe('decideCascade', () => {
     expect(decideCascade({ ...ready, topClass: 'Television' }).verdict).toBe('टीव्ही/संगीत: नाकारलं');
     expect(decideCascade({ ...ready, topClass: 'Music' }).verdict).toBe('टीव्ही/संगीत: नाकारलं');
     expect(decideCascade({ ...ready, topClass: 'Clapping' }).verdict).toBe('दुसरा आवाज: नाकारलं');
+    expect(decideCascade({ ...ready, topClass: 'Snort' }).verdict).toBe('खोकला: नाकारलं');
+    expect(decideCascade({ ...ready, topClass: 'Knock' }).verdict).toBe('दुसरा आवाज: नाकारलं');
+    expect(decideCascade({ ...ready, topClass: 'Crowd' }).verdict).toBe('दुसरा आवाज: नाकारलं');
+  });
+
+  it('keeps a steady vowel that YAMNet called Music, and a moving tune stays rejected', () => {
+    const tone = new Float32Array(15_600);
+    for (let i = 0; i < tone.length; i += 1) {
+      const t = i / 16_000;
+      tone[i] = 0.4 * Math.sin(2 * Math.PI * 140 * t) + 0.2 * Math.sin(2 * Math.PI * 280 * t);
+    }
+    expect(steadyVoicedTone(tone)).toBe(true);
+    const melody = new Float32Array(15_600);
+    const notes = [262, 330, 392, 523];
+    for (let i = 0; i < melody.length; i += 1) {
+      const freq = notes[Math.floor((i / melody.length) * notes.length)] ?? 262;
+      melody[i] = 0.4 * Math.sin((2 * Math.PI * freq * i) / 16_000);
+    }
+    expect(steadyVoicedTone(melody)).toBe(false);
+    expect(steadyVoicedTone(new Float32Array(15_600))).toBe(false);
+    expect(burstRejection('Music', true)).toBeNull();
+    expect(burstRejection('Music', false)).toBe('tv');
+    expect(
+      decideCascade({
+        ...ready,
+        topClass: 'Music',
+        steadyVowel: true,
+        classes: [{ label: 'Music', score: 0.74 }],
+      }).accepted,
+    ).toBe(true);
+    expect(decideCascade({ ...ready, topClass: 'Music', steadyVowel: false }).accepted).toBe(false);
+    expect(
+      decideCascade({
+        ...ready,
+        topClass: 'Music',
+        classes: [
+          { label: 'Music', score: 0.5 },
+          { label: 'Singing', score: 0.3 },
+        ],
+      }).accepted,
+    ).toBe(true);
+  });
+
+  it('keeps a borderline enrolled हा and still rejects a clearly different score', () => {
+    const borderline = decideCascade({ ...ready, score: 0.93, threshold: 0.95 });
+    expect(borderline).toMatchObject({ accepted: true, ranLayer3: true, verdict: 'हा: खूण केली' });
+    const different = decideCascade({ ...ready, score: 0.9, threshold: 0.95 });
+    expect(different).toMatchObject({ accepted: false, verdict: 'दुसरा हा: नाकारलं', ranLayer3: true });
   });
 
   it('rejects another हा only after five takes, and accepts a close one', () => {

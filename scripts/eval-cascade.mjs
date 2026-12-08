@@ -573,7 +573,8 @@ async function runPass(page, payload) {
             : job.yamnetReady
               ? yamnetMod.classifySlice(usable)
               : yamnetMod.unavailableReading();
-          const rejected = reading.status === 'ready' && gateMod.rejectKind(reading.topClass) !== null;
+          const steadyVowel = reading.topClass === 'Music' && usable ? gateMod.steadyVoicedTone(usable) : false;
+          const rejected = reading.status === 'ready' && gateMod.burstRejection(reading.topClass, steadyVowel, reading.top) !== null;
           let score = null;
           if (job.mode === 'personal' && job.layer3 && !rejected && reading.status === 'ready' && usable) {
             score = embedMod.topKCosineScore(embedMod.acousticEmbedding(usable), job.enroll);
@@ -585,6 +586,8 @@ async function runPass(page, payload) {
             enrolled: job.layer3 ? job.enroll.length : 0,
             score,
             threshold: job.threshold,
+            steadyVowel,
+            classes: reading.top,
           });
           if (reading.topClass) classes.push({ label: reading.topClass, score: reading.top?.[0]?.score ?? null });
           if (decision.accepted) accepts.push({ startMs: event.start, endMs: event.end });

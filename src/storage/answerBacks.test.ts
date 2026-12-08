@@ -1,6 +1,7 @@
 import { Blob as NodeBlob } from 'node:buffer';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mr } from '../domain/strings.mr';
+import { setClipManifest } from '../audio/clips';
 import { manifestFrom } from '../audio/output/clipManifest';
 import { resolveVoice } from '../audio/output/voiceChain';
 import { answerBackRequest, clearAnswerRecording, listAnswerBacks, saveAnswerRecording } from './answerBacks';
@@ -35,5 +36,19 @@ describe('answer-back clips', () => {
     expect(resolveVoice(answerBackRequest(cleared!), manifestFrom([]), { voices: [{ lang: 'en-US' }] }).kind).toBe(
       'tone',
     );
+  });
+
+  it('plays the bundled Marathi clip before browser speech when no family recording is saved', () => {
+    setClipManifest({
+      ans_coming: { file: 'ans_coming.mp3', text: mr['answer.coming'], ms: 1483 },
+    });
+    const voice = resolveVoice(
+      answerBackRequest({ id: 'coming', label: mr['answer.coming'] }),
+      manifestFrom([]),
+      { voices: [{ lang: 'mr-IN', localService: true }] },
+    );
+    expect(voice.kind).toBe('url');
+    if (voice.kind === 'url') expect(voice.url).toContain('audio/mr/ans_coming.mp3');
+    setClipManifest({});
   });
 });

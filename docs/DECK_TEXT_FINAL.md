@@ -1,9 +1,9 @@
 # Deck text (final)
 
-Text source for a deck. `deck/Nivad-pitch.pdf` is the 30 Nov 2026 file and was not rebuilt on 8 Dec 2026, so the PDF can still disagree with this text. This file was aligned to the working tree on 8 Dec 2026. Counts from 29 Nov are kept only where the date is in the same cell.
+Text source for a deck. `deck/Nivad-pitch.pdf` is `PENDING REBUILD FOR FINAL FREEZE`. Do not claim the PDF matches this text until it is rebuilt. Counts from 29 Nov are kept only where the date is in the same cell.
 
-- **Repository and live page:** the public repository and Pages URL are listed in `README.md`. This working tree is ahead of `origin/main` and was not pushed on 8 Dec 2026. The live page is the 30 Nov 2026 publish. It was not re-fetched on 8 Dec 2026. It is not claimed to match this text.
-- **Video:** https://youtu.be/pQbZhefsIHA is the 30 Nov upload. It was not re-recorded.
+- **Repository and live page:** `origin/main` is `3bae6be`. GitHub Pages is `c61e93a` (`deploy: main@3bae6be`). Sprint 1–2 is in this working tree and is not that Pages deploy. The live page is not claimed to match this text.
+- **Video:** https://youtu.be/pQbZhefsIHA is `PENDING REBUILD FOR FINAL FREEZE`.
 
 **Required sections**, as the slide tags show them:
 1. Problem and solution (slides 2–4)
@@ -17,16 +17,16 @@ Population figures are copied from the cited sources. The 0.2–1.1 million rang
 
 **निवड · Nivad — One familiar choice at a time.**
 
-When someone understands what is said but cannot name what they want, Nivad walks through their own things in Marathi, and they choose with one sound or one tap. Nothing is spoken as a request until it is confirmed.
+For an adult with preserved Marathi comprehension who cannot name what they want, Nivad walks through their own things in Marathi, and they choose with one sound or one tap. Nothing is spoken as a request until it is confirmed.
 
 Working prototype · Track: Everyday access · Language: Marathi. The public repository and live page are listed in `README.md`. Footer: Nivad is a communication aid. It is not therapy, diagnosis or treatment.
 
 ## 2. Problem and solution — The guessing game
 
-At a Marathi bedside, someone in the household wanted his walking stick. He understood what was said. He could not say the word. The people beside him guessed spectacles, then water, then everything else, and he grew frustrated.
+At a Marathi bedside, someone in the household wanted his walking stick. Spoken Marathi still made sense to him. He could not say the word. The people beside him guessed spectacles, then water, then everything else, and he grew frustrated.
 
 **Who has this problem:**
-- Adults who understand what is said but cannot name what they want, after a stroke or another neurological illness. Many can still make a sound or a tap.
+- Adults with preserved Marathi comprehension who cannot name what they want. Many can still make a sound or a tap. A diagnosis is not required to use the prototype, and this deck does not claim one.
 - The family members and hired attendants beside them, who guess one idea at a time.
 
 **Why guessing fails:**
@@ -60,25 +60,25 @@ Four screenshots from the live prototype: category, item, read-back/confirm, res
 
 | Built and working | Evidence |
 |---|---|
-| Touch flow to a confirmed request | Local Playwright, 8 Dec 2026. Docker on this tree: NOT VERIFIED |
+| Touch flow to a confirmed request | Local Playwright on this working tree. Docker on this tree: NOT VERIFIED (daemon stopped) |
 | A sound marks a possible choice; read-back | Fake-microphone browser tests |
 | Family inventory: photo, Marathi label, family voice | Survives reload (IndexedDB) |
-| 32 Marathi clips; never an English voice | Voice-chain unit tests |
+| 40 Marathi clips in this working tree; never an English voice | `verify-marathi-clips`: `files=40`. LIMMITS `mr_lim_M` consent is still open |
 | Time-of-day ordering from confirmed choices | Ranking unit tests |
 | Stop, reject, something else, keyboard | Browser tests |
-| `docker compose up` with no keys and no `.env` | The compose file is in the tree. NOT VERIFIED on 8 Dec 2026: `docker info` could not connect to `unix://~/.docker/run/docker.sock`. Compose and `--project=docker` were not run. A fresh clone of `origin/main` is the 30 Nov tree, not this working tree |
+| `docker compose up` with no keys and no `.env` | The compose file is in the tree. NOT VERIFIED (daemon stopped) on 8 Dec 2026. A clone of `origin/main` is `3bae6be`, not the uncommitted Sprint 1–2 files |
 
 **Counts on this working tree (8 Dec 2026):**
-- Unit tests: 233 passed (57 files).
-- Non-Docker Playwright projects: 66 passed. The Cycle 4 command had been 64. This run adds the reload confirmation of the same item and the corrupt-backup refusal. That includes History, Enrollment, Lab, and Settings. Serious or critical axe on Settings at 320×640: none. No layout overflow at 320×640 on Settings. This is not a human-accuracy rate.
-- Meaningful lines: 13,464 (`node scripts/count-lines.mjs`, tests excluded). The 29 Nov figure of 5,798, and the 29 Nov 102/102 and 68/68, describe that earlier tree. The earlier 8 Dec count of 12,564 was the tree before backup and traces. They are not these counts.
+- Unit tests: 248 passed (59 files).
+- Playwright projects are listed in `playwright.config.ts`. `npx playwright test --list` reports 120 rows: 70 on the non-Docker projects and 50 on `docker` (the preview UI specs run again against the container). The earlier "66" was a full run on an older tree. The "67.0" in `docs/AUDIT_REPORT.md` is a weighted score out of 100 for commit `e775078`, not a test total. This is not a human-accuracy rate.
+- Meaningful lines: 13,862 (`node scripts/count-lines.mjs`, tests excluded). The 29 Nov figure of 5,798 describes that earlier tree. It is not this count.
 
 An on-device YAMNet model runs in the browser from local files. No API key is used. No audio is sent to a server. Online `webkitSpeechRecognition` is not in this build. The 8 Dec 2026 single-household offline WAV benchmark is `docs/eval/real-room-20261208.md` (n = 1). It is not clinical validation.
 
 ## 5. Who it is for — users and scale
 
 **The user and the operator:**
-- **User:** an adult who understands what is said, cannot name what they want, and can still make a sound or a tap.
+- **User:** an adult with preserved Marathi comprehension who cannot name what they want, and can still make a sound or a tap.
 - **Operator:** the family caregiver or hired attendant beside them. In one Indian study, bedridden adults had about 3 caregivers each, and none of the hired helpers were trained (Chandigarh, n = 100).
 - **First segment:** Marathi-speaking families in Maharashtra, reached through speech-language therapists and stroke-support groups. Not yet sized.
 
@@ -101,16 +101,16 @@ An on-device YAMNet model runs in the browser from local files. No API key is us
 |---|---|---|---|
 | Web Audio level gate, then YAMNet | A burst of 150–1500 ms, then an on-device class check. Not speech recognition. Top class in cough, throat clearing, sneeze, clapping, television, or music is dropped. If the model file fails, voice selection closes and a Marathi line tells the caregiver to use touch | On the phone, from `/models/yamnet/`. The download URL is used only by `scripts/setup-yamnet-assets.mjs` | ₹0 billed |
 | Personal MFCC | Optional check after five saved हा takes. On in settings, inert before that. Embeddings only | On the phone | ₹0 billed |
-| Indic Tiny TTS Marathi, male `mr_lim_M` | 36 committed clips. All six live category names have a bundled male clip. Weights CC BY 4.0. Code and Vocos MIT. LIMMITS speaker-release consent is not resolved. Native replacements are not installed. The five category lines added on 8 Dec 2026 were not part of the 30 Nov listen | Offline generator; the TTS model is not shipped | ₹0 billed |
+| Indic Tiny TTS Marathi, male `mr_lim_M` | 40 clips in this working tree, including four answer-backs. All six live category names have a bundled male clip. Weights CC BY 4.0. Code and Vocos MIT. LIMMITS speaker-release consent is not resolved and stays open until human-recorded native Marathi clips replace this voice. Native replacements are not installed. The lines added on 8 Dec 2026 were not part of the 30 Nov listen | Offline generator; the TTS model is not shipped | ₹0 billed |
 | MediaRecorder | The family records each item's name, and four answer-backs, in their own voice | On the phone | ₹0 billed |
 | Browser Marathi voice | Used only if no recording or clip exists, and only when `localService === true` and the language starts with `mr`. Otherwise a tone and a caption. Never `en-US` or `hi-IN` | On the phone, if a local Marathi voice exists | ₹0 billed |
 | IndexedDB (Dexie) | Photos, recordings, history, settings, today cards, answer-backs, enrollment embeddings | On the phone | ₹0 billed |
 | React, TypeScript, Vite, `@mediapipe/tasks-audio` 1.3.0 | The app and the YAMNet wrapper (Apache-2.0). The `.tflite` weights are a separate Apache-2.0 file | Static files | ₹0 billed |
-| Docker (nginx) / GitHub Pages | Serves the static build on port 3000, or the 30 Nov live link | The server holds no family data | ₹0 billed |
+| Docker (nginx) / GitHub Pages | Serves the static build on port 3000, or Pages `c61e93a` | The server holds no family data. Docker on this tree: NOT VERIFIED (daemon stopped) | ₹0 billed |
 
 What it does not use: API keys or `.env`, cloud speech recognition, accounts, or a backend. It does use one on-device model, YAMNet, loaded from the same origin.
 
-Billed API cost per family: ₹0, on a phone the family already owns. Static hosting of the 30 Nov page runs on a free tier. Caregiver time, household setup, and phone battery were not measured. A ₹0 API bill is not a ₹0 household.
+Billed API cost per family: ₹0, on a phone the family already owns. Pages `c61e93a` is the current public deploy of `main` `3bae6be`. Caregiver time, household setup, and phone battery were not measured. A ₹0 API bill is not a ₹0 household. `docs/operations/` and `docs/eval/finale-device-matrix.csv` are empty schemas.
 
 Licences: app MIT; YAMNet model and the MediaPipe wrapper Apache-2.0 (separate artefacts); `mr_lim_M` acoustic weights CC BY 4.0 with the LIMMITS consent gap still open; fonts OFL-1.1; no GPL/AGPL runtime dependency (`ATTRIBUTION.md`, `docs/LICENCES.md`). The older Piper / OpenSLR-64 layer is the retired generator, not the shipped clips.
 
@@ -172,7 +172,7 @@ We do not claim to be first. The products were checked on 27–28 Nov 2026 again
 **Limits today:**
 - No test with a person who cannot speak; no clinical validation.
 - The bedside microphone protocol is not filled in. The default still waits for the caregiver's **हो**. The 8 Dec 2026 offline replay is one household's files, not that protocol.
-- The committed Marathi voice is Indic Tiny TTS, male `mr_lim_M`. Pronunciation was listened to on 30 Nov 2026. LIMMITS speaker-release consent is not resolved. Native replacement clips are not installed. Piper speaker 3 is a backup outside the repo, not the shipped voice.
+- The Marathi voice in this tree is Indic Tiny TTS, male `mr_lim_M`, 40 clips. Pronunciation of the earlier set was listened to on 30 Nov 2026. LIMMITS speaker-release consent is not resolved and stays open until human-recorded native Marathi clips replace it. Native replacement clips are not installed. Piper speaker 3 is a backup outside the repo, not the shipped voice.
 - Nineteen seed items. Sixteen have a committed picture, including a drawn doctor. मुलगा, सून and नातू stay icons until a family adds a photo on the phone. Pictures are hidden until a caregiver turns them on. The shawl file is not a seed item.
 - Data lives in one phone's browser. Settings can save a JSON backup on that phone and bring it back. There is no sync. Safari can still evict IndexedDB. Import checks schema, size, photo and audio types, duplicate ids, and each settings field's type before it writes. `listenMs` must be a finite number from 2000 to 8000, `itemsPerPage` an integer from 1 to 8, and `cycles` an integer from 1 to 5. A backup that asks for voice confirmation, or that turns the old long-press flag off without the voice-hold switch, is normalised so only the caregiver's **हो** confirms and the voice call bell stays off. A file that fails the checks is refused and the stored rows stay.
 - Sound detection is not speech recognition. On the 8 Dec 2026 single-household offline replay (`docs/eval/real-room-20261208.md`, n = 1), YAMNet reduced false accepts on one real cough file from 4 to 1, with no loss of beneficiary recall. The level gate emitted 0 bursts on the television files, so YAMNet was not invoked on those files. It still accepted one cough burst, and it accepted speech from both speakers. It does not know हा.

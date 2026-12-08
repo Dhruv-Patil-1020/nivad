@@ -93,15 +93,28 @@ describe('VocalDetector', () => {
     expect(bursts(feed(detector, frames))).toHaveLength(1);
   });
 
-  it('blocks a second burst inside the 800 ms cooldown', () => {
+  it('re-arms a distinct हा during the cooldown and ignores gap chatter', () => {
     const detector = new VocalDetector({ noiseFloorDb: -60 });
     detector.arm();
-    const first = [...push(detector, 0, 300, -20), ...push(detector, 320, 600, -80)];
+    const first = [...push(detector, 0, 300, -20), ...push(detector, 320, 500, -80)];
     expect(bursts(first)).toHaveLength(1);
-    const blocked = [...push(detector, 700, 1000, -20), ...push(detector, 1020, 1200, -80)];
-    expect(bursts(blocked)).toEqual([]);
-    const later = [...push(detector, 1600, 1900, -20), ...push(detector, 1920, 2200, -80)];
-    expect(bursts(later)).toHaveLength(1);
+    const chatter = [...push(detector, 520, 900, -42), ...push(detector, 920, 1100, -80)];
+    expect(bursts(chatter)).toEqual([]);
+    const again = [...push(detector, 1120, 1420, -20), ...push(detector, 1440, 1700, -80)];
+    expect(bursts(again)).toHaveLength(1);
+  });
+
+  it('keeps two bedside हा bursts whose gap only falls to the bottom of the gate', () => {
+    const detector = new VocalDetector({ noiseFloorDb: -60 });
+    detector.arm();
+    const events = [
+      ...push(detector, 0, 240, -12),
+      ...push(detector, 260, 360, -42),
+      ...push(detector, 380, 620, -12),
+      ...push(detector, 640, 900, -80),
+    ];
+    expect(bursts(events)).toHaveLength(2);
+    expect(sustained(events)).toEqual([]);
   });
 
   it('ignores sound while playback is on and for 400 ms after it ends', () => {
@@ -115,6 +128,41 @@ describe('VocalDetector', () => {
     expect(sustained([...during, ...tail])).toEqual([]);
     const after = [...push(detector, 1000, 1400, -20), ...push(detector, 1420, 1700, -80)];
     expect(bursts(after)).toHaveLength(1);
+  });
+
+  it('rejects bursts while another output is still active and until 400 ms after that output ends', () => {
+    const overlap = new VocalDetector({ noiseFloorDb: -60 });
+    overlap.arm();
+    overlap.notifyPlaybackStart(0, 'a');
+    overlap.notifyPlaybackStart(200, 'b');
+    overlap.notifyPlaybackEnd(400, 'a');
+    const whileB = [...push(overlap, 1000, 1400, -20), ...push(overlap, 1420, 1700, -80)];
+    expect(bursts(whileB)).toEqual([]);
+
+    const end = 2_000;
+    const tail = new VocalDetector({ noiseFloorDb: -60 });
+    tail.arm();
+    tail.notifyPlaybackStart(0, 'a');
+    tail.notifyPlaybackStart(200, 'b');
+    tail.notifyPlaybackEnd(400, 'a');
+    tail.notifyPlaybackEnd(end, 'b');
+    const inside: DetectorEvent[] = [];
+    for (let t = end; t <= end + 400; t += 1) inside.push(...tail.push({ t, db: -20 }));
+    for (let t = end + 420; t <= end + 700; t += 20) inside.push(...tail.push({ t, db: -80 }));
+    expect(bursts(inside)).toEqual([]);
+
+    const after = new VocalDetector({ noiseFloorDb: -60 });
+    after.arm();
+    after.notifyPlaybackStart(0, 'a');
+    after.notifyPlaybackStart(200, 'b');
+    after.notifyPlaybackEnd(400, 'a');
+    after.notifyPlaybackEnd(end, 'b');
+    const events: DetectorEvent[] = [];
+    for (let t = end + 399; t <= end + 560; t += 1) events.push(...after.push({ t, db: -20 }));
+    for (let t = end + 580; t <= end + 760; t += 20) events.push(...after.push({ t, db: -80 }));
+    const found = bursts(events);
+    expect(found).toHaveLength(1);
+    expect(found[0]?.start).toBe(end + 400);
   });
 
   it('adapts the floor from quiet frames that stay under the threshold', () => {

@@ -36,6 +36,21 @@ describe('seed inventory', () => {
     expect(withStick.every((item) => item.seedClipKey === item.id)).toBe(true);
   });
 
+  it('omits local family portrait urls unless the build opts in', () => {
+    const photos = new Set(['son.jpg', 'daughter-in-law.jpg', 'grandson.jpg', 'doctor.jpg']);
+    const blocked = buildSeedItems(1, photos, false);
+    expect(blocked.find((item) => item.id === 'seed.person.son')?.seedPhotoUrl).toBeUndefined();
+    expect(blocked.find((item) => item.id === 'seed.person.daughter-in-law')?.seedPhotoUrl).toBeUndefined();
+    expect(blocked.find((item) => item.id === 'seed.person.grandson')?.seedPhotoUrl).toBeUndefined();
+    expect(blocked.find((item) => item.id === 'seed.person.doctor')?.seedPhotoUrl).toBe('demo/doctor.jpg');
+    expect(seedPhotoUrlFor('son.jpg', photos, false)).toBeUndefined();
+
+    const allowed = buildSeedItems(1, photos, true);
+    expect(allowed.find((item) => item.id === 'seed.person.son')?.seedPhotoUrl).toBe('demo/son.jpg');
+    expect(allowed.find((item) => item.id === 'seed.person.daughter-in-law')?.seedPhotoUrl).toBe('demo/daughter-in-law.jpg');
+    expect(allowed.find((item) => item.id === 'seed.person.grandson')?.seedPhotoUrl).toBe('demo/grandson.jpg');
+  });
+
   it('builds every seed item without reading a clip file', () => {
     const items = buildSeedItems(5);
     expect(items).toHaveLength(19);

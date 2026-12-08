@@ -135,7 +135,7 @@ async function loadYamnet(): Promise<'ready' | 'unavailable'> {
     const fileset = await tasks.FilesetResolver.forAudioTasks(wasm);
     const classifier = await tasks.AudioClassifier.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: model, delegate: 'CPU' },
-      maxResults: 5,
+      maxResults: 10,
       scoreThreshold: 0.01,
     });
     handle = { status: 'ready', classifier };
@@ -156,7 +156,7 @@ export function classifySlice(samples: Float32Array, sampleRate = 16_000): Yamne
   if (handle.status !== 'ready') return unavailableReading('model');
   try {
     const raw = handle.classifier.classify(samples, sampleRate);
-    const top = topClassesFromResult(raw, 3);
+    const top = topClassesFromResult(raw, 8);
     if (top.length === 0) return unavailableReading('empty');
     return readingFromTop(top, 'ready');
   } catch {

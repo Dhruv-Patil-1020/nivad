@@ -20,6 +20,7 @@ function micProject(name: string, file: string, wav: string, grep?: RegExp): Pro
     use: {
       baseURL: 'http://localhost:4173',
       permissions: ['microphone'],
+      serviceWorkers: 'block',
       launchOptions: { args: fakeAudio(wav) },
     },
   };
@@ -33,6 +34,18 @@ const dockerOnly = process.argv.some(
 );
 const namedProject = process.argv.some((arg) => arg.startsWith('--project'));
 
+const previewUse = {
+  baseURL: 'http://localhost:4173',
+  permissions: ['microphone'],
+  serviceWorkers: 'block' as const,
+  launchOptions: {
+    args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+  },
+};
+
+const uiSpecs =
+  /mic-.*\.spec\.ts|filter-unavailable\.spec\.ts|a11y\.spec\.ts|layout\.spec\.ts|offline-pwa\.spec\.ts/;
+
 export default defineConfig({
   testDir: 'tests/e2e',
   use: {
@@ -41,13 +54,25 @@ export default defineConfig({
   projects: [
     {
       name: 'default',
-      testIgnore: /mic-.*\.spec\.ts|filter-unavailable\.spec\.ts/,
+      testIgnore: uiSpecs,
+      use: previewUse,
+    },
+    {
+      name: 'a11y',
+      testMatch: /a11y\.spec\.ts/,
+      use: previewUse,
+    },
+    {
+      name: 'layout',
+      testMatch: /layout\.spec\.ts/,
+      use: previewUse,
+    },
+    {
+      name: 'offline-pwa',
+      testMatch: /offline-pwa\.spec\.ts/,
       use: {
-        baseURL: 'http://localhost:4173',
-        permissions: ['microphone'],
-        launchOptions: {
-          args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
-        },
+        ...previewUse,
+        serviceWorkers: 'allow',
       },
     },
     micProject('mic-spike', 'mic-debug', 'ha-burst.wav'),
@@ -63,6 +88,10 @@ export default defineConfig({
     micProject('mic-personal-mismatch', 'mic-personal', 'mismatch-speech.wav', /@personal-mismatch/),
     {
       ...micProject('filter-unavailable', 'filter-unavailable', 'tv-babble.wav'),
+      use: {
+        ...micProject('filter-unavailable', 'filter-unavailable', 'tv-babble.wav').use,
+        serviceWorkers: 'block',
+      },
       metadata: { consoleErrorAllow: ['models/yamnet'] },
     },
     {
@@ -72,14 +101,16 @@ export default defineConfig({
       use: {
         baseURL: 'http://localhost:4173',
         permissions: [],
+        serviceWorkers: 'block',
       },
     },
     {
       name: 'docker',
-      testIgnore: /mic-.*\.spec\.ts|filter-unavailable\.spec\.ts/,
+      testIgnore: /mic-.*\.spec\.ts|filter-unavailable\.spec\.ts|offline-pwa\.spec\.ts/,
       use: {
         baseURL: 'http://localhost:3000',
         permissions: ['microphone'],
+        serviceWorkers: 'block',
         launchOptions: {
           args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
         },
@@ -94,7 +125,7 @@ export default defineConfig({
             command: 'npm run build && npm run preview',
             url: 'http://localhost:4173',
             reuseExistingServer: true,
-            timeout: 180_000,
+            timeout: 300_000,
           },
           // A full run includes the docker project. A named --project filter does not.
           ...(namedProject
@@ -104,7 +135,7 @@ export default defineConfig({
                   command: 'docker compose up --build',
                   url: 'http://localhost:3000',
                   reuseExistingServer: false,
-                  timeout: 180_000,
+                  timeout: 300_000,
                 },
               ]),
         ],

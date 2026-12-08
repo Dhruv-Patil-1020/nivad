@@ -1,4 +1,5 @@
 import { categories } from './categories';
+import { isLocalPortrait } from './localPortraits';
 import type { MarathiKey } from './strings.mr';
 import { mr } from './strings.mr';
 import type { CategoryId, Item } from './types';
@@ -34,21 +35,36 @@ export const seedSpecs: readonly SeedSpec[] = [
   { key: 'seed.person.doctor', categoryId: 'person', labelEn: 'doctor', icon: 'User', photoFile: 'doctor.jpg', defaultOrder: 3 },
 ];
 
-const demoPhotoModules = import.meta.glob('../../public/demo/*.jpg', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-}) as Record<string, string>;
+const demoPhotoModules = import.meta.glob(
+  [
+    '../../public/demo/*.jpg',
+    '!../../public/demo/son.jpg',
+    '!../../public/demo/daughter-in-law.jpg',
+    '!../../public/demo/grandson.jpg',
+  ],
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  },
+) as Record<string, string>;
 
 export function existingDemoPhotoNames(): Set<string> {
-  return new Set(
-    Object.keys(demoPhotoModules).map((path) => path.slice(path.lastIndexOf('/') + 1)),
+  const names = new Set(
+    Object.keys(demoPhotoModules).map((filePath) => filePath.slice(filePath.lastIndexOf('/') + 1)),
   );
+  for (const name of __NIVAD_LOCAL_PORTRAITS__) names.add(name);
+  return names;
 }
 
 /** Relative path stored on the item. Callers resolve it with the app base URL. */
-export function seedPhotoUrlFor(file: string | undefined, existing: ReadonlySet<string>): string | undefined {
+export function seedPhotoUrlFor(
+  file: string | undefined,
+  existing: ReadonlySet<string>,
+  includeLocalPortraits = true,
+): string | undefined {
   if (!file || !existing.has(file)) return undefined;
+  if (isLocalPortrait(file) && !includeLocalPortraits) return undefined;
   return `demo/${file}`;
 }
 
@@ -56,8 +72,13 @@ export function seedPhotoUrlFor(file: string | undefined, existing: ReadonlySet<
  * Demo items. `seedClipKey` is only a name; missing mp3 files are not fetched.
  * A photo is stored only when that file exists.
  * son.jpg, daughter-in-law.jpg and grandson.jpg are gitignored local files.
+ * A plain production build leaves them out unless NIVAD_INCLUDE_LOCAL_PORTRAITS=1.
  */
-export function buildSeedItems(now: number, demoPhotos: ReadonlySet<string> = existingDemoPhotoNames()): Item[] {
+export function buildSeedItems(
+  now: number,
+  demoPhotos: ReadonlySet<string> = existingDemoPhotoNames(),
+  includeLocalPortraits: boolean = __NIVAD_LOCAL_PORTRAITS__.length > 0,
+): Item[] {
   return seedSpecs.map((spec) => {
     const item: Item = {
       id: spec.key,
@@ -71,7 +92,7 @@ export function buildSeedItems(now: number, demoPhotos: ReadonlySet<string> = ex
       createdAt: now,
       updatedAt: now,
     };
-    const seedPhotoUrl = seedPhotoUrlFor(spec.photoFile, demoPhotos);
+    const seedPhotoUrl = seedPhotoUrlFor(spec.photoFile, demoPhotos, includeLocalPortraits);
     if (seedPhotoUrl) item.seedPhotoUrl = seedPhotoUrl;
     return item;
   });

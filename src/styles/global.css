@@ -524,6 +524,8 @@ body {
 .today-drawer-panel {
   display: flex;
   width: min(720px, 100%);
+  min-width: 0;
+  max-width: 100%;
   max-height: 100%;
   flex-direction: column;
   gap: 12px;
@@ -574,6 +576,8 @@ body {
 .today-privacy,
 .today-error {
   margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: 0.95rem;
 }
 
@@ -1262,12 +1266,15 @@ body {
 .today-wispr {
   justify-self: start;
   align-self: start;
+  max-width: 100%;
   margin: 0;
   padding: 6px 12px;
   border-radius: var(--radius-pill);
   background: var(--color-primary-soft);
   color: var(--color-primary);
   font-weight: 700;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .today-lines {

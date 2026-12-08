@@ -107,6 +107,18 @@ test('enrollment has no serious axe violations at 320×640', async ({ page }) =>
   await expectNoHorizontalOverflow(page);
 });
 
+test('today drawer has no serious axe violations at 320×640', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'आजच्या गोष्टी' }).click();
+  const drawer = page.getByRole('dialog', { name: 'आजच्या गोष्टी' });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByText(/या फोनवरच साठवते/)).toBeVisible();
+  await expect(drawer.getByText(/सांगत नाही/)).toBeVisible();
+  await expectNoSeriousAxe(page);
+  await expectNoHorizontalOverflow(page);
+});
+
 test('lab has no serious axe violations at 320×640', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/#/lab');

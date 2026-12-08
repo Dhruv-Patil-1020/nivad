@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { computeFloor } from '../../audio/input/calibration';
 import { acousticEmbedding, topKCosineScore } from '../../audio/input/acousticEmbed';
-import { CascadeLatency, decideCascade, rejectKind } from '../../audio/input/cascadeGate';
+import { burstRejection, CascadeLatency, decideCascade, steadyVoicedTone } from '../../audio/input/cascadeGate';
 import { startLevelMeter, type LevelFrame } from '../../audio/input/levelMeter';
 import { acquireMic, releaseStream } from '../../audio/input/micStream';
 import { extractPeakCenteredSlice, PcmCapture, SLICE_SAMPLES } from '../../audio/input/pcmCapture';
@@ -65,7 +65,8 @@ export function MicDebug() {
     const started = performance.now();
     const slice = extractPeakCenteredSlice(capture.ring(), SLICE_SAMPLES);
     const reading = classifySlice(slice);
-    const blocked = reading.status === 'ready' && rejectKind(reading.topClass) !== null;
+    const steadyVowel = reading.topClass === 'Music' ? steadyVoicedTone(slice) : false;
+    const blocked = reading.status === 'ready' && burstRejection(reading.topClass, steadyVowel, reading.top) !== null;
     const record = enrollmentRef.current;
     const enrolled = enrollmentCount(record);
     let score: number | null = null;
@@ -77,10 +78,12 @@ export function MicDebug() {
     const decision = decideCascade({
       yamnetStatus: reading.status,
       topClass: reading.topClass,
-        personalEnabled: settings.personalCheckEnabled,
+      personalEnabled: settings.personalCheckEnabled,
       enrolled,
       score,
       threshold,
+      steadyVowel,
+      classes: reading.top,
     });
     latencyRef.current.note(performance.now() - started);
     setYamnetTop(reading.top);

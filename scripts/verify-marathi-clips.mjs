@@ -110,6 +110,27 @@ if (orphans.length > 0) {
 if (categoryIds.length !== 6) errors.push(`expected 6 category ids, found ${categoryIds.length}`);
 if (seedKeys.length !== 19) errors.push(`expected 19 seed items, found ${seedKeys.length}`);
 if (answerIds.length !== 4) errors.push(`expected 4 answer-backs, found ${answerIds.length}`);
+let answerClips = 0;
+for (const id of answerIds) {
+  const domainKey = `answer.${id}`;
+  const asciiKey = ascii.get(domainKey);
+  const label = strings.get(domainKey);
+  if (!asciiKey) {
+    errors.push(`${domainKey} has no clip map entry`);
+    continue;
+  }
+  const row = manifest[asciiKey];
+  if (!row?.file) {
+    errors.push(`${domainKey} is missing from the manifest`);
+    continue;
+  }
+  if (!label || row.text !== label) {
+    errors.push(`${domainKey} manifest text does not match the Marathi string`);
+    continue;
+  }
+  answerClips += 1;
+}
+if (answerClips !== 4) errors.push(`expected 4 bundled answer-back clips, found ${answerClips}`);
 
 if (errors.length > 0) {
   console.error(errors.join('\n'));
@@ -118,5 +139,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `verify-marathi-clips: PASS files=${rows.length} orphans=${orphans.length} categories=${categoryIds.length} seeds=${seedKeys.length}`,
+  `verify-marathi-clips: PASS files=${rows.length} orphans=${orphans.length} categories=${categoryIds.length} seeds=${seedKeys.length} answerBacks=${answerClips}`,
 );

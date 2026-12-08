@@ -2,7 +2,7 @@
   "label": "SYNTHETIC FIXTURES — NOT REAL-ROOM HUMAN EVIDENCE",
   "harnessExecution": "PASS",
   "empiricalAcousticPerformance": "INSUFFICIENT REAL-ROOM DATA",
-  "recommendation": "Do not approve the YAMNet or personal-layer stack from this run. There is no real-room set. On the synthetic fixtures a higher layer missed vocalizations that Level-only accepted. The harmonic हा stand-in is often classified as music, so Level-only recalls it and Level+YAMNet does not. Keep caregiver confirmation. That recall gap is not a reason to leave the microphone unguarded: a quiet-room level check previously counted 37–39 bursts in two minutes. When the noise model cannot load, voice selection stays off and touch stays available.",
+  "recommendation": "Do not approve the YAMNet or personal-layer stack from this run. There is no real-room set, so a passing script is not acoustic evidence. Keep caregiver confirmation.",
   "yamnetStatus": "ready",
   "problems": [],
   "personalEnrollment": {
@@ -36,8 +36,8 @@
         "distractorFalseAcceptRate": 0,
         "missedVocalizations": 0,
         "latency": {
-          "p50": 2.9000000953674316,
-          "p95": 4.099999904632568,
+          "p50": 3.1000001430511475,
+          "p95": 3.5,
           "completed": 5,
           "failed": 0
         },
@@ -45,18 +45,18 @@
       },
       "yamnet": {
         "status": "completed",
-        "tp": 1,
-        "fn": 3,
+        "tp": 4,
+        "fn": 0,
         "fp": 0,
         "tn": 2,
         "intendedRegions": 4,
         "distractorClips": 2,
-        "intendedRecall": 0.25,
+        "intendedRecall": 1,
         "distractorFalseAcceptRate": 0,
-        "missedVocalizations": 3,
+        "missedVocalizations": 0,
         "latency": {
-          "p50": 7,
-          "p95": 30.899999856948853,
+          "p50": 11.400000095367432,
+          "p95": 29,
           "completed": 5,
           "failed": 0
         },
@@ -82,27 +82,16 @@
         "failed": []
       },
       "yamnetVersusLevel": {
-        "recallDelta": -0.75,
+        "recallDelta": 0,
         "falseAcceptRateDelta": 0,
-        "missedDelta": 3
+        "missedDelta": 0
       },
       "personalVersusLevel": {
         "recallDelta": null,
         "falseAcceptRateDelta": null,
         "missedDelta": null
       },
-      "worseThanSimplerLayer": [
-        {
-          "file": "ha-burst.wav",
-          "mode": "yamnet",
-          "note": "missed a vocalization that level-only accepted"
-        },
-        {
-          "file": "ha-ha.wav",
-          "mode": "yamnet",
-          "note": "missed a vocalization that level-only accepted"
-        }
-      ]
+      "worseThanSimplerLayer": []
     },
     "clips": [
       {
@@ -126,8 +115,8 @@
           "personal": 0
         },
         "latencyMs": {
-          "level": 2.9000000953674316,
-          "yamnet": 30.899999856948853
+          "level": 2.5,
+          "yamnet": 29
         },
         "status": {
           "level": "completed",
@@ -154,12 +143,12 @@
         ],
         "accepts": {
           "level": 1,
-          "yamnet": 0,
+          "yamnet": 1,
           "personal": 0
         },
         "latencyMs": {
-          "level": 2.5,
-          "yamnet": 7
+          "level": 3.1000001430511475,
+          "yamnet": 11.400000095367432
         },
         "status": {
           "level": "completed",
@@ -194,12 +183,12 @@
         ],
         "accepts": {
           "level": 2,
-          "yamnet": 0,
+          "yamnet": 2,
           "personal": 0
         },
         "latencyMs": {
-          "level": 2.5,
-          "yamnet": 8.5
+          "level": 1.7999999523162842,
+          "yamnet": 12.600000143051147
         },
         "status": {
           "level": "completed",
@@ -221,7 +210,7 @@
         },
         "latencyMs": {
           "level": 3.5,
-          "yamnet": 4.599999904632568
+          "yamnet": 3.9000000953674316
         },
         "status": {
           "level": "completed",
@@ -242,8 +231,8 @@
           "personal": 0
         },
         "latencyMs": {
-          "level": 4.099999904632568,
-          "yamnet": 4.900000095367432
+          "level": 3.4000000953674316,
+          "yamnet": 3.9000000953674316
         },
         "status": {
           "level": "completed",

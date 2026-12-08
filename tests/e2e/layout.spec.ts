@@ -210,6 +210,16 @@ test('enrollment does not overflow at 320x640', async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
+test('today drawer does not overflow at 320x640', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'आजच्या गोष्टी' }).click();
+  const drawer = page.getByRole('dialog', { name: 'आजच्या गोष्टी' });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByText(/या फोनवरच साठवते/)).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
 test('lab does not overflow at 320x640', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/#/lab');

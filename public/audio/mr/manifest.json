@@ -178,5 +178,25 @@
     "file": "item_doctor.mp3",
     "text": "डॉक्टर",
     "ms": 1067
+  },
+  "ans_ordered": {
+    "file": "ans_ordered.mp3",
+    "text": "हो, ऑर्डर झाली आहे",
+    "ms": 1888
+  },
+  "ans_coming": {
+    "file": "ans_coming.mp3",
+    "text": "मी लगेच येतो",
+    "ms": 1483
+  },
+  "ans_later": {
+    "file": "ans_later.mp3",
+    "text": "थोड्या वेळाने करूया",
+    "ms": 1632
+  },
+  "ans_check": {
+    "file": "ans_check.mp3",
+    "text": "बघून सांगतो",
+    "ms": 1419
   }
 }

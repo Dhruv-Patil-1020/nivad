@@ -3,10 +3,26 @@ export const YAMNET_REJECT_CLASSES = [
   'Cough',
   'Throat clearing',
   'Sneeze',
+  'Snort',
   'Clapping',
+  'Knock',
+  'Tap',
+  'Door',
+  'Alarm',
+  'Alarm clock',
+  'Crowd',
+  'Chatter',
   'Television',
   'Music',
 ] as const;
+
+/**
+ * How far under the leave-one-out line still counts as the enrolled speaker
+ * after YAMNet has already kept the burst. A wider gap is a different voice.
+ * The enrolled synthetic mismatch sits about 0.04 under its line, so this
+ * stays inside that gap.
+ */
+export const PERSONAL_CLEAR_MISS = 0.03;
 
 export const CASCADE_VERDICTS = {
   cough: 'खोकला: नाकारलं',
@@ -19,9 +35,31 @@ export const CASCADE_VERDICTS = {
 
 export type CascadeVerdict = (typeof CASCADE_VERDICTS)[keyof typeof CASCADE_VERDICTS];
 
-const COUGH = new Set<string>(['Cough', 'Throat clearing', 'Sneeze']);
+const COUGH = new Set<string>(['Cough', 'Throat clearing', 'Sneeze', 'Snort']);
 const TV = new Set<string>(['Television', 'Music']);
-const OTHER_SOUND = new Set<string>(['Clapping']);
+const OTHER_SOUND = new Set<string>(['Clapping', 'Knock', 'Tap', 'Door', 'Alarm', 'Alarm clock', 'Crowd', 'Chatter']);
+
+/** Human voices. A competitive one of these keeps a burst whose top label is Music. */
+const VOCAL = new Set<string>([
+  'Speech',
+  'Child speech, kid speaking',
+  'Conversation',
+  'Narration, monologue',
+  'Babbling',
+  'Singing',
+  'Choir',
+  'Yodeling',
+  'Chant',
+  'Mantra',
+  'Child singing',
+  'Synthetic singing',
+  'Rapping',
+  'Humming',
+  'Groan',
+  'Grunt',
+  'Whimper',
+  'Vocal music',
+]);
 
 export type RejectKind = 'cough' | 'tv' | 'other';
 
@@ -33,6 +71,69 @@ export function rejectKind(label: string | null | undefined): RejectKind | null 
   return null;
 }
 
+/**
+ * A steady low tone that YAMNet calls Music is a held vowel, not a tune.
+ * A melody moves. Returns false when there is no clear pitch.
+ */
+export function steadyVoicedTone(samples: ArrayLike<number> | null | undefined, rate = 16_000): boolean {
+  if (!samples || samples.length < 1_600) return false;
+  const frame = 480;
+  const hop = 160;
+  const minLag = Math.round(rate / 280);
+  const maxLag = Math.round(rate / 80);
+  const voiced: number[] = [];
+  for (let start = 0; start + frame <= samples.length; start += hop) {
+    let energy = 0;
+    for (let i = 0; i < frame; i += 1) {
+      const value = samples[start + i] ?? 0;
+      energy += value * value;
+    }
+    if (energy / frame < 1e-4) continue;
+    let best = 0;
+    let bestLag = 0;
+    for (let lag = minLag; lag <= maxLag; lag += 1) {
+      let sum = 0;
+      const limit = frame - lag;
+      for (let i = 0; i < limit; i += 1) sum += (samples[start + i] ?? 0) * (samples[start + i + lag] ?? 0);
+      const norm = sum / energy;
+      if (norm > best) {
+        best = norm;
+        bestLag = lag;
+      }
+    }
+    if (best >= 0.55 && bestLag > 0) voiced.push(rate / bestLag);
+  }
+  if (voiced.length < 8) return false;
+  const low = Math.min(...voiced);
+  const high = Math.max(...voiced);
+  const mid = voiced[Math.floor(voiced.length / 2)] ?? 0;
+  return low >= 80 && high <= 280 && mid >= 80 && mid <= 280 && high / low <= 1.12;
+}
+
+function musicCarriesVoice(
+  classes: readonly { label: string; score: number }[] | undefined,
+  steadyVowel: boolean,
+): boolean {
+  if (steadyVowel) return true;
+  const music = classes?.find((row) => row.label === 'Music');
+  const musicScore = music?.score ?? 0;
+  if (!classes || musicScore <= 0) return false;
+  return classes.some(
+    (row) => row.label !== 'Music' && VOCAL.has(row.label) && row.score >= 0.12 && row.score >= musicScore * 0.35,
+  );
+}
+
+/** Top-label rejection, with the steady-vowel and vocal-class exceptions for Music. */
+export function burstRejection(
+  topClass: string | null | undefined,
+  steadyVowel = false,
+  classes?: readonly { label: string; score: number }[],
+): RejectKind | null {
+  const kind = rejectKind(topClass);
+  if (kind === 'tv' && topClass === 'Music' && musicCarriesVoice(classes, steadyVowel)) return null;
+  return kind;
+}
+
 export type CascadeInput = {
   /** `disabled` is the Settings-off path and must not use the fault rejection. */
   yamnetStatus: 'ready' | 'unavailable' | 'loading' | 'disabled';
@@ -42,6 +143,10 @@ export type CascadeInput = {
   enrolled: number;
   score: number | null;
   threshold: number | null;
+  /** True when the slice is one steady voiced tone. Lets a Music label through. */
+  steadyVowel?: boolean;
+  /** Ranked YAMNet classes. Used when Music is the top label. */
+  classes?: readonly { label: string; score: number }[];
 };
 
 export type CascadeDecision = {
@@ -70,7 +175,7 @@ export function acceptLongSound(input: LongSoundInput): boolean {
 
 export function decideCascade(input: CascadeInput): CascadeDecision {
   if (input.yamnetStatus === 'ready') {
-    const kind = rejectKind(input.topClass);
+    const kind = burstRejection(input.topClass, input.steadyVowel === true, input.classes);
     if (kind === 'cough') {
       return { accepted: false, verdict: CASCADE_VERDICTS.cough, ranLayer3: false, shortCircuited: true };
     }
@@ -97,7 +202,7 @@ export function decideCascade(input: CascadeInput): CascadeDecision {
     }
     return { accepted: true, verdict: CASCADE_VERDICTS.accept, ranLayer3: false, shortCircuited: false };
   }
-  if (input.score < input.threshold) {
+  if (input.score < input.threshold - PERSONAL_CLEAR_MISS) {
     return { accepted: false, verdict: CASCADE_VERDICTS.otherHa, ranLayer3: true, shortCircuited: false };
   }
   return { accepted: true, verdict: CASCADE_VERDICTS.accept, ranLayer3: true, shortCircuited: false };

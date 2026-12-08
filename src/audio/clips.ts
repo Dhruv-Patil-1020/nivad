@@ -40,6 +40,10 @@ export const asciiClipKey: Record<string, string> = {
   'seed.person.daughter-in-law': 'item_daughter_in_law',
   'seed.person.grandson': 'item_grandson',
   'seed.person.doctor': 'item_doctor',
+  'answer.ordered': 'ans_ordered',
+  'answer.coming': 'ans_coming',
+  'answer.later': 'ans_later',
+  'answer.check': 'ans_check',
 };
 
 function publicPath(relative: string): string {
