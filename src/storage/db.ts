@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { AnswerBackClip, EnrollmentRecord, Item, Selection, Settings, TodayCard } from '../domain/types';
+import type { AnswerBackClip, EnrollmentRecord, Item, RunTrace, Selection, Settings, TodayCard } from '../domain/types';
 
 /**
  * IndexedDB keys cannot be booleans. `archived` is stored as 0 or 1 so the
@@ -34,6 +34,7 @@ export class NivadDatabase extends Dexie {
   todayCards!: EntityTable<TodayCard, 'id'>;
   answerBacks!: EntityTable<AnswerBackClip, 'id'>;
   enrollment!: EntityTable<EnrollmentRecord, 'id'>;
+  traces!: EntityTable<RunTrace, 'id'>;
 
   constructor() {
     super('nivad');
@@ -59,6 +60,15 @@ export class NivadDatabase extends Dexie {
           if (row.categoryId === 'use' || row.categoryId === 'food') row.categoryId = 'needs';
         });
       });
+    this.version(3).stores({
+      items: 'id, categoryId, archived, defaultOrder',
+      selections: 'id, itemId, at, bucket, outcome',
+      settings: 'id',
+      todayCards: 'id, bucket, order, createdAt',
+      answerBacks: 'id',
+      enrollment: 'id',
+      traces: 'id, endedAt, outcome',
+    });
   }
 }
 

@@ -18,3 +18,6 @@ scripts/tts/.cache/
 public/demo/son.jpg
 public/demo/daughter-in-law.jpg
 public/demo/grandson.jpg
+
+# Local real-room recordings. Never commit family audio.
+local-eval-audio/

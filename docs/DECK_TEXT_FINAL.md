@@ -1,10 +1,9 @@
 # Deck text (final)
 
-Text source for `deck/Nivad-pitch.pdf` (12 pages, built from `deck/deck.html` by `node deck/build-pdf.mjs`). Photo line updated 30 Nov 2026.
+Text source for a deck. `deck/Nivad-pitch.pdf` is the 30 Nov 2026 file and was not rebuilt on 8 Dec 2026, so the PDF can still disagree with this text. This file was aligned to the working tree on 8 Dec 2026. Counts from 29 Nov are kept only where the date is in the same cell.
 
-- **Repository:** https://github.com/Dhruv-Patil-1020/nivad (public).
-- **Live link:** https://dhruv-patil-1020.github.io/nivad/ (static build of `main`).
-- **Video:** added to the README and the submission form after upload.
+- **Repository and live page:** the public repository and Pages URL are listed in `README.md`. This working tree is ahead of `origin/main` and was not pushed on 8 Dec 2026. The live page is the 30 Nov 2026 publish. It was not re-fetched on 8 Dec 2026. It is not claimed to match this text.
+- **Video:** https://youtu.be/pQbZhefsIHA is the 30 Nov upload. It was not re-recorded.
 
 **Required sections**, as the slide tags show them:
 1. Problem and solution (slides 2–4)
@@ -20,11 +19,11 @@ Population figures are copied from the cited sources. The 0.2–1.1 million rang
 
 When someone understands what is said but cannot name what they want, Nivad walks through their own things in Marathi, and they choose with one sound or one tap. Nothing is spoken as a request until it is confirmed.
 
-Working prototype · Track: Everyday access · Language: Marathi. Code (public) and live link as above. Footer: Nivad is a communication aid. It is not therapy, diagnosis or treatment.
+Working prototype · Track: Everyday access · Language: Marathi. The public repository and live page are listed in `README.md`. Footer: Nivad is a communication aid. It is not therapy, diagnosis or treatment.
 
 ## 2. Problem and solution — The guessing game
 
-My grandfather wanted his walking stick. He understood us. He could not say the word. We guessed spectacles, then water, then everything else, and he grew frustrated.
+At a Marathi bedside, someone in the household wanted his walking stick. He understood what was said. He could not say the word. The people beside him guessed spectacles, then water, then everything else, and he grew frustrated.
 
 **Who has this problem:**
 - Adults who understand what is said but cannot name what they want, after a stroke or another neurological illness. Many can still make a sound or a tap.
@@ -44,10 +43,10 @@ Nivad turns that practice into a spoken, personal, Marathi routine on a phone. N
 
 Five steps:
 1. The caregiver taps **सगळं विचारा — सुरू करा**. Nivad asks **काय हवंय?**
-2. Categories are spoken one at a time.
-3. His own things are offered, with family photos and family voice recordings.
+2. Six categories are spoken one at a time: **तातडीचं**, **आज**, **काही ऐकलं का?**, **शरीर**, **गरजा**, **माणूस**. **दुसरं काही** is last on the page. It is not a stored category. **कठीण दिवस** offers four essentials instead.
+3. His own things are offered, with family voice recordings. Pictures stay off until **फोटो दाखवा** is **मध्यम** or **मोठे** (`photosEnabled` defaults to false).
 4. A short sound ("हा") or a tap marks a possible choice. Nivad reads it back: **काठी… बरोबर?**
-5. The caregiver taps **हो** (the default). The result is **आबांनी हे निवडलं**.
+5. The caregiver taps **हो**. That is the only confirmation. A second **हा** is ignored and counted. Silence does not confirm. The result sentence defaults to **आबांनी हे निवडलं** and can be edited.
 
 Four screenshots from the live prototype: category, item, read-back/confirm, result.
 
@@ -55,27 +54,26 @@ Four screenshots from the live prototype: category, item, read-back/confirm, res
 - **Sound:** the meter moves.
 - **Possible response:** a burst of 150–1500 ms.
 - **Selection:** **हे?**, then read-back.
-- **Confirmed:** only after **हो**, or after a second sound in voice-only mode.
+- **Confirmed:** only after the caregiver's **हो**. A second sound is counted and ignored. An 800 ms touch hold on **तातडीचं** rings the call bell. A long **हा** rings it only if the quiet-room voice hold is turned on. That switch defaults to off.
 
 ## 4. Problem and solution — What is built, and how it is verified
 
 | Built and working | Evidence |
 |---|---|
-| Touch flow to a confirmed request | Playwright, local build and Docker |
+| Touch flow to a confirmed request | Local Playwright, 8 Dec 2026. Docker on this tree: NOT VERIFIED |
 | A sound marks a possible choice; read-back | Fake-microphone browser tests |
 | Family inventory: photo, Marathi label, family voice | Survives reload (IndexedDB) |
 | 32 Marathi clips; never an English voice | Voice-chain unit tests |
 | Time-of-day ordering from confirmed choices | Ranking unit tests |
 | Stop, reject, something else, keyboard | Browser tests |
-| `docker compose up` with no keys and no `.env` | Fresh clone from GitHub |
+| `docker compose up` with no keys and no `.env` | The compose file is in the tree. NOT VERIFIED on 8 Dec 2026: `docker info` could not connect to `unix://~/.docker/run/docker.sock`. Compose and `--project=docker` were not run. A fresh clone of `origin/main` is the 30 Nov tree, not this working tree |
 
-**Counts:**
-- 102 / 102 unit tests.
-- 68 / 68 browser tests.
-- 0 serious or critical axe violations on 8 screens; person-facing contrast ≥ 7:1.
-- 5,798 meaningful lines of code.
+**Counts on this working tree (8 Dec 2026):**
+- Unit tests: 233 passed (57 files).
+- Non-Docker Playwright projects: 66 passed. The Cycle 4 command had been 64. This run adds the reload confirmation of the same item and the corrupt-backup refusal. That includes History, Enrollment, Lab, and Settings. Serious or critical axe on Settings at 320×640: none. No layout overflow at 320×640 on Settings. This is not a human-accuracy rate.
+- Meaningful lines: 13,464 (`node scripts/count-lines.mjs`, tests excluded). The 29 Nov figure of 5,798, and the 29 Nov 102/102 and 68/68, describe that earlier tree. The earlier 8 Dec count of 12,564 was the tree before backup and traces. They are not these counts.
 
-No AI model and no API key are used at runtime.
+An on-device YAMNet model runs in the browser from local files. No API key is used. No audio is sent to a server. Online `webkitSpeechRecognition` is not in this build. The 8 Dec 2026 single-household offline WAV benchmark is `docs/eval/real-room-20261208.md` (n = 1). It is not clinical validation.
 
 ## 5. Who it is for — users and scale
 
@@ -101,41 +99,40 @@ No AI model and no API key are used at runtime.
 
 | Piece | What it does | Where it runs | Cost |
 |---|---|---|---|
-| Web Audio API | Sound detector: level threshold, burst length, cooldown. Not speech recognition | On the phone | ₹0 |
-| Indic Tiny TTS Marathi, male `mr_lim_M` | 32 Marathi clips, committed. Weights CC BY 4.0. Code and Vocos MIT | Offline generator; the model is not shipped | ₹0 |
-| MediaRecorder | The family records each item's name in their own voice | On the phone | ₹0 |
-| Browser Marathi voice | Used only if no recording or clip exists; never English | On the phone, if available | ₹0 |
-| IndexedDB (Dexie) | Photos, recordings, history, settings | On the phone | ₹0 |
-| React, TypeScript, Vite | The app | Static files | ₹0 |
-| Docker (nginx) / GitHub Pages | Serves the static build on port 3000, or as the live link | The server holds no family data | ₹0 |
+| Web Audio level gate, then YAMNet | A burst of 150–1500 ms, then an on-device class check. Not speech recognition. Top class in cough, throat clearing, sneeze, clapping, television, or music is dropped. If the model file fails, voice selection closes and a Marathi line tells the caregiver to use touch | On the phone, from `/models/yamnet/`. The download URL is used only by `scripts/setup-yamnet-assets.mjs` | ₹0 billed |
+| Personal MFCC | Optional check after five saved हा takes. On in settings, inert before that. Embeddings only | On the phone | ₹0 billed |
+| Indic Tiny TTS Marathi, male `mr_lim_M` | 36 committed clips. All six live category names have a bundled male clip. Weights CC BY 4.0. Code and Vocos MIT. LIMMITS speaker-release consent is not resolved. Native replacements are not installed. The five category lines added on 8 Dec 2026 were not part of the 30 Nov listen | Offline generator; the TTS model is not shipped | ₹0 billed |
+| MediaRecorder | The family records each item's name, and four answer-backs, in their own voice | On the phone | ₹0 billed |
+| Browser Marathi voice | Used only if no recording or clip exists, and only when `localService === true` and the language starts with `mr`. Otherwise a tone and a caption. Never `en-US` or `hi-IN` | On the phone, if a local Marathi voice exists | ₹0 billed |
+| IndexedDB (Dexie) | Photos, recordings, history, settings, today cards, answer-backs, enrollment embeddings | On the phone | ₹0 billed |
+| React, TypeScript, Vite, `@mediapipe/tasks-audio` 1.3.0 | The app and the YAMNet wrapper (Apache-2.0). The `.tflite` weights are a separate Apache-2.0 file | Static files | ₹0 billed |
+| Docker (nginx) / GitHub Pages | Serves the static build on port 3000, or the 30 Nov live link | The server holds no family data | ₹0 billed |
 
-What it does not use: an AI model at runtime, API keys or `.env`, cloud speech recognition, accounts, or a backend.
+What it does not use: API keys or `.env`, cloud speech recognition, accounts, or a backend. It does use one on-device model, YAMNet, loaded from the same origin.
 
-Cost per family: ₹0 today, on a phone the family already owns. Static hosting runs on a free tier.
+Billed API cost per family: ₹0, on a phone the family already owns. Static hosting of the 30 Nov page runs on a free tier. Caregiver time, household setup, and phone battery were not measured. A ₹0 API bill is not a ₹0 household.
 
-Licences: app MIT; OpenSLR-64 training data CC BY-SA 4.0; font OFL-1.1; no GPL/AGPL runtime dependency. No separate clip-output licence was found (`ATTRIBUTION.md`, `docs/LICENCES.md`).
+Licences: app MIT; YAMNet model and the MediaPipe wrapper Apache-2.0 (separate artefacts); `mr_lim_M` acoustic weights CC BY 4.0 with the LIMMITS consent gap still open; fonts OFL-1.1; no GPL/AGPL runtime dependency (`ATTRIBUTION.md`, `docs/LICENCES.md`). The older Piper / OpenSLR-64 layer is the retired generator, not the shipped clips.
 
 ## 7. Dependencies — risks and fallbacks
 
 | Risk | Fallback in the prototype |
 |---|---|
-| TV, talking or a cough looks like a choice | Sounds longer than 1.5 s count as noise. The mic is off while Nivad speaks, plus 400 ms. A sound only marks a possible choice, and the default needs the caregiver's **हो** |
+| TV, talking or a cough looks like a choice | Sounds longer than 1.5 s count as noise. The mic is off while Nivad speaks or the browser voice speaks, plus 400 ms. YAMNet can drop a cough or television class when the model has loaded. A sound only marks a possible choice, and only the caregiver's **हो** confirms. The single-household replay did not drive cough accepts to zero |
 | A real response is missed | Per-device calibration; adjustable listening time; touch mode; caregiver mode |
 | Microphone blocked or missing | A clear Marathi message and one tap to **स्पर्श वापरा** |
 | No Marathi voice on the phone | Family recording → committed clip → Marathi browser voice → silent tone. Never English |
 | Comprehension assumed too quickly | Not a software fix: a speech-language therapist should guide use |
 
-**Measured** (automated, fake microphone files, `docs/AUDIO_TEST_LOG.md`):
-- A short burst gives a possible choice and a read-back.
-- Two bursts confirm only in voice-only mode.
-- Silence gives no selection.
-- The TV noise file with noise suppression off gave 0 confirmations. One earlier noise file with suppression on did confirm, which is why the default waits for **हो**.
+**Measured, and what each measurement is:**
+- 29 Nov 2026 fake-microphone files (`docs/AUDIO_TEST_LOG.md`): a short burst can mark a possible choice. Silence gives no selection. The TV-babble file with noise suppression off gave 0 confirmations in that run. The row that says two bursts reached a result is historical. The shipped reducer does not confirm on a second sound.
+- 8 Dec 2026 offline WAV replay of one bedroom (`docs/eval/real-room-20261208.md`, n = 1). Level + YAMNet. Not a live Chrome room, not clinical validation, not multi-household efficacy.
 
-**Not yet measured:** real-room counts ("हा" out of 20; TV on, 10 runs), and any test with a person who cannot speak. No clinical validation.
+**Not yet measured:** the bedside rows (हा out of 20 at 1 m; TV on, 10 runs with no intended response), battery, cold load, and any test with a person who cannot speak. No clinical validation.
 
 ## 8. Launch plan — first users and growth
 
-- **Now (December 2026).** Share the live link with our own family and 3–5 caregiver households we know. Caregivers photograph their person's own things, record the names, and note time-to-item against guessing. This is not a clinical study.
+- **Now (December 2026).** Share the live link with 3–5 consenting caregiver households. Caregivers photograph their person's own things, record the names, and note time-to-item against guessing. This is not a clinical study.
 - **Next (January–February 2027).** Ask a speech-language therapist to review the flow, the Marathi wording, and who it should not be used for. Then run a 10-family pilot through Pune rehabilitation and stroke-support channels. This is planned; none have been contacted yet.
 - **Later.** Hindi and other language packs; a printable "how he says yes" card for new attendants; home-care agencies and hospital wards as distribution partners.
 
@@ -174,11 +171,11 @@ We do not claim to be first. The products were checked on 27–28 Nov 2026 again
 
 **Limits today:**
 - No test with a person who cannot speak; no clinical validation.
-- Real-room microphone counts are not measured, so the default waits for the caregiver's **हो**.
-- The Marathi voice is Indic Tiny TTS, male `mr_lim_M`, approved by listening on 30 Nov 2026. Piper speaker 3 is the backup. The LIMMITS speaker-release consent is undocumented; the author accepted that and credited the corpus.
-- Sixteen seed rows have a picture, including a drawn doctor. मुलगा, सून and नातू stay icons until a family adds a photo on the phone. The shawl file is not a seed item.
-- Data lives in one phone's browser, with no backup or sync.
-- Sound detection is not speech recognition and cannot tell a "हा" from a cough.
+- The bedside microphone protocol is not filled in. The default still waits for the caregiver's **हो**. The 8 Dec 2026 offline replay is one household's files, not that protocol.
+- The committed Marathi voice is Indic Tiny TTS, male `mr_lim_M`. Pronunciation was listened to on 30 Nov 2026. LIMMITS speaker-release consent is not resolved. Native replacement clips are not installed. Piper speaker 3 is a backup outside the repo, not the shipped voice.
+- Nineteen seed items. Sixteen have a committed picture, including a drawn doctor. मुलगा, सून and नातू stay icons until a family adds a photo on the phone. Pictures are hidden until a caregiver turns them on. The shawl file is not a seed item.
+- Data lives in one phone's browser. Settings can save a JSON backup on that phone and bring it back. There is no sync. Safari can still evict IndexedDB. Import checks schema, size, photo and audio types, duplicate ids, and each settings field's type before it writes. `listenMs` must be a finite number from 2000 to 8000, `itemsPerPage` an integer from 1 to 8, and `cycles` an integer from 1 to 5. A backup that asks for voice confirmation, or that turns the old long-press flag off without the voice-hold switch, is normalised so only the caregiver's **हो** confirms and the voice call bell stays off. A file that fails the checks is refused and the stored rows stay.
+- Sound detection is not speech recognition. On the 8 Dec 2026 single-household offline replay (`docs/eval/real-room-20261208.md`, n = 1), YAMNet reduced false accepts on one real cough file from 4 to 1, with no loss of beneficiary recall. The level gate emitted 0 bursts on the television files, so YAMNet was not invoked on those files. It still accepted one cough burst, and it accepted speech from both speakers. It does not know हा.
 
 **Never claimed:**
 - That it treats aphasia or improves recovery.
@@ -204,11 +201,13 @@ See the claims table below. Every URL also appears on slide 12.
 |---|---|---|
 | Default mode `voice-caregiver-confirm`; listen time 3.5 s | `src/storage/settings.ts` | N |
 | Bursts over 1500 ms are noise; 400 ms tail guard | `src/audio/input/detector.ts` | N |
-| 102 unit tests, 68 browser tests, 0 serious/critical axe; landmark rules clean on run screens | Release run, 29 Nov 2026 ~17:30 IST (`npm test`, `npx playwright test`) | N |
-| 5,798 meaningful lines | `node scripts/count-lines.mjs`, 29 Nov 2026 | N |
-| Live link works end to end | `node scripts/verify-live.mjs`, 29 Nov 2026 17:31 IST | N |
-| Automated audio results | `docs/AUDIO_TEST_LOG.md` | N |
-| Real-room counts | Empty rows in `docs/AUDIO_TEST_LOG.md` | Not measured |
+| 102 unit tests, 68 browser tests, 0 serious/critical axe on the screens checked that day | Release run, 29 Nov 2026 ~17:30 IST. An earlier tree. Not the current counts | N for that date |
+| 5,798 meaningful lines | `node scripts/count-lines.mjs`, 29 Nov 2026. Not the current line count | N for that date |
+| Current unit tests, browser projects, meaningful lines, axe on History / Enrollment / Lab | README "Checks on this working tree", 8 Dec 2026 | N for that run. Not human accuracy |
+| Live link works end to end | `node scripts/verify-live.mjs`, 29 Nov 2026 17:31 IST. Not re-run on 8 Dec 2026. The page was not claimed to match this tree | N for that date |
+| Fake-microphone log | `docs/AUDIO_TEST_LOG.md`, 29 Nov 2026 | N for those files |
+| Single-household offline WAV benchmark | `docs/eval/real-room-20261208.md`, n = 1 | N for those files. Not clinical validation |
+| Bedside rows (20 हा, TV, fan, self-trigger) | Empty rows in `docs/AUDIO_TEST_LOG.md` | Not measured |
 | 9.38 million living after stroke (context, not users) | https://www.thelancet.com/cms/10.1016/S1474-4422(24)00369-7/attachment/221cc60c-4b50-4a37-9096-c1ba8c5fc9ac/mmc1.pdf | N |
 | Aphasia 27.9% Delhi | https://pmc.ncbi.nlm.nih.gov/articles/PMC4683882/ | N |
 | Aphasia 40.4% Kolkata | https://doi.org/10.1080/02687038.2019.1630597 | N |

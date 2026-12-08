@@ -3,12 +3,32 @@ import { rejectKind } from './cascadeGate';
 
 export type YamnetClass = { label: string; score: number };
 
+/** `disabled` is a Settings choice. `loading` is not a fault. `unavailable` is. */
+export type YamnetGateStatus = 'ready' | 'unavailable' | 'loading' | 'disabled';
+
+export type YamnetFault = 'none' | 'pcm' | 'empty' | 'model' | 'loading';
+
 export type YamnetReading = {
-  status: 'ready' | 'unavailable';
+  status: YamnetGateStatus;
   top: YamnetClass[];
   topClass: string | null;
   rejected: boolean;
+  fault: YamnetFault;
 };
+
+/** 100 ms at 16 kHz. Shorter or silent buffers are not a YAMNet input. */
+const MIN_PCM_SAMPLES = 1_600;
+
+export function hasUsablePcm(samples: ArrayLike<number> | null | undefined): boolean {
+  if (!samples || samples.length < MIN_PCM_SAMPLES) return false;
+  let energy = 0;
+  const step = Math.max(1, Math.floor(samples.length / 800));
+  for (let i = 0; i < samples.length; i += step) {
+    const value = samples[i] ?? 0;
+    energy += value * value;
+  }
+  return energy > 1e-8;
+}
 
 type ClassifierLike = {
   classify: (audio: Float32Array, sampleRate?: number) => unknown;
@@ -43,10 +63,6 @@ export function yamnetModelUrl(): string {
   return resolvePublicPath('models/yamnet/yamnet.tflite');
 }
 
-export function unavailableReading(): YamnetReading {
-  return { status: 'unavailable', top: [], topClass: null, rejected: false };
-}
-
 type CategoryLike = { categoryName?: string; displayName?: string; score?: number };
 
 export function topClassesFromResult(result: unknown, limit = 3): YamnetClass[] {
@@ -74,14 +90,27 @@ export function topClassesFromResult(result: unknown, limit = 3): YamnetClass[] 
   return top;
 }
 
-export function readingFromTop(top: YamnetClass[], status: 'ready' | 'unavailable'): YamnetReading {
+export function readingFromTop(top: YamnetClass[], status: YamnetGateStatus): YamnetReading {
   const topClass = top[0]?.label ?? null;
   return {
     status,
     top,
     topClass,
     rejected: status === 'ready' && rejectKind(topClass) !== null,
+    fault: 'none',
   };
+}
+
+export function unavailableReading(fault: 'pcm' | 'empty' | 'model' = 'model'): YamnetReading {
+  return { status: 'unavailable', top: [], topClass: null, rejected: false, fault };
+}
+
+export function loadingReading(): YamnetReading {
+  return { status: 'loading', top: [], topClass: null, rejected: false, fault: 'loading' };
+}
+
+export function disabledReading(): YamnetReading {
+  return { status: 'disabled', top: [], topClass: null, rejected: false, fault: 'none' };
 }
 
 export async function ensureYamnet(): Promise<'ready' | 'unavailable'> {
@@ -117,14 +146,21 @@ async function loadYamnet(): Promise<'ready' | 'unavailable'> {
   }
 }
 
-/** Synchronous classify once the files are loaded. A miss is `unavailable`, not a throw. */
+/**
+ * Synchronous classify once the files are loaded.
+ * Empty PCM and an empty category list are unusable readings, not a हा.
+ */
 export function classifySlice(samples: Float32Array, sampleRate = 16_000): YamnetReading {
-  if (!handle || handle.status !== 'ready') return unavailableReading();
+  if (!hasUsablePcm(samples)) return unavailableReading('pcm');
+  if (!handle) return loadingReading();
+  if (handle.status !== 'ready') return unavailableReading('model');
   try {
     const raw = handle.classifier.classify(samples, sampleRate);
-    return readingFromTop(topClassesFromResult(raw, 3), 'ready');
+    const top = topClassesFromResult(raw, 3);
+    if (top.length === 0) return unavailableReading('empty');
+    return readingFromTop(top, 'ready');
   } catch {
-    return unavailableReading();
+    return unavailableReading('model');
   }
 }
 

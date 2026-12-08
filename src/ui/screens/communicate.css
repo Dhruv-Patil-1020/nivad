@@ -26,6 +26,19 @@ html:has(.run) {
   background: var(--color-confirm-soft);
 }
 
+.yamnet-loading {
+  margin: 4px 12px 0;
+  padding: 3px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
 .mic-meter {
   margin: 0 16px 8px;
 }

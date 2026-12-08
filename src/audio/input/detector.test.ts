@@ -117,13 +117,57 @@ describe('VocalDetector', () => {
     expect(bursts(after)).toHaveLength(1);
   });
 
-  it('raises the floor when steady −35 dB noise continues, and the threshold follows', () => {
+  it('adapts the floor from quiet frames that stay under the threshold', () => {
     const detector = new VocalDetector();
     detector.arm();
-    const events = [...push(detector, 0, 500, -70), ...push(detector, 520, 3200, -35)];
-    expect(sustained(events).length).toBeGreaterThan(0);
+    push(detector, 0, 800, -80);
+    const low = detector.floorDb();
+    expect(low).toBeLessThan(-70);
+    push(detector, 820, 3200, -62);
+    expect(detector.floorDb()).toBeGreaterThan(low);
+    expect(detector.floorDb()).toBeLessThan(-55);
+  });
+
+  it('emits longSound for a 2.5 s hold without raising the floor before that decision', () => {
+    const detector = new VocalDetector({ longHaThresholdMs: 2000 });
+    detector.arm();
+    push(detector, 0, 800, -70);
+    const floor = detector.floorDb();
+    expect(floor).toBeLessThan(-60);
+    const before = push(detector, 820, 820 + 1980, -20);
+    expect(before.some((event) => event.type === 'longSound')).toBe(false);
+    expect(detector.floorDb()).toBeLessThan(-50);
+    const held = push(detector, 820 + 2000, 820 + 2600, -20);
+    expect(held.filter((event) => event.type === 'longSound')).toHaveLength(1);
+    expect(detector.environmentalHold()).toBe(false);
+  });
+
+  it('rebaselines a persistent -35 dB step after a -70 dB warm-up and then emits the 300 ms -12 dB burst', () => {
+    const detector = new VocalDetector({ longHaThresholdMs: 2000 });
+    detector.arm();
+    push(detector, 0, 800, -70);
+    expect(detector.floorDb()).toBeLessThan(-60);
+    const stepped = push(detector, 820, 5820, -35);
+    const burst = push(detector, 5840, 6140, -12);
+    const back = push(detector, 6160, 6600, -35);
+    const found = bursts([...stepped, ...burst, ...back]);
+    expect(found).toHaveLength(1);
+    expect(found[0]?.peakDb).toBe(-12);
+    expect((found[0]?.end ?? 0) - (found[0]?.start ?? 0)).toBeGreaterThanOrEqual(150);
+    expect((found[0]?.end ?? 0) - (found[0]?.start ?? 0)).toBeLessThanOrEqual(400);
     expect(detector.floorDb()).toBeGreaterThan(-40);
-    expect(detector.thresholdDb()).toBeCloseTo(Math.max(detector.floorDb() + 15, -55), 5);
+    expect(detector.floorDb()).toBeLessThanOrEqual(-35);
+  });
+
+  it('marks a new long clock that starts inside a sustained bed as room noise', () => {
+    const detector = new VocalDetector({ noiseFloorDb: -60, longHaThresholdMs: 2000 });
+    detector.arm();
+    const first = push(detector, 0, 2200, -20);
+    expect(first.filter((event) => event.type === 'longSound')).toHaveLength(1);
+    expect(detector.environmentalHold()).toBe(false);
+    push(detector, 2280, 2400, -80);
+    push(detector, 2420, 2500, -20);
+    expect(detector.environmentalHold()).toBe(true);
   });
 
   it('does not trigger during the 300 ms warm-up when there is no calibration', () => {

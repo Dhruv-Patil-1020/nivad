@@ -1,11 +1,12 @@
 import { mr } from '../../domain/strings.mr';
 import { CASCADE_VERDICTS } from '../../audio/input/cascadeGate';
+import { ErrorBanner } from './ErrorBanner';
 
 export type AudioDebugInfo = {
   floor: number | null;
   events: string[];
   fsm?: string;
-  yamnetStatus?: 'idle' | 'ready' | 'unavailable';
+  yamnetStatus?: 'idle' | 'loading' | 'ready' | 'unavailable' | 'disabled';
   yamnetTop?: { label: string; score: number }[];
   personalScore?: number | null;
   personalThreshold?: number | null;
@@ -14,13 +15,16 @@ export type AudioDebugInfo = {
   verdict?: string | null;
   onCalibrate?: () => void;
   calibrating?: boolean;
+  traceLine?: string | null;
+  onExportTraces?: () => void;
+  exportError?: string | null;
 };
 
 type JudgeInspectorProps = {
   db: number | null;
   floor: number | null;
   threshold: number | null;
-  yamnetStatus?: 'idle' | 'ready' | 'unavailable';
+  yamnetStatus?: 'idle' | 'loading' | 'ready' | 'unavailable' | 'disabled';
   yamnetTop?: readonly { label: string; score: number }[];
   personalScore?: number | null;
   personalThreshold?: number | null;
@@ -31,6 +35,9 @@ type JudgeInspectorProps = {
   events?: readonly string[];
   onCalibrate?: () => void;
   calibrating?: boolean;
+  traceLine?: string | null;
+  onExportTraces?: () => void;
+  exportError?: string | null;
   compact?: boolean;
 };
 
@@ -53,6 +60,9 @@ export function JudgeInspector({
   events = [],
   onCalibrate,
   calibrating = false,
+  traceLine = null,
+  onExportTraces,
+  exportError = null,
   compact = false,
 }: JudgeInspectorProps) {
   const accept = verdict === CASCADE_VERDICTS.accept;
@@ -66,10 +76,14 @@ export function JudgeInspector({
   const personalLine =
     personalScore === null || personalThreshold === null
       ? '—'
-      : `${personalScore.toFixed(2)} / ${personalThreshold.toFixed(2)}`;
+      : `${personalScore.toFixed(3)} / ${personalThreshold.toFixed(3)}`;
 
   return (
-    <div className={compact ? 'judge-inspector judge-inspector-compact' : 'judge-inspector'} data-judge="true">
+    <div
+      className={compact ? 'judge-inspector judge-inspector-compact' : 'judge-inspector'}
+      data-judge="true"
+      data-yamnet-status={yamnetStatus}
+    >
       <p
         className="judge-pill"
         data-testid="judge-verdict"
@@ -101,9 +115,16 @@ export function JudgeInspector({
           {mr['debug.events']} {events.join(', ')}
         </p>
       ) : null}
+      {traceLine ? <p data-testid="trace-summary">{traceLine}</p> : null}
       {onCalibrate ? (
         <button type="button" className="judge-calibrate" onClick={onCalibrate} disabled={calibrating}>
           {mr['debug.calibrate']}
+        </button>
+      ) : null}
+      {exportError ? <ErrorBanner message={exportError} nextStep={mr['editor.save']} /> : null}
+      {onExportTraces ? (
+        <button type="button" className="judge-calibrate" onClick={onExportTraces}>
+          {mr['settings.traces.export']}
         </button>
       ) : null}
     </div>

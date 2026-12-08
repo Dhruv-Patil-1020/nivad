@@ -43,6 +43,8 @@ export class VocalDetector {
   private longOrigin: number | null = null;
   private longLastAbove: number | null = null;
   private longSent = false;
+  /** The long-hold clock started while a sustained noise bed was already open. */
+  private longFromSustain = false;
   private armed = false;
   private playing = false;
   private playbackUntil = 0;
@@ -73,6 +75,7 @@ export class VocalDetector {
     this.longOrigin = null;
     this.longLastAbove = null;
     this.longSent = false;
+    this.longFromSustain = false;
   }
 
   notifyPlaybackStart(_t: number): void {
@@ -83,6 +86,7 @@ export class VocalDetector {
     this.longOrigin = null;
     this.longLastAbove = null;
     this.longSent = false;
+    this.longFromSustain = false;
   }
 
   notifyPlaybackEnd(t: number): void {
@@ -93,6 +97,12 @@ export class VocalDetector {
     this.longOrigin = null;
     this.longLastAbove = null;
     this.longSent = false;
+    this.longFromSustain = false;
+  }
+
+  /** A later long clock inside a sustained bed is room noise, not a fresh हा. */
+  environmentalHold(): boolean {
+    return this.longFromSustain;
   }
 
   floorDb(): number {
@@ -207,6 +217,7 @@ export class VocalDetector {
     if (this.longOrigin === null) {
       this.longOrigin = frame.t;
       this.longSent = false;
+      this.longFromSustain = this.phase === 'sustained';
     }
     this.longLastAbove = frame.t;
     if (this.longSent) return;
@@ -223,13 +234,22 @@ export class VocalDetector {
     this.longSent = false;
   }
 
-  /** Below-threshold frames, and sustained noise, feed the adaptive floor. */
+  /**
+   * Quiet frames feed the floor. Above-threshold frames stay out through the
+   * long-sound decision, then a level that keeps going is treated as the new room.
+   */
   private remember(frame: LevelFrame, above: boolean): void {
     if (this.fixedFloor !== undefined) return;
-    if (above && this.phase !== 'sustained') return;
+    if (above && this.floorHeld(frame.t)) return;
     this.samples.push(frame);
     const cutoff = frame.t - detectorDefaults.floorWindowMs;
     while (this.samples.length > 0 && (this.samples[0]?.t ?? 0) < cutoff) this.samples.shift();
+  }
+
+  /** Freeze only long enough for a real hold to reach longSound. */
+  private floorHeld(t: number): boolean {
+    if (this.longOrigin === null) return true;
+    return t - this.longOrigin < this.longHaThresholdMs;
   }
 }
 

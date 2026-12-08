@@ -1,21 +1,21 @@
 <h1><img src="public/logo.png" alt="" width="63" height="56" align="absmiddle" /> निवड · Nivad</h1>
 
-When someone understands everything but can't name what they want, Nivad speaks his own list in Marathi. He chooses with one short sound: **हा**.
+When someone understands everything but can't name what they want, Nivad speaks his own list in Marathi. He marks a choice with one short sound, **हा**, or with a tap. A choice is stored only after the person beside him presses **हो**.
 
 Nivad संवादासाठी मदत आहे; उपचार नाही.
-
-How it works in one line: someone taps start, Nivad speaks one thing at a time, a short sound (or a tap) marks it, Nivad reads it back, and a second short sound, or the person beside him tapping **हो**, finishes the choice.
 
 | Send | Where it is |
 |---|---|
 | Code | https://github.com/Dhruv-Patil-1020/nivad |
 | Live page | https://dhruv-patil-1020.github.io/nivad/ |
-| Deck | `deck/Nivad-pitch.pdf` (11 pages) |
-| Video | https://youtu.be/pQbZhefsIHA |
+| Deck text | `docs/DECK_TEXT_FINAL.md` (the PDF at `deck/Nivad-pitch.pdf` is the 30 Nov 2026 file and was not rebuilt for this tree) |
+| Video | https://youtu.be/pQbZhefsIHA (the 30 Nov upload; it was not re-recorded for this tree) |
+
+The public page and the video were published from the 30 November 2026 tree. This working tree is ahead of `origin/main` and has not been pushed. Do not treat the live page as a copy of the code described below.
 
 ## Try it
 
-Open the live page in Chrome. No account. No API key. A first visit starts in voice mode: Chrome asks for the microphone when you tap **सगळं विचारा — सुरू करा**.
+Open a local build in Chrome. No account. No API key. A first visit starts in **आवाजाने निवड — खात्री घरच्यांकडून**. Chrome asks for the microphone when you tap **सगळं विचारा — सुरू करा**.
 
 ```bash
 git clone https://github.com/Dhruv-Patil-1020/nivad
@@ -25,44 +25,45 @@ docker compose up --build
 
 Then open http://localhost:3000. That port shows this app. `.env` is not required. `.env.example` only has `NIVAD_PORT=3000`.
 
+A clone of the published GitHub history does not include the unpushed commits on this machine. `docker compose` on a fresh clone of `origin/main` builds that older tree.
+
 ### Environment variables and API keys
 
-None are required. The app has no backend, no API key and no `.env`. The only variable anywhere is the optional `NIVAD_PORT` (host port for Docker, default 3000), listed in `.env.example`. The build-time `VITE_BASE` is used only to publish the GitHub Pages copy under `/nivad/`.
+None are required. The app has no backend, no API key and no `.env`. The only variable anywhere is the optional `NIVAD_PORT` (host port for Docker, default 3000), listed in `.env.example`. The build-time `VITE_BASE` is used only to publish a GitHub Pages copy under `/nivad/`. Nothing in the running app calls an external API. Marathi speech that is not a saved recording or a committed clip uses a **local** browser voice (`localService === true`, language starting with `mr`). `en-US` and `hi-IN` are not used. If that local voice is missing, the screen shows the caption and plays a short tone.
 
 On this machine: `npm ci`, then `npm run dev`.
 
-If this browser already has an older list, open **सेटिंग्ज** and tap **डेमो डेटा पुन्हा भरा** once so the pictures load.
-
 | Use it | What it does | Try it |
 |---|---|---|
-| Choose by sound | The default on a first visit. A short sound marks the item on screen. Nivad reads it back, and a second short sound, or a tap on **हो**, finishes the choice. | Allow the microphone, tap start, say **हा** when the right item is showing, say **हा** again at **बरोबर?** (or tap **हो**). |
-| Choose by touch | No microphone. Tap the spoken item, then **हो**. | The one-minute steps below. |
-| Make the list his | Add a photo and a recording of the name in the family's voice. | Open **वस्तू**, then add an item. |
+| Choose by sound | The default. A short sound marks the item on screen. Nivad reads it back. The person beside him taps **हो**. A second **हा** is ignored and counted. Silence never confirms. | Allow the microphone, tap start, say **हा** when **गरजा** is showing, say **हा** when **काठी** is showing, then tap **हो**. |
+| Choose by touch | No microphone. Tap the spoken item, then **हो**. | **सेटिंग्ज**, then **स्पर्शाने निवड**. |
+| Call bell | **तातडीचं** is the first spoken option. A short **हा** reaches read-back and still needs **हो**. An 800 ms touch hold rings it immediately. A long **हा** rings it only after **लांब हावर तातडीचं** is turned on. That switch is off. | Hold the **तातडीचं** button. Leave the voice-hold switch off unless the room is quiet. |
+| Make the list his | Add a photo and a recording of the name in the family's voice. | Open **वस्तू**, then add an item under **गरजा**, **शरीर**, or **माणूस**. |
 
 ### One minute, by voice
 
-1. Open the live page (or http://localhost:3000) and tap **सगळं विचारा — सुरू करा**. Allow the microphone.
-2. Nivad says **काय हवंय?** and then the categories. When **वापरायची वस्तू** is on screen, say **हा**.
-3. When **काठी** is on screen, say **हा**. The screen shows **ऐकलं** and **हे?**, then Nivad says **काठी** and shows **बरोबर?** on screen.
-4. Say **हा** again, or tap **हो**. The result line reads **आबांनी हे निवडलं**.
+1. Open http://localhost:3000 and tap **सगळं विचारा — सुरू करा**. Allow the microphone.
+2. Nivad says **काय हवंय?** and then, in order, **तातडीचं**, **आज**, **काही ऐकलं का?**, **शरीर**, **गरजा**, **माणूस**, and **दुसरं काही**.
+3. When **गरजा** is on screen, say **हा**. When **काठी** is on screen, say **हा**. The screen shows **हे?**, then Nivad says **काठी** and **बरोबर?**.
+4. Tap **हो**. A second **हा** stays on that screen, shows **दुसरा हा: नाकारलं — खात्रीसाठी हो दाबा**, and adds to the ignored count. Waiting without **हो** does not store the choice.
+
+The result line reads **आबांनी हे निवडलं** until someone edits **निकालाचं वाक्य** in **सेटिंग्ज**.
 
 If the microphone is refused, the screen offers **स्पर्श वापरा**. That moves this browser tab to touch for the visit only; the saved mode stays voice. **आवाज पुन्हा वापरा** on the home screen switches back.
+
+If the on-device noise model does not load, the screen says **आजूबाजूचा गोंगाट गाळता येत नाही. स्पर्शाने निवडा.** Voice selection stays closed until the model is ready or a caregiver turns the model off. Touch still works.
 
 ### One minute, no microphone
 
 1. Tap **सेटिंग्ज**, then **स्पर्शाने निवड**, then **मागे**.
 2. Tap **सगळं विचारा — सुरू करा**.
-3. When **वापरायची वस्तू** is on screen, tap it.
+3. When **गरजा** is on screen, tap it.
 4. When **काठी** is on screen, tap it.
 5. When **हो** is shown, tap it.
 
-The result line reads **आबांनी हे निवडलं**.
+Bedside pictures stay off until **सेटिंग्ज → फोटो दाखवा** is **मध्यम** or **मोठे**. The default is **बंद (डिफॉल्ट)**. On 30 Nov 2026 the published page showed the stick picture; that was the tree that was live that day, and pictures were on. This tree hides them until a caregiver turns them on.
 
 ![Result after a touch run chooses काठी. Playwright screenshot, not a photograph of a person.](docs/screenshots/stage3-result.png)
-
-What to look for: the page is in Marathi, the first button is **सगळं विचारा — सुरू करा**, and the stick, water, tea, and doctor rows have pictures. On the public page, **मुलगा**, **सून**, and **नातू** stay icons.
-
-On 30 Nov 2026 a fresh Chrome visit to the live page loaded the stick picture from `/nivad/demo/stick.jpg`. The longer check log is `docs/SESSION_HANDOFF.md`. A real room, including with a television on, has not been counted.
 
 ## Who it is for
 
@@ -70,34 +71,85 @@ A person who understands the question and cannot say the name of the thing he wa
 
 ## How a run goes
 
-With nothing confirmed yet, the spoken order is **वापरायची वस्तू**, **खाणं-पिणं**, **शरीर-आराम**, **माणूस**, then **दुसरं काही**. Among things to use, **काठी** is first.
+The six live categories are **तातडीचं**, **आज**, **काही ऐकलं का?**, **शरीर**, **गरजा**, and **माणूस**. **दुसरं काही** is always last on a page. It is navigation, not a stored category. **आज** and **काही ऐकलं का?** offer today cards. **शरीर**, **गरजा**, and **माणूस** offer the 19 seed items plus anything the family adds. **कठीण दिवस** flattens the scan to four essentials and 4.5 seconds per item: the call bell, water, the bathroom, and **घरच्यांना बोलवा**.
 
-A sound shows **ऐकलं** and **हे?**. A tap goes straight to **हे?**. Nivad then reads it back, for example **काठी… बरोबर?**. **नाही**, or waiting too long, does not store a confirmed choice. **थांबा**, or Escape, returns home.
+A sound or a tap shows **हे?**. Nivad then reads the label back and asks **बरोबर?**. **नाही**, or waiting too long, does not store a confirmed choice. **थांबा**, or Escape, returns home and disarms the microphone.
 
-A sound while Nivad is asking **बरोबर?** finishes the choice. The result stays on screen and the microphone turns off. Waiting without a sound does not finish it.
+**हो** is the only confirmation. The reducer accepts `CONFIRM_YES` only when `source` is `caregiver`. The **हो** button sends that source. `SOUND` during confirm does not. Silence does not.
 
-## Pictures and voice
+The microphone is disarmed while a clip or the browser voice is playing, and for 400 ms after playback ends, including when speech is cancelled.
 
-The demo list has neutral pictures for the things to use, the food, the comfort rows, and **डॉक्टर**. **मुलगा**, **सून**, and **नातू** stay icons in the Docker and live-page builds. Real family photos are added locally by each family, on their own device, in **वस्तू**. A developer machine can also hold the gitignored files `public/demo/son.jpg`, `daughter-in-law.jpg`, and `grandson.jpg`; they are not in the repository, are excluded from the Docker image (`.dockerignore`), and are removed from the live-page build by `scripts/deploy-pages.sh`.
+**तातडीचं** after **हो**, or after the 800 ms hold, is the call bell. The quiet-room voice hold (**लांब हावर तातडीचं**) is off unless a caregiver opts in. A stored older flag that allowed voice holds does not turn that opt-in on.
 
-The voice used is, in order: a family recording if one was saved, then the committed Marathi clip, then a Marathi browser voice, then a short tone. An English voice is not used. The clips are synthetic, from Indic Tiny TTS Marathi, male voice `mr_lim_M`, approved by listening on 2026-11-30. The model is not in the app and not in the Docker image. There is no API key and no speech service. Credit is in `ATTRIBUTION.md`.
+## What the phone hears
 
-Typing is not required for a choice.
+The default gate is a level detector plus on-device YAMNet (`@mediapipe/tasks-audio` 1.3.0, model file under `/models/yamnet/`). YAMNet drops a burst whose top class is cough, throat clearing, sneeze, clapping, television, or music. After five saved **हा** takes, a personal MFCC check can also run. That check is on in settings and does nothing until five takes exist. A caregiver can turn either layer off.
+
+This is not speech recognition. It does not know that the sound was the word **हा**. On 8 Dec 2026 an offline WAV replay of one bedroom (`docs/eval/real-room-20261208.md`, n = 1 beneficiary, n = 1 other household speaker) measured Level + YAMNet. It is an engineering benchmark of those files. It is not a clinical result and it is not a multi-household efficacy result. In that replay YAMNet cut cough accepts on one cough file from 4 to 1, with no loss of beneficiary recall, and did not separate the two speakers, because both came back as Speech. The level gate emitted 0 bursts on the television files, so YAMNet was not invoked on those files. Beneficiary recall at the level gate stayed partial (6/21 on one enrollment file, 8/17 on the other). The live bedside rows in `docs/AUDIO_TEST_LOG.md` are still blank.
+
+If YAMNet cannot load, voice selection is closed and the Marathi degraded-filter line is shown. Touch remains.
+
+## Pictures, today, and voice
+
+The demo list has neutral pictures for the belongings, the body rows, and **डॉक्टर**. **मुलगा**, **सून**, and **नातू** stay icons in the Docker and live-page builds. Real family photos are added locally, on the family's own device, in **वस्तू**. A developer machine can also hold the gitignored files `public/demo/son.jpg`, `daughter-in-law.jpg`, and `grandson.jpg`. They are not in the repository, are excluded from the Docker image (`.dockerignore`), and are removed from a Pages build by `scripts/deploy-pages.sh`.
+
+**आज** cards are typed by the caregiver for that day. Four answer-backs can be recorded in the family's voice (**हो, ऑर्डर झाली आहे**, **मी लगेच येतो**, **थोड्या वेळाने करूया**, **बघून सांगतो**). Until a recording exists they use the browser-voice or tone fallback. They have no committed mp3.
+
+The voice used is, in order: a family recording if one was saved, then a committed Marathi clip, then a local Marathi browser voice, then a short tone. The committed clips are synthetic, from Indic Tiny TTS Marathi, male voice `mr_lim_M`. All six live categories now have a bundled clip in that voice. The LIMMITS 2024 speaker-consent gap is still open. Native replacement clips are not installed. The five category lines added on 8 Dec 2026 were not part of the 30 Nov listen. Coverage is in `ATTRIBUTION.md`. The model is not in the app and not in the Docker image. There is no speech-service API key. `webkitSpeechRecognition` is not in this build.
+
+Typing is not required for a choice. The result sentence can be edited in **सेटिंग्ज**. Renaming the person updates a sentence that was still the automatic one. A sentence the caregiver has edited stays.
+
+**सेटिंग्ज** can save a JSON backup of the items, photos, family recordings, today cards, answer-backs, enrollment, and settings, and can read that file back. The file stays on the phone. Import checks the file before it opens an IndexedDB write: schema version, size, photo and audio types, duplicate ids, and the type of each settings field that is present. Item ids and today-card ids are trimmed before that duplicate check. Answer-back ids are not trimmed; each must be exactly `ordered`, `coming`, `later`, or `check`. `listenMs` must be a finite number from 2000 to 8000, `itemsPerPage` an integer from 1 to 8, and `cycles` an integer from 1 to 5. Booleans must be booleans. `calibration` must be missing, null, or a plain object. When it is an object, all six numeric keys (`noiseFloorDb`, `haPeakDb`, `haMedianMs`, `marginDb`, `thresholdDb`, and `at`) and a string `device` are required, and an unknown calibration key is rejected. `promptRecordingMime: null` is accepted, as is a valid `audio/*` type (and an `image/*` type other than `image/svg+xml`). Unknown settings keys outside `calibration` are ignored. A backup that asks for voice confirmation, or that only turns off the old long-press flag, is normalised: the caregiver's **हो** remains the only confirmation, and the voice call bell stays off unless that file sets the voice-hold switch to true. A file that fails these checks is refused, and every table stays as it was. The accepted file replaces those five tables in one IndexedDB transaction. Dexie is at version 3. Version 3 adds a `traces` table and does not rewrite the older tables.
+
+A bedside run can store one redacted trace: when it ended, how long it took, the outcome, the mode, whether the filter was ready, how many rejects or unsure answers happened, ignored confirm sounds, and a cascade p50 when one was measured. There is no audio and no name in that row. The latest 30 are kept. The completed p50 and p95 use only runs that ended confirmed, and that elapsed time includes the retries inside the run. Timeouts, pauses, and stops are counted apart and are not given a completion time. The summary is in **सेटिंग्ज**, and also on the bedside screen when **आवाज तपासणी** is on. A second **हो** in the same run writes one confirmed row. A later run, including one after a reload, has its own id, so the same item can be confirmed again.
 
 ## What it does not do
 
-- It does not recognise words. A sound is a sound, not a sentence.
-- It can't yet tell हा from a cough.
-- Silence does not finish a choice. A short sound during **बरोबर?** does, so a cough at that moment would too. **नाही** moves to the next thing.
-- It does not send the list, the photos, or the microphone audio to a server. They stay in this browser (IndexedDB, name `nivad`).
-- The microphone needs HTTPS or localhost. A phone that opens the laptop over plain HTTP will not get it. If permission is refused, the screen offers **स्पर्श वापरा** for that visit only.
+- It does not recognise words. A sound is a burst that passed the level gate and, when YAMNet is loaded, was not in the reject list.
+- It does not treat a cough as safe to ignore in every room. The single-household replay above is the measurement. The bedside protocol has not been filled in.
+- Silence does not finish a choice. A second **हा** during **बरोबर?** does not finish it either.
+- It does not send the list, the photos, the microphone audio, or the backup file to a server. They stay in this browser (IndexedDB, name `nivad`) unless a caregiver saves the JSON file themselves. There is no sync. Safari can still evict the store.
+- The microphone needs HTTPS or localhost. A phone that opens the laptop over plain HTTP will not get it.
 - There is no separate hardware switch.
-- The demo video is https://youtu.be/pQbZhefsIHA.
+- Planned online caregiver speech recognition is not implemented. The unused string **ही सुविधा Google ची ऑनलाइन सेवा वापरते** is not shown.
 
 Nivad is not for a medical decision or for consent.
 
 ## Where the detail lives
 
-`docs/ACCEPTANCE_CRITERIA.md` and `docs/SESSION_HANDOFF.md` hold the check log. `docs/AUDIO_TEST_LOG.md` is the empty room log. Licences are `docs/LICENCES.md` and `ATTRIBUTION.md`. The source licence is MIT (`LICENSE`). The deck is `deck/Nivad-pitch.pdf`.
+`docs/ARCHITECTURE.md` is the shipped flow. `docs/AUDIO_TEST_LOG.md` separates the 29 Nov 2026 fake-microphone log from the 8 Dec 2026 offline WAV benchmark. Licences are `docs/LICENCES.md` and `ATTRIBUTION.md`. The source licence is MIT (`LICENSE`).
+
+## Checks on this working tree (8 December 2026)
+
+These numbers are this tree, not the 29 Nov counts (102 unit tests, 68 browser tests, 5,798 meaningful lines) and not a measure of human accuracy.
+
+| Check | Result |
+|---|---|
+| Unit tests (`npm test`) | 240 passed, 59 files, 8 Dec 2026 |
+| Playwright `default`, `mic-yamnet`, `filter-unavailable` | 53 passed |
+| Earlier full non-Docker Playwright | 66 passed (2.4m) on 8 Dec 2026. The Cycle 4 command had been 64. That run added the reload confirmation of the same item and the corrupt-backup refusal |
+| Meaningful lines (`node scripts/count-lines.mjs`) | 13,689. Tests are not included |
+| `node scripts/verify-marathi-clips.mjs` | PASS, 36 manifest mp3s, all non-empty. All six live categories have a bundled male clip. Coverage is in `ATTRIBUTION.md` |
+| Contrast (`node scripts/contrast-check.mjs`) | 30 pairs pass |
+| `scripts/check-secrets.sh` | ok, after the MediaPipe wasm export name `mediapipeLoggerGetEncodedApiKey` was excluded. That identifier is not a stored key |
+| Docker | NOT VERIFIED. `docker info` could not connect to `unix://~/.docker/run/docker.sock`. The daemon was not running. Compose and `--project=docker` were not run |
+| Production `dist/` | 34,598,075 bytes, portrait-free. The three gitignored family portraits were moved aside before `vite build`. `dist/` contains no `son.jpg`, `daughter-in-law.jpg`, or `grandson.jpg` |
+
+`dist/` on 8 Dec 2026, portraits excluded:
+
+| Piece | Bytes |
+|---|---|
+| `/models/yamnet/` | 27,521,941 |
+| `audio_wasm_internal.wasm` | 23,062,221 |
+| `yamnet.tflite` | 4,126,810 |
+| `audio_wasm_internal.js` | 332,910 |
+| Images (`demo/`, `category/`, and the bundled copies) | 4,757,338 |
+| Fonts | 1,187,712 |
+| JavaScript (`index` 421,073, React runtime 218,235, `audio_bundle` 66,876, rolldown 590) | 706,774 |
+| `/audio/mr/` (36 mp3s plus `manifest.json`) | 350,036 |
+| CSS | 73,224 |
+| `index.html` | 1,050 |
+
+nginx serves `/models/` and `/audio/` with `Cache-Control: public, max-age=2592000`. The names are not hashed, so that cache can expire. `/assets/` stays `immutable` for one year. `index.html` stays `no-cache`. `.wasm` is `application/wasm`, the wasm `.js` is `application/javascript`, `.tflite` is `application/octet-stream`, `.mp3` is `audio/mpeg`.
 
 The build was done with AI coding agents in Cursor. Prompts were dictated with Wispr Flow.

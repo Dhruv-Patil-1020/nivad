@@ -2,12 +2,16 @@ export type ClipRecord = { file: string; text: string; ms: number };
 
 export type ClipManifestFile = Record<string, ClipRecord>;
 
-/** Domain clip keys (seedClipKey) → ASCII keys in phrases.json and manifest.json. */
+/** Domain clip keys (seedClipKey) → ASCII keys in manifest.json. */
 export const asciiClipKey: Record<string, string> = {
   'prompt.what': 'prompt_what',
   'cat.use': 'cat_use',
   'cat.food': 'cat_food',
+  'cat.urgent': 'cat_urgent',
+  'cat.today': 'cat_today',
+  'cat.heard': 'cat_heard',
   'cat.body': 'cat_body',
+  'cat.needs': 'cat_needs',
   'cat.person': 'cat_person',
   'cat.else': 'cat_else',
   'nav.back': 'nav_back',

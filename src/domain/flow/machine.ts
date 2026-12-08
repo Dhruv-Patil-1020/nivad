@@ -1,3 +1,4 @@
+import { clampCycles } from '../cycles';
 import type { CategoryId, SelectionMethod } from '../types';
 import type { MarathiKey } from '../strings.mr';
 import { mr } from '../strings.mr';
@@ -16,7 +17,6 @@ import { cappedMs, estimateMs } from './timing';
 export const initialState: FlowState = { kind: 'idle' };
 
 const POSSIBLE_DWELL_MS = 600;
-const SILENT_PAUSE_AFTER = 2;
 
 type Place = {
   categoryIndex: number;
@@ -121,7 +121,7 @@ function advance(
     return speakingAt(state, { index: state.index + 1 }, extra);
   }
   const nextCount = state.cycleSilent ? state.consecutiveSilentCycles + 1 : 0;
-  if (state.cycleSilent && nextCount >= SILENT_PAUSE_AFTER) {
+  if (state.cycleSilent && nextCount >= clampCycles(ctx.cycles)) {
     return extra?.pendingLog
       ? { kind: 'paused', pendingLog: extra.pendingLog, reason: 'silent' }
       : { kind: 'paused', reason: 'silent' };
@@ -143,7 +143,7 @@ function nextItemPage(state: Place & { categoryIndex: number }, ctx: FlowContext
 }
 
 function choose(state: ScanState, option: Option, source: SelectionMethod, ctx: FlowContext): FlowState {
-  if (option.kind === 'call-bell' || option.kind === 'notice') {
+  if (option.kind === 'notice') {
     return { ...state, consecutiveSilentCycles: 0, cycleSilent: false };
   }
   if (option.kind === 'else') {
@@ -222,6 +222,25 @@ function resultClipKey(option: Option): MarathiKey {
 
 function categoryIdOf(option: Option): CategoryId {
   return option.categoryId ?? 'needs';
+}
+
+function toCallBell(state: Extract<FlowState, { kind: 'confirm' }>): FlowState {
+  return {
+    kind: 'callBell',
+    method: 'caregiver',
+    level: 'category',
+    categoryIndex: state.categoryIndex,
+    page: state.page,
+    index: state.index,
+    cycle: state.cycle,
+    noiseNotice: false,
+    pendingLog: {
+      itemId: 'urgent',
+      categoryId: 'urgent',
+      outcome: 'call-bell',
+      method: 'caregiver',
+    },
+  };
 }
 
 function toResult(state: Extract<FlowState, { kind: 'confirm' }>, method: SelectionMethod): FlowState {
@@ -465,6 +484,7 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
       page: state.page,
       index: state.index,
       cycle: state.cycle,
+      noiseNotice: state.noiseNotice,
       pendingLog: {
         itemId: 'urgent',
         categoryId: 'urgent',
@@ -494,6 +514,7 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
 
   if (event.type === 'CONFIRM_YES') {
     if (state.kind !== 'confirm' || event.source !== 'caregiver') return state;
+    if (state.option.kind === 'call-bell') return toCallBell(state);
     return toResult(state, 'caregiver');
   }
 

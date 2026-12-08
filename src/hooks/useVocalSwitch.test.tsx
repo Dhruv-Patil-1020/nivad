@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { claimExclusive, currentMicOwner, releaseClaim } from '../audio/input/micOwner';
 
 const pcm = vi.hoisted(() => ({
+  stored: [] as number[],
   onPcm: ((_db: number, _samples: Float32Array) => undefined) as (db: number, samples: Float32Array) => void,
+  onLevel: null as ((frame: { t: number; db: number }) => void) | null,
 }));
 
 vi.mock('../audio/input/micStream', async () => {
@@ -24,7 +26,7 @@ vi.mock('../audio/input/pcmCapture', async () => {
       start: vi.fn(async (_stream: MediaStream, cb: (db: number, samples: Float32Array) => void) => {
         pcm.onPcm = cb;
         return {
-          ring: () => new Float32Array(actual.SLICE_SAMPLES),
+          ring: () => Float32Array.from(pcm.stored),
           stop: vi.fn(async () => new Float32Array()),
         };
       }),
@@ -32,12 +34,27 @@ vi.mock('../audio/input/pcmCapture', async () => {
   };
 });
 
-vi.mock('../audio/input/yamnetClassifier', () => ({
-  ensureYamnet: vi.fn(async () => 'ready'),
-  classifySlice: vi.fn(() => ({ status: 'unavailable', top: [], topClass: null, rejected: false })),
-  unavailableReading: () => ({ status: 'unavailable', top: [], topClass: null, rejected: false }),
-  resetYamnetForTests: () => undefined,
-}));
+vi.mock('../audio/input/levelMeter', async () => {
+  const actual = await vi.importActual<typeof import('../audio/input/levelMeter')>('../audio/input/levelMeter');
+  return {
+    ...actual,
+    startLevelMeter: vi.fn((_stream: MediaStream, onFrame: (frame: { t: number; db: number }) => void) => {
+      pcm.onLevel = onFrame;
+      return () => undefined;
+    }),
+  };
+});
+
+vi.mock('../audio/input/yamnetClassifier', async () => {
+  const actual = await vi.importActual<typeof import('../audio/input/yamnetClassifier')>(
+    '../audio/input/yamnetClassifier',
+  );
+  return {
+    ...actual,
+    ensureYamnet: vi.fn(async () => 'ready' as const),
+    classifySlice: vi.fn(() => ({ status: 'unavailable' as const, top: [], topClass: null, rejected: false, fault: 'model' as const })),
+  };
+});
 
 vi.mock('../storage/enrollment', async () => {
   const actual = await vi.importActual<typeof import('../storage/enrollment')>('../storage/enrollment');
@@ -58,12 +75,13 @@ vi.mock('../storage/settings', () => ({
   })),
 }));
 
+import { startLevelMeter } from '../audio/input/levelMeter';
 import { PcmCapture } from '../audio/input/pcmCapture';
-import { classifySlice } from '../audio/input/yamnetClassifier';
+import { classifySlice, ensureYamnet } from '../audio/input/yamnetClassifier';
 import { acquireMic, releaseStream } from '../audio/input/micStream';
 import { useVocalSwitch } from './useVocalSwitch';
 
-const unavailable = { status: 'unavailable' as const, top: [], topClass: null, rejected: false };
+const unavailable = { status: 'unavailable' as const, top: [], topClass: null, rejected: false, fault: 'model' as const };
 
 function push(kind: 'loud' | 'quiet', frames: number) {
   const sample = kind === 'loud' ? 0.5 : 0;
@@ -85,13 +103,33 @@ function hookProps(extra: { suspended?: boolean; micEpoch?: number; onSound?: ()
 
 describe('useVocalSwitch', () => {
   beforeEach(() => {
+    pcm.stored.length = 0;
+    pcm.onLevel = null;
     vi.mocked(acquireMic).mockImplementation(async () => ({ getTracks: () => [{ stop() {} }] }) as MediaStream);
     vi.mocked(classifySlice).mockReturnValue(unavailable);
+    vi.mocked(ensureYamnet).mockResolvedValue('ready');
     vi.mocked(releaseStream).mockClear();
     vi.mocked(PcmCapture.start).mockClear();
+    vi.mocked(PcmCapture.start).mockImplementation(async (_stream, onLevel) => {
+      pcm.onPcm = (db, samples) => {
+        for (const value of samples) pcm.stored.push(value);
+        onLevel?.(db, samples);
+      };
+      return {
+        ring: () => Float32Array.from(pcm.stored),
+        stop: vi.fn(async () => new Float32Array()),
+      } as unknown as Awaited<ReturnType<typeof PcmCapture.start>>;
+    });
   });
 
   it('reacquires the mic after the Today drawer releases it and hears the next burst', async () => {
+    vi.mocked(classifySlice).mockReturnValue({
+      status: 'ready',
+      top: [{ label: 'Speech', score: 0.8 }],
+      topClass: 'Speech',
+      rejected: false,
+      fault: 'none',
+    });
     const onSound = vi.fn();
     const { result, rerender } = renderHook(
       ({ suspended, micEpoch }: { suspended: boolean; micEpoch: number }) =>
@@ -120,6 +158,7 @@ describe('useVocalSwitch', () => {
       top: [{ label: 'Cough', score: 0.9 }],
       topClass: 'Cough',
       rejected: true,
+      fault: 'none',
     });
     const onSound = vi.fn();
     const { result } = renderHook(() => useVocalSwitch(hookProps({ onSound })));
@@ -131,21 +170,36 @@ describe('useVocalSwitch', () => {
     expect(onSound).not.toHaveBeenCalled();
   });
 
-  it('forwards a long हा without asking the cascade to accept it', async () => {
+  it('does not ring a sustained cough or television bed, and does ring sustained speech', async () => {
     vi.mocked(classifySlice).mockReturnValue({
       status: 'ready',
-      top: [{ label: 'Cough', score: 0.9 }],
-      topClass: 'Cough',
+      top: [{ label: 'Television', score: 0.8 }],
+      topClass: 'Television',
       rejected: true,
+      fault: 'none',
     });
-    const onSound = vi.fn();
-    const onLongSound = vi.fn();
-    const { result } = renderHook(() => useVocalSwitch(hookProps({ onSound, onLongSound })));
+    const rejected = vi.fn();
+    const first = renderHook(() => useVocalSwitch(hookProps({ onLongSound: rejected })));
     await waitFor(() => expect(PcmCapture.start).toHaveBeenCalled());
-    result.current.mic.arm();
+    first.result.current.mic.arm();
     push('loud', 110);
-    expect(onLongSound).toHaveBeenCalled();
-    expect(onSound).not.toHaveBeenCalled();
+    expect(rejected).not.toHaveBeenCalled();
+    first.unmount();
+
+    pcm.stored.length = 0;
+    vi.mocked(classifySlice).mockReturnValue({
+      status: 'ready',
+      top: [{ label: 'Speech', score: 0.9 }],
+      topClass: 'Speech',
+      rejected: false,
+      fault: 'none',
+    });
+    const accepted = vi.fn();
+    const second = renderHook(() => useVocalSwitch(hookProps({ onLongSound: accepted })));
+    await waitFor(() => expect(PcmCapture.start).toHaveBeenCalledTimes(2));
+    second.result.current.mic.arm();
+    push('loud', 110);
+    expect(accepted).toHaveBeenCalled();
   });
 
   it('releases the mic if unmounted while getUserMedia is still pending', async () => {
@@ -165,5 +219,50 @@ describe('useVocalSwitch', () => {
     resolveMic(stream);
     await waitFor(() => expect(releaseStream).toHaveBeenCalledWith(stream));
     expect(PcmCapture.start).not.toHaveBeenCalled();
+  });
+
+  it('does not open a choice when PCM capture is missing', async () => {
+    vi.mocked(PcmCapture.start).mockRejectedValueOnce(new Error('pcm'));
+    const onSound = vi.fn();
+    const { result } = renderHook(() => useVocalSwitch(hookProps({ onSound })));
+    await waitFor(() => expect(startLevelMeter).toHaveBeenCalled());
+    result.current.mic.arm();
+    for (let t = 0; t <= 320; t += 20) pcm.onLevel?.({ t, db: -20 });
+    for (let t = 340; t <= 700; t += 20) pcm.onLevel?.({ t, db: -80 });
+    await waitFor(() => expect(result.current.judge.verdict).toBe('गाळण उपलब्ध नाही'));
+    expect(onSound).not.toHaveBeenCalled();
+    expect(classifySlice).not.toHaveBeenCalled();
+    expect(result.current.judge.yamnetStatus).toBe('unavailable');
+  });
+
+  it('does not open a choice when YAMNet returns no classes', async () => {
+    vi.mocked(classifySlice).mockReturnValue({
+      status: 'unavailable',
+      top: [],
+      topClass: null,
+      rejected: false,
+      fault: 'empty',
+    });
+    const onSound = vi.fn();
+    const { result } = renderHook(() => useVocalSwitch(hookProps({ onSound })));
+    await waitFor(() => expect(PcmCapture.start).toHaveBeenCalled());
+    result.current.mic.arm();
+    push('loud', 16);
+    push('quiet', 12);
+    await waitFor(() => expect(result.current.judge.verdict).toBe('गाळण उपलब्ध नाही'));
+    expect(onSound).not.toHaveBeenCalled();
+    expect(result.current.judge.yamnetStatus).toBe('unavailable');
+  });
+
+  it('does not ring the call bell from a burst when YAMNet has faulted', async () => {
+    vi.mocked(ensureYamnet).mockResolvedValue('unavailable');
+    const onLongSound = vi.fn();
+    const onSound = vi.fn();
+    const { result } = renderHook(() => useVocalSwitch(hookProps({ onSound, onLongSound })));
+    await waitFor(() => expect(result.current.judge.yamnetStatus).toBe('unavailable'));
+    result.current.mic.arm();
+    push('loud', 110);
+    expect(onLongSound).not.toHaveBeenCalled();
+    expect(onSound).not.toHaveBeenCalled();
   });
 });

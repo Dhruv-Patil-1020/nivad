@@ -1,11 +1,12 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AudioPlaybackError } from '../audio/output/player';
 import type { ClipManifest } from '../audio/output/voiceChain';
 import { mr } from '../domain/strings.mr';
 import { estimateMs } from '../domain/flow/timing';
-import { defaultSettings } from '../storage/settings';
-import type { Item } from '../domain/types';
+import { defaultSettings, getSettings, updateSettings } from '../storage/settings';
+import { db } from '../storage/db';
+import type { Item, Settings } from '../domain/types';
 import { shouldForwardLongHa, useFlowRunner, type AudioPort, type Clock, type MicPort, type SpeechPort } from './useFlowRunner';
 import { buildFlowContext } from '../domain/flow/options';
 import { initialState, reduce } from '../domain/flow/machine';
@@ -55,10 +56,53 @@ describe('long हा forwarding', () => {
       listenMs: 2500,
     });
     const urgent = reduce(reduce(initialState, { type: 'START' }, ctx), { type: 'CLIP_ENDED' }, ctx);
-    expect(shouldForwardLongHa(urgent, ctx, false)).toBe(true);
-    expect(shouldForwardLongHa(urgent, ctx, true)).toBe(false);
+    expect(shouldForwardLongHa(urgent, ctx, true)).toBe(true);
+    expect(shouldForwardLongHa(urgent, ctx, false)).toBe(false);
     const needs = reduce(urgent, { type: 'TOUCH_SELECT', optionId: 'needs' }, ctx);
-    expect(shouldForwardLongHa(needs, ctx, false)).toBe(false);
+    expect(shouldForwardLongHa(needs, ctx, true)).toBe(false);
+  });
+
+  it('blocks a voice hold loaded from a legacy long-press-off row until the caregiver opts in', async () => {
+    await db.delete();
+    await db.open();
+    const legacy: Partial<Settings> = { ...defaultSettings, callBellLongPressOnly: false };
+    delete legacy.callBellVoiceHoldEnabled;
+    await db.settings.put(legacy as Settings);
+    const ctx = buildFlowContext({
+      items: [],
+      responseMode: 'voice-caregiver-confirm',
+      cycles: 1,
+      itemsPerPage: 4,
+      listenMs: 2500,
+    });
+    const speaking = reduce(reduce(initialState, { type: 'START' }, ctx), { type: 'CLIP_ENDED' }, ctx);
+    const urgent = reduce(speaking, { type: 'CLIP_ENDED' }, ctx);
+    const blocked = await getSettings();
+    expect(blocked.callBellVoiceHoldEnabled).toBe(false);
+    expect(shouldForwardLongHa(urgent, ctx, blocked.callBellVoiceHoldEnabled === true)).toBe(false);
+    const voiced = reduce(urgent, { type: 'SOUND' }, ctx);
+    expect(voiced).toMatchObject({
+      kind: 'possible',
+      source: 'voice',
+      option: { kind: 'call-bell' },
+    });
+    const confirm = reduce(reduce(voiced, { type: 'CLIP_ENDED' }, ctx), { type: 'CLIP_ENDED' }, ctx);
+    expect(confirm.kind).toBe('confirm');
+    expect(reduce(confirm, { type: 'CONFIRM_YES', source: 'caregiver' }, ctx)).toMatchObject({
+      kind: 'callBell',
+      method: 'caregiver',
+    });
+    expect(reduce(urgent, { type: 'CALL_BELL', method: 'touch' }, ctx)).toMatchObject({
+      kind: 'callBell',
+      method: 'touch',
+    });
+    const opted = await updateSettings({ callBellVoiceHoldEnabled: true });
+    expect(opted.callBellVoiceHoldEnabled).toBe(true);
+    expect(shouldForwardLongHa(urgent, ctx, opted.callBellVoiceHoldEnabled === true)).toBe(true);
+    expect(reduce(urgent, { type: 'CALL_BELL', method: 'voice' }, ctx)).toMatchObject({
+      kind: 'callBell',
+      method: 'voice',
+    });
   });
 });
 
@@ -227,5 +271,135 @@ describe('useFlowRunner', () => {
       result.current.confirmNo();
     });
     expect(result.current.state.kind).toBe('result');
+  });
+
+  it('commits one confirmed row for a double हो and a second row only on the next run', async () => {
+    await db.delete();
+    await db.open();
+    const stick: Item = {
+      id: 'stick',
+      categoryId: 'needs',
+      labelMr: 'काठी',
+      defaultOrder: 0,
+      archived: false,
+      createdAt: 0,
+      updatedAt: 0,
+    };
+    const snapshot = { items: [stick], settings: { ...defaultSettings, responseMode: 'touch' as const } };
+    const audio = hangingAudio();
+    const timers = clock();
+    const { result } = renderHook(() =>
+      useFlowRunner({
+        snapshot,
+        audio,
+        speech: quietSpeech,
+        clock: timers,
+        manifest,
+        search: '',
+      }),
+    );
+    expect(result.current.state.kind).toBe('prompt');
+
+    function reachConfirm() {
+      act(() => {
+        result.current.dispatch({ type: 'CLIP_ENDED' });
+        result.current.select('needs');
+        result.current.select('stick');
+        result.current.dispatch({ type: 'CLIP_ENDED' });
+        result.current.dispatch({ type: 'CLIP_ENDED' });
+        result.current.confirmYes();
+        result.current.confirmYes();
+        result.current.dispatch({ type: 'AUDIO_ERROR', reason: 'decode' });
+      });
+    }
+
+    reachConfirm();
+    expect(result.current.state.kind).toBe('result');
+    await waitFor(async () => {
+      const rows = await db.selections.filter((row) => row.outcome === 'confirmed').toArray();
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.id.endsWith(':confirmed:stick:needs')).toBe(true);
+    });
+
+    act(() => {
+      result.current.restart();
+    });
+    expect(result.current.state.kind).toBe('prompt');
+    reachConfirm();
+    await waitFor(async () => {
+      const rows = await db.selections.filter((row) => row.outcome === 'confirmed').toArray();
+      const ids = rows.map((row) => row.id);
+      expect(ids).toHaveLength(2);
+      expect(new Set(ids).size).toBe(2);
+      expect(ids.every((id) => id.endsWith(':confirmed:stick:needs'))).toBe(true);
+    });
+    await waitFor(async () => {
+      const traces = await db.traces.filter((row) => row.outcome === 'confirmed').toArray();
+      expect(traces).toHaveLength(2);
+    });
+    db.close();
+    await db.open();
+    expect(await db.traces.filter((row) => row.outcome === 'confirmed').count()).toBe(2);
+  });
+
+  it('stores a second confirmed row and trace when the same item is confirmed after the runner is created again', async () => {
+    await db.delete();
+    await db.open();
+    const stick: Item = {
+      id: 'stick',
+      categoryId: 'needs',
+      labelMr: 'काठी',
+      defaultOrder: 0,
+      archived: false,
+      createdAt: 0,
+      updatedAt: 0,
+    };
+    const snapshot = { items: [stick], settings: { ...defaultSettings, responseMode: 'touch' as const } };
+
+    function mount() {
+      return renderHook(() =>
+        useFlowRunner({
+          snapshot,
+          audio: hangingAudio(),
+          speech: quietSpeech,
+          clock: clock(),
+          manifest,
+          search: '',
+        }),
+      );
+    }
+
+    function confirmStick(result: ReturnType<typeof mount>['result']) {
+      act(() => {
+        result.current.dispatch({ type: 'CLIP_ENDED' });
+        result.current.select('needs');
+        result.current.select('stick');
+        result.current.dispatch({ type: 'CLIP_ENDED' });
+        result.current.dispatch({ type: 'CLIP_ENDED' });
+        result.current.confirmYes();
+        result.current.confirmYes();
+      });
+    }
+
+    const first = mount();
+    expect(first.result.current.state.kind).toBe('prompt');
+    confirmStick(first.result);
+    await waitFor(async () => {
+      expect(await db.selections.filter((row) => row.outcome === 'confirmed').count()).toBe(1);
+      expect(await db.traces.filter((row) => row.outcome === 'confirmed').count()).toBe(1);
+    });
+    first.unmount();
+
+    const second = mount();
+    expect(second.result.current.state.kind).toBe('prompt');
+    confirmStick(second.result);
+    await waitFor(async () => {
+      expect(await db.selections.filter((row) => row.outcome === 'confirmed').count()).toBe(2);
+      expect(await db.traces.filter((row) => row.outcome === 'confirmed').count()).toBe(2);
+    });
+    const rows = await db.selections.filter((row) => row.outcome === 'confirmed').toArray();
+    expect(new Set(rows.map((row) => row.id)).size).toBe(2);
+    expect(rows.every((row) => row.itemId === 'stick' && row.id.endsWith(':confirmed:stick:needs'))).toBe(true);
+    second.unmount();
   });
 });

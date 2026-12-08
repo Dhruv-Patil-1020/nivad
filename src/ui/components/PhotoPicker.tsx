@@ -6,6 +6,7 @@ import { mr } from '../../domain/strings.mr';
 import { resizeToJpeg } from '../../storage/images';
 import { resolvePublicPath } from '../publicUrl';
 import { BigButton } from './BigButton';
+import { FallbackImage } from './FallbackImage';
 
 type PhotoPickerProps = {
   photo?: Blob;
@@ -19,6 +20,9 @@ export function PhotoPicker({ photo, seedPhotoUrl, onPhoto, onError, onPending }
   const blobUrl = useBlobUrl(photo);
   const preview = blobUrl ?? (seedPhotoUrl ? resolvePublicPath(seedPhotoUrl) : undefined);
   const [pending, setPending] = useState(false);
+  const placeholder = (
+    <ImageIcon aria-hidden="true" absoluteStrokeWidth size={64} strokeWidth={1.75} className="text-primary" />
+  );
 
   async function accept(files: FileList | null) {
     const file = files?.[0];
@@ -39,9 +43,14 @@ export function PhotoPicker({ photo, seedPhotoUrl, onPhoto, onError, onPending }
     <div className="flex flex-col gap-3">
       <div className="flex aspect-square max-h-72 w-full items-center justify-center overflow-hidden rounded-[18px] bg-surface-sunk">
         {preview ? (
-          <img src={preview} alt={mr['editor.preview']} className="content-photo h-full w-full object-contain" />
+          <FallbackImage
+            src={preview}
+            alt={mr['editor.preview']}
+            className="content-photo h-full w-full object-contain"
+            fallback={placeholder}
+          />
         ) : (
-          <ImageIcon aria-hidden="true" absoluteStrokeWidth size={64} strokeWidth={1.75} className="text-primary" />
+          placeholder
         )}
       </div>
       <div className="flex flex-wrap gap-3">

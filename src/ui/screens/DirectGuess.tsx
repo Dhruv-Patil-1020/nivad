@@ -13,6 +13,7 @@ import { useSettings } from '../../hooks/useSettings';
 import { resolveResponseMode } from '../../storage/sessionMode';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
+import { FallbackImage } from '../components/FallbackImage';
 import { iconFor } from '../icons';
 import { resolvePublicPath } from '../publicUrl';
 
@@ -72,12 +73,13 @@ function GuessButton({ item, onPress, showPhoto }: { item: Item; onPress: () => 
   const blobUrl = useBlobUrl(item.photo);
   const src = blobUrl ?? (item.seedPhotoUrl ? resolvePublicPath(item.seedPhotoUrl) : undefined);
   const Icon = iconFor(item.icon);
+  const icon = <Icon aria-hidden="true" absoluteStrokeWidth size={28} strokeWidth={2} className="text-primary" />;
   return (
     <BigButton variant="secondary" className="guess-row w-full justify-start" style={{ minHeight: '72px' }} onPress={onPress}>
       {showPhoto && src ? (
-        <img src={src} alt="" className="guess-photo content-photo" />
+        <FallbackImage src={src} alt="" className="guess-photo content-photo" fallback={icon} />
       ) : (
-        <Icon aria-hidden="true" absoluteStrokeWidth size={28} strokeWidth={2} className="text-primary" />
+        icon
       )}
       {item.labelMr}
     </BigButton>

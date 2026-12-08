@@ -9,6 +9,7 @@ import { listSelections } from '../../storage/history';
 import { listItems } from '../../storage/items';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
+import { FallbackImage } from '../components/FallbackImage';
 import { iconFor } from '../icons';
 import { resolvePublicPath } from '../publicUrl';
 
@@ -83,15 +84,12 @@ function HistoryRow({ row, item }: { row: Selection; item: Item | undefined }) {
   const blobUrl = useBlobUrl(item?.photo);
   const src = blobUrl ?? (item?.seedPhotoUrl ? resolvePublicPath(item.seedPhotoUrl) : undefined);
   const Icon = iconFor(item?.icon);
+  const icon = <Icon aria-hidden="true" absoluteStrokeWidth size={32} strokeWidth={1.75} className="text-primary" />;
   const label = row.outcome === 'call-bell' ? mr['cat.urgent'] : (item?.labelMr ?? row.itemId);
   return (
     <article data-outcome={row.outcome} className="item-card">
       <div className="item-photo">
-        {src ? (
-          <img src={src} alt="" className="content-photo" />
-        ) : (
-          <Icon aria-hidden="true" absoluteStrokeWidth size={32} strokeWidth={1.75} className="text-primary" />
-        )}
+        {src ? <FallbackImage src={src} alt="" className="content-photo" fallback={icon} /> : icon}
       </div>
       <h3 className="min-w-0 flex-1 text-body-lg font-[700]">{label}</h3>
       <p className="text-body text-ink-muted">

@@ -1,10 +1,10 @@
 # Architecture
 
-Project memory from the blueprint stack table, repository layout, data model, state machine, and audio sections (2026-11-28). Parameters and transition rules are kept. Container, ranking, privacy, and out-of-scope text stay in the local playbook.
+Project memory from the blueprint stack table, repository layout, data model, state machine, and audio sections (2026-11-28). The behaviour sections below were aligned to the shipped reducer on 2026-12-08. Where an older sentence disagreed with `src/`, the sentence was replaced. Dated decisions in `docs/DECISIONS.md` keep their original dates.
 
 ## Stack
 
-Versions and licences were checked on npm on 28 Nov 2026 and re-checked in Stage 0 (see `docs/DECISIONS.md`). The stack is unchanged.
+Versions and licences were checked on npm on 28 Nov 2026 and re-checked in Stage 0 (see `docs/DECISIONS.md`). The UI stack from that day is still the UI stack. The on-device classifier was added later and is listed here.
 
 | Concern | Choice | Why this, not the alternative |
 |---|---|---|
@@ -14,22 +14,22 @@ Versions and licences were checked on npm on 28 Nov 2026 and re-checked in Stage
 | Accessible primitives | React Aria Components 1.22.1 (Apache-2.0) | Accessible Dialog, TextField, RadioGroup, ToggleButton, Meter (microphone level), FileTrigger with `defaultCamera="environment"`, and press handling that behaves the same on touch and mouse. One package, no code generator. Alternative considered: shadcn/ui 4.23 (Radix or Base UI), rejected because it generates many files and its value is mostly visual styling we replace |
 | Styling | Tailwind CSS 4.3.5 + @tailwindcss/vite (MIT) + CSS variables for tokens | CSS-first configuration in v4, no config file needed |
 | Icons | lucide-react 1.83.0 (ISC) | Consistent, tree-shakeable. No emoji as icons |
-| Font | @fontsource-variable/noto-sans-devanagari 5.3.0 (OFL-1.1) | Self-hosted, works offline, clear Devanagari matras. Alternative: @fontsource/mukta (OFL-1.1) |
+| Font | @fontsource/mukta 5.3.0 (reading face) and @fontsource-variable/noto-sans-devanagari 5.3.0 (fallback), both OFL-1.1 | Self-hosted. No request to Google Fonts |
 | Storage | Dexie 4.4.7 + dexie-react-hooks 4.4.0 (Apache-2.0) | IndexedDB with typed tables, Blob storage for photos and recordings, live queries. Alternative: idb 8.0.4 (ISC, smaller, more code to write) |
 | Flow logic | Pure TypeScript reducer (no library) | Fully unit-testable, no dependency. Alternative: XState 5.33 (MIT), rejected to keep the dependency count and learning surface small |
 | Audio output | Web Audio API (`AudioContext`, `decodeAudioData`, `AudioBufferSourceNode.onended`) | Exact knowledge of when playback ends. This is critical for muting the microphone switch while the app speaks |
 | Marathi clips | Indic Tiny TTS Marathi, male `mr_lim_M`, runtime 0.3.0, used offline to generate the committed mp3s. The model is not shipped. Licence layers are in `ATTRIBUTION.md` | Clips are committed, so Docker never runs Python |
 | Family voice | MediaRecorder (`audio/webm;codecs=opus` in Chrome; `audio/mp4` in Safari) | Store MIME type with the Blob |
-| Browser TTS fallback | `speechSynthesis` only with a voice whose `lang` starts with `mr` | Chrome desktop on macOS has no Marathi voice (verified 27 Nov 2026). Never fall back to English |
-| Microphone switch | `getUserMedia` + `AnalyserNode` + a pure detector module | No model, works offline, any language |
-| Caregiver speech recognition (P2) | Web Speech API `webkitSpeechRecognition`, `lang="mr-IN"` | Chrome/Edge only, sends audio to Google, needs internet. Disclosed in UI and README |
+| Browser TTS fallback | `speechSynthesis` only for a voice whose `lang` starts with `mr` and whose `localService` is `true` | `en-US` and `hi-IN` are never selected. A remote or non-Marathi voice is not a fallback. No local Marathi voice means a tone and a caption |
+| Microphone switch | `getUserMedia` + a level detector, then on-device YAMNet (`@mediapipe/tasks-audio` 1.3.0), then an optional personal MFCC check after five हा takes | The model file is served from this origin (`/models/yamnet/`). The app does not download it at runtime. If it fails to load, voice selection closes and the Marathi degraded-filter line is shown. Touch still works. Turning YAMNet off in settings returns to the level gate |
+| Caregiver speech recognition | Not in the shipped build | Stage 7 (`webkitSpeechRecognition`, online, `mr-IN`) is still `todo` in `docs/TASKS.md`. `src/` does not call it. The disclosure string exists and is not rendered. Shipping it would send audio to Google, which this build does not do |
 | Unit/integration tests | Vitest 5.1.2, jsdom 31.0.1, @testing-library/react 16.3.3 + @testing-library/dom 10.4.2 (required peer), @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0 (peers: vitest ≥5 <6, dom ≥10 <11; import `@testing-library/jest-dom/vitest`), fake-indexeddb 6.2.8, @types/node 24.19.4 | Peer ranges checked on npm 28 Nov 2026. Vitest 5 needs Node ^22.12, ^24 or ≥26 |
 | Browser tests | @playwright/test 1.65.1 with installed Google Chrome (`channel: "chrome"`) and fake-microphone WAV fixtures | Chrome's headless shell may not support fake media devices |
 | Accessibility tests | @axe-core/playwright 4.14.1 (MPL-2.0, dev only) | Automated WCAG checks on every screen |
 | Container | Build: `node:24-alpine` (Node 24 LTS). Serve: `nginx:1.30-alpine` (stable) on port 3000 | Static files, no runtime secrets, nginx listens on all interfaces by default |
 | Live link (P2) | GitHub Pages via GitHub Actions | HTTPS, so the microphone works on Android. No account beyond GitHub |
 
-Not used, on purpose: backend server, database server, authentication, router library, state-management library, LLMs, cloud APIs in the core, VAD models (@ricky0123/vad-web 0.0.31 is pre-1.0; allowed only as a documented P2 experiment), in-browser Piper (@mintplex-labs/piper-tts-web 1.0.5 downloads a large model at runtime).
+Not used, on purpose: backend server, database server, authentication, router library, state-management library, LLMs, cloud speech APIs, `webkitSpeechRecognition`, VAD packages (@ricky0123/vad-web 0.0.31 is pre-1.0 and is not a dependency), in-browser Piper (@mintplex-labs/piper-tts-web 1.0.5 downloads a large model at runtime). YAMNet runs from local files. That is the runtime model. It is not a cloud API.
 
 ## Repository layout
 
@@ -51,23 +51,23 @@ nivad/
 │  ├─ styles/tokens.css  styles/global.css
 │  ├─ domain/                # pure logic, no React, no browser APIs
 │  │  ├─ types.ts  categories.ts  seed.ts  strings.mr.ts
+│  │  ├─ cycles.ts  resultLine.ts
 │  │  ├─ ranking.ts  ranking.test.ts
 │  │  ├─ labels.ts  labels.test.ts
-│  │  └─ flow/ machine.ts  machine.test.ts  events.ts  selectors.ts
+│  │  └─ flow/ machine.ts  machine.test.ts  events.ts  selectors.ts  options.ts
 │  ├─ audio/
 │  │  ├─ output/player.ts    # Web Audio clip player, emits playing/ended
 │  │  ├─ output/voiceChain.ts  output/browserTts.ts
-│  │  ├─ input/micStream.ts  input/levelMeter.ts
-│  │  ├─ input/detector.ts  input/detector.test.ts
-│  │  ├─ input/calibration.ts  input/calibration.test.ts
-│  │  └─ recorder.ts
-│  ├─ storage/ db.ts  items.ts  history.ts  settings.ts  images.ts  *.test.ts
+│  │  ├─ input/micStream.ts  input/levelMeter.ts  input/detector.ts
+│  │  ├─ input/yamnetClassifier.ts  input/cascadeGate.ts  input/acousticEmbed.ts
+│  │  └─ input/calibration.ts
+│  ├─ storage/ db.ts  items.ts  history.ts  settings.ts  backup.ts  traces.ts  images.ts  *.test.ts
 │  ├─ hooks/ useFlowRunner.ts  useVocalSwitch.ts  useInventory.ts  useSettings.ts
 │  ├─ ui/components/         # BigButton, OptionStage, ListeningIndicator, ProgressDots,
 │  │                         # ConfirmBar, MicMeter, PhotoPicker, VoiceRecorder, ItemForm,
 │  │                         # EmptyState, ErrorBanner, StopButton
-│  └─ ui/screens/            # Home, Communicate, Result, Inventory, ItemEditor,
-│                            # History, Settings, Calibration, DirectGuess
+│  └─ ui/screens/            # Home, Communicate, Inventory, ItemEditor, History,
+│                            # Settings, Calibration, Enrollment, DirectGuess, Lab (`#/lab`)
 ├─ tests/
 │  ├─ e2e/*.spec.ts
 │  └─ fixtures/audio/*.wav   # generated by scripts/make-audio-fixtures.mjs
@@ -89,23 +89,24 @@ Separation rules:
 
 ## Data model
 
-Dexie database `nivad`, version 1.
+Dexie database `nivad`. Version 1 is the original items, selections, and settings tables. Version 2 adds `todayCards`, `answerBacks`, and `enrollment`, and rewrites stored `use` and `food` category ids to `needs`. Version 3 adds `traces` and does not rewrite the older tables.
 
 ```ts
-type CategoryId = 'use' | 'food' | 'person' | 'body';      // 'else' is a navigation option, not stored
+type CategoryId = 'urgent' | 'today' | 'heard' | 'body' | 'needs' | 'person';
+type LegacyCategoryId = 'use' | 'food'; // read path and the v2 upgrade both become 'needs'
 type ResponseMode = 'voice' | 'voice-caregiver-confirm' | 'touch' | 'caregiver';
 
 interface Item {
-  id: string;                 // crypto.randomUUID()
-  categoryId: CategoryId;
+  id: string;
+  categoryId: CategoryId;    // belongings live in body, needs, or person
   labelMr: string;            // "काठी"
   labelEn?: string;           // caregiver help only, never spoken
   photo?: Blob;               // resized JPEG ≤ 1024 px long edge
   seedPhotoUrl?: string;      // relative; always resolve with import.meta.env.BASE_URL
-  icon?: string;              // lucide icon name fallback when no photo
-  recording?: Blob;           // family voice
+  icon?: string;
+  recording?: Blob;
   recordingMime?: string;
-  seedClipKey?: string;       // key into public/audio/mr/ for seed items
+  seedClipKey?: string;       // key into public/audio/mr/ when a clip exists
   defaultOrder: number;
   archived: boolean;
   createdAt: number; updatedAt: number;
@@ -114,43 +115,63 @@ interface Item {
 interface Selection {
   id: string;
   itemId: string; categoryId: CategoryId;
-  at: number;                 // epoch ms
+  at: number;
   bucket: 'morning' | 'midday' | 'evening' | 'night';
-  outcome: 'confirmed' | 'rejected' | 'unconfirmed-timeout';
+  outcome: 'confirmed' | 'rejected' | 'unconfirmed-timeout' | 'unsure' | 'call-bell';
   method: 'voice' | 'touch' | 'caregiver';
 }
 
 interface Settings {          // single row, id = 'settings'
   id: 'settings';
   personName: string;         // default "आबा"
-  resultLine: string;         // default "आबांनी हे निवडलं"; editable text, because Marathi
-                              // ergative/gender forms cannot be generated safely from personName
-  responseMode: ResponseMode; // default 'voice-caregiver-confirm'; calibration may set 'voice'
-                              // (Stage 4 decision rule). The microphone is requested only in voice
-                              // modes, on the Start press (a user gesture), kept for the run, and
-                              // released when leaving Communicate/Calibration.
-                              // 'touch' and 'caregiver' modes never request the microphone.
+  resultLine: string;         // default "आबांनी हे निवडलं"
+  resultLineCustomized?: boolean; // false while the sentence still follows personName
+  responseMode: ResponseMode; // stored default 'voice-caregiver-confirm'
+                              // A stored 'voice' is rewritten to 'voice-caregiver-confirm'
+                              // on every read, including the test override `mode=voice`.
+                              // The microphone is requested only in a voice mode, on the
+                              // Start press, and released when leaving the run.
   listenMs: number;           // default 3500, range 2000–8000
-  cycles: number;             // default 2
-  itemsPerPage: number;       // default 4 (plus "दुसरं काही")
+  cycles: number;             // default 2, clamped to 1–5 by clampCycles; the reducer reads it
+  itemsPerPage: number;       // default 4 (plus "मागे" and "दुसरं काही" on item pages)
+  photosEnabled: boolean;     // default false
+  photoSize: 'off' | 'medium' | 'large'; // default 'off'; pictures show only when both allow it
+  yamnetEnabled: boolean;     // default true
+  personalCheckEnabled: boolean; // default true, inert until five enrollment takes
+  personalThresholdOffset: number;
+  callBellVoiceHoldEnabled: boolean; // default false. Long हा rings तातडीचं only when true
+  callBellLongPressOnly: boolean;    // kept for old rows. Voice holds do not read it
+  badDayMode: boolean;        // default false. Four essentials, 4500 ms listen
   calibration?: { noiseFloorDb: number; haPeakDb: number; haMedianMs: number;
                   marginDb: number; thresholdDb: number; at: number; device: string };
-  promptRecording?: Blob; promptRecordingMime?: string;   // family "काय हवंय आबा?"
+  promptRecording?: Blob; promptRecordingMime?: string;
   voicePreference: 'family-first' | 'piper-first';
 }
 ```
+
+`resultLine` is edited in Settings (`src/domain/resultLine.ts`). The default for **आबा** stays **आबांनी हे निवडलं**, because Marathi ergative and gender forms are not generated from the name. Any other name starts as `<name> यांनी हे निवडलं`. Renaming the person updates a line that still matches the previous automatic sentence. A line with `resultLineCustomized: true` is left alone. Rows saved before the editor, which kept **आबांनी हे निवडलं** next to another name, are migrated to the automatic sentence unless they were already marked custom.
 
 Indexes:
 
 - `items: 'id, categoryId, archived, defaultOrder'`
 - `selections: 'id, itemId, at, bucket, outcome'`
 - `settings: 'id'`
+- `todayCards: 'id, bucket, order, createdAt'`
+- `answerBacks: 'id'`
+- `enrollment: 'id'`
+- `traces: 'id, endedAt, outcome'`
 
-Only `confirmed` selections affect ranking. Rejections are kept for the honesty log and the audio test log.
+Only `confirmed` selections affect ranking. Other outcomes stay in History. "दुसरं काही" is a navigation option (`id: 'else'`). It is not a `CategoryId`.
+
+A confirmed selection id is `${runId}:confirmed:${itemId}:${categoryId}` (`src/storage/history.ts`). The run id is created once when that bedside run starts or restarts (`crypto.randomUUID`, or a time-and-random fallback). A second insert of that id, from a second **हो** or from an audio error while the result is still showing, keeps the first row. A run after a reload gets a new id, so the same item can be confirmed again.
+
+`src/storage/backup.ts` writes schema version 1 JSON (`app: 'nivad'`) for items, settings, today cards, answer-backs, and enrollment. Photos and recordings are base64 with an `image/*` or `audio/*` type (`image/svg+xml` is refused). Import checks the file before it opens an IndexedDB write. The checks are: size, schema version 1, `app: 'nivad'`, duplicate ids, and each present settings field's type. Item ids and today-card ids are trimmed (non-empty, at most 80 characters) and duplicate-checked after that trim. Answer-back ids are not trimmed: each must be exactly `ordered`, `coming`, `later`, or `check`, and a second copy of one of those ids is refused. `listenMs` must be a finite number from 2000 to 8000. `itemsPerPage` must be an integer from 1 to 8 (the screen stores 4 and does not edit it). `cycles` must be an integer from 1 to 5. Booleans must be booleans. Strings must be strings. `responseMode`, `voicePreference`, and `photoSize` must be on their lists. `personalThresholdOffset`, when present, must be a finite number. `seededAt`, when present, must be finite and from 0 through `Number.MAX_SAFE_INTEGER`. `calibration` must be absent, null, or a plain object. When it is an object, all six numeric keys (`noiseFloorDb`, `haPeakDb`, `haMedianMs`, `marginDb`, `thresholdDb`, and `at`) are required and must be finite, and a string `device` is required (stored trimmed, at most 180 characters). `at` must also be from 0 through `Number.MAX_SAFE_INTEGER`. Any other key on that calibration object is rejected. `promptRecordingMime` may be absent or `null`; `null` is accepted. A string must be an `audio/*` or `image/*` type other than `image/svg+xml`. Unknown keys on the settings object, outside `calibration`, are ignored. Enrollment is one record or null; an array is refused. Settings then pass through `mergeSettings()`, so a stored `voice` mode becomes `voice-caregiver-confirm`. If `callBellVoiceHoldEnabled` is not the boolean `true`, it is stored as `false`, including when an old file only sets `callBellLongPressOnly` to false. The replace of those five tables is one Dexie transaction. Selections and traces are not in the file and are not cleared by it. A refused file does not open that write.
+
+`traces` keeps the latest 30 redacted runs (`src/storage/traces.ts`). A row has the run id, start, end, elapsed time, outcome, mode, filter status (`ready`, `disabled`, or `unavailable`), retry count, ignored confirm sounds, and cascade p50 when one was measured. No audio and no name. `src/domain/traceStats.ts` computes p50 and p95 only for `outcome === 'confirmed'`. Timed-out, paused, and stopped runs stay in the incomplete list.
 
 ## State machine
 
-`src/domain/flow/machine.ts` exports `initialState`, `reduce(state, event): State` (pure and synchronous), and `effectsFor(state): Effect[]`. `useFlowRunner` plays a clip, starts a timer, and arms or disarms the microphone switch.
+`src/domain/flow/machine.ts` exports `initialState`, `reduce(state, event): State` (pure and synchronous), and `effectsFor(state): Effect[]`. `useFlowRunner` plays a clip, starts a timer, arms or disarms the microphone switch, and records one redacted trace when the run ends (`src/domain/runTrace.ts`). `CONFIRM_YES` still changes state only when the state is `confirm` and `source === 'caregiver'`.
 
 ### States
 
@@ -162,7 +183,7 @@ Only `confirmed` selections affect ranking. Rejections are kept for the honesty 
 | `scan.listening` | Listening window for option *i* (`listenMs`) | Same option + listening indicator ("ऐकतोय…", mic icon, ring) | armed (voice modes only) |
 | `possible` | A sound or touch selected option *i*. Not confirmed | Option outlined + "हे?" | off |
 | `readback.speaking` | Speaking "<item>… बरोबर?" | Item large + question | off (gated) |
-| `confirm.listening` | Waiting for a second sound, a touch on हो/नाही, or a caregiver ✓/✗ | Item + big हो / नाही + indicator | armed (voice modes only) |
+| `confirm` | Waiting for the caregiver's **हो**, or for **नाही** / timeout | Item + **हो** / **नाही** + indicator. A second **हा** is counted and does not confirm | armed (voice modes only), and still ignored for confirmation |
 | `result` | Confirmed item | Full-screen photo, label, `settings.resultLine` (default "आबांनी हे निवडलं") | off |
 | `somethingElse` | "दुसरं काही" chosen at category level | Caregiver panel: add item, restart, stop | off |
 | `paused` | All cycles exhausted without a selection | "पुन्हा सुरू करायचं?" + Restart / Stop | off |
@@ -180,20 +201,18 @@ Each rule needs a unit test.
 1. `idle + START → prompt`
 2. `prompt + CLIP_ENDED → scan.speaking(level=category, i=0, cycle=1)`
 3. `scan.speaking + CLIP_ENDED → scan.listening(i)`
-4. `scan.listening + LISTEN_TIMEOUT → scan.speaking(i+1)`. After the last option ("दुसरं काही" is always last), `cycle+1`; after `cycles`, go to `paused`.
+4. `scan.listening + LISTEN_TIMEOUT → scan.speaking(i+1)`. After the last option ("दुसरं काही" is always last), a silent pass increments the silent-cycle streak. When that streak reaches `clampCycles(ctx.cycles)` (default 2, stored range 1–5), the scan goes to `paused`. A selection or sustained noise clears the streak. `ctx.cycles` is read here. It is not a display-only field.
 5. `scan.listening + SOUND`:
    - Category level: enter that category, then `scan.speaking(level=item, i=0)`. Category choice is reversible navigation; a "मागे" option is spoken last on item pages.
    - Item level: go to `possible(i, source=voice)`.
 6. `scan.* + TOUCH_SELECT(option)`: same as rule 5 with `source=touch`, allowed at any time, not only in the listening window.
 7. `any active + CAREGIVER_GUESS(item) → possible(item, source=caregiver)`
 8. `possible → readback.speaking`, immediately (`possible` lasts ≥600 ms so the highlight is visible).
-9. `readback.speaking + CLIP_ENDED → confirm.listening` (deadline = `listenMs + 1500`).
-10. `confirm.listening + SOUND`:
-    - If `responseMode === 'voice'` or `responseMode === 'voice-caregiver-confirm'`: `result`. The microphone is disarmed. **हो** still confirms, and **नाही** still rejects. Silence still times out and is not a yes.
-    - Touch mode ignores a sound on this screen.
-11. `confirm.listening + CONFIRM_YES(touch|caregiver) → result`
-12. `confirm.listening + CONFIRM_NO(any) → scan.speaking(next item)`. Log `rejected`.
-13. `confirm.listening + CONFIRM_TIMEOUT → scan.speaking(next item)`. Log `unconfirmed-timeout`. Silence is never confirmation.
+9. `readback + CLIP_ENDED → confirm` (deadline = `listenMs + 1500`).
+10. `confirm + SOUND` stays on `confirm`. `ignoredConfirmSounds` increments. The screen says **दुसरा हा: नाकारलं — खात्रीसाठी हो दाबा**. This is true for every response mode, including a stored `voice`, because that value is normalised to `voice-caregiver-confirm` before the reducer sees it. Silence still times out and is not a yes.
+11. `confirm + CONFIRM_YES` reaches `result` only when `source === 'caregiver'`. `touch` and `voice` sources are ignored. The **हो** button dispatches `source: 'caregiver'`. A call-bell option then rings instead of showing the ordinary result.
+12. `confirm + CONFIRM_NO(any) → scan.speaking(next item)`. Log `rejected`.
+13. `confirm + CONFIRM_TIMEOUT → scan.speaking(next item)`. Log `unconfirmed-timeout`. Silence is never confirmation.
 14. `scan.listening + SUSTAINED_NOISE`: no selection. Show "आजूबाजूला आवाज आहे" and keep scanning. Three sustained-noise events in one run: suggest touch mode.
 15. Item level, choosing "दुसरं काही" (rule 5 or 6): next page of items. If no more pages, `somethingElse`.
 16. Category level, choosing "दुसरं काही": `somethingElse`.
@@ -203,11 +222,11 @@ Each rule needs a unit test.
 20. `AUDIO_ERROR` during a clip: show the caption, wait the estimated duration, then continue as if `CLIP_ENDED`. Never block the flow on audio.
 21. `result + RESTART → prompt`. `result` auto-plays the item clip and the category result clip once.
 
-Test override (Stage 3, used by every Playwright flow spec): `?testTiming=1` caps clips at 300 ms and sets `listenMs` to 2500 ms; `&mode=<touch|voice|voice-caregiver-confirm|caregiver>` forces the response mode. `mode` is ignored unless `testTiming=1` is present. Touch specs always use `mode=touch`, so they never request the microphone.
+Test override (Stage 3, used by every Playwright flow spec): `?testTiming=1` caps clips at 300 ms and sets `listenMs` to 2500 ms; `&mode=<touch|voice|voice-caregiver-confirm|caregiver>` forces the response mode. `mode=voice` is stored as `voice-caregiver-confirm`. `mode` is ignored unless `testTiming=1` is present. Touch specs always use `mode=touch`, so they never request the microphone. `?cascade=1` keeps the shipped YAMNet gate on even when `testTiming=1` shortens clips.
 
 Invariants:
 
-- `result` is reachable only through `confirm.listening`.
+- `result` is reachable only through `confirm` plus caregiver `CONFIRM_YES`. The call bell is a separate state and is not a stored item result.
 - The microphone is never armed in a `*.speaking` state.
 - "दुसरं काही" is always the last option on every page.
 - `STOP` from every state leads to `stopped`.
@@ -219,8 +238,9 @@ Invariants:
 - One `AudioContext`, created or resumed inside the click handler of the Start button.
 - `player.play(source)` returns a promise that resolves on `AudioBufferSourceNode.onended`. It emits `playing` and `ended` on a small event bus that the switch subscribes to.
 - Sources: a URL for committed clips; a Blob for family recordings. Decode with `decodeAudioData` and cache by key.
-- Voice chain, in order: (1) family recording; (2) committed Piper clip; (3) `speechSynthesis` only if a voice with `lang` starting `mr` exists, gated with `max(onend, estimate)` where estimate = 600 ms + 90 ms × characters, because Chrome's `onend` can fail to fire; (4) visual-only. Show "या वस्तूचा आवाज नाही — रेकॉर्ड करा" in caregiver areas, and play a short neutral tone so timing stays predictable.
-- Never speak English. If the label has no Marathi audio, the item is still shown, and the caregiver gets a prompt to record it.
+- Voice chain, in order: (1) family recording; (2) a committed clip when the manifest lists that key; (3) `speechSynthesis` only if a local Marathi voice exists (`localService === true` and `lang` starts with `mr`), gated with `max(onend, estimate)`; (4) a short tone and the caption **या वस्तूचा आवाज नाही — रेकॉर्ड करा.** `piper-first` swaps the first two and still never selects English or Hindi.
+- The microphone stays disarmed for the whole of clip playback and browser speech, and for `tailGuardMs` (400) after either one ends. Cancelling speech emits the same end, so the tail still applies.
+- Never speak English or Hindi. A label with no clip is still shown.
 
 ### Input (vocal switch)
 
@@ -270,9 +290,22 @@ Layers (separate in code and in the UI):
 | Sound | Any frame above threshold | Meter moves |
 | Possible response | A `burst` (150–1500 ms) while armed | "ऐकलं" flash on the option |
 | Selection | A possible response, or a touch, during an item's window → `possible` | Outline + "हे?" |
-| Confirmed communication | A second burst after read-back (`voice` mode), or a touch on हो, or a caregiver ✓ | `result` screen; history entry `confirmed` |
+| Confirmed communication | Caregiver **हो** only (`CONFIRM_YES` with `source === 'caregiver'`). A second burst is counted and ignored. An 800 ms touch hold on **तातडीचं** rings the call bell without a second sound | `result`, or the call bell; history entry `confirmed` or `call-bell` |
 
-Half-duplex: the detector is disarmed on `playing` and re-armed only `tailGuardMs` (400 ms) after `ended`. `echoCancellation: true` is a second line of defence. Recordings and speech recognition never run while the switch is armed.
+Half-duplex: the detector is disarmed on clip playback and on browser speech, and re-armed only `tailGuardMs` (400 ms) after `ended`, including when speech is cancelled. `echoCancellation: true` is a second line of defence. The family recorder takes the microphone with `claimExclusive` before `getUserMedia`. Online speech recognition is not in this build, so it never runs beside the switch.
+
+On-device gate, after the level burst (150–1500 ms):
+
+| Layer | When it runs | Rejects |
+|---|---|---|
+| YAMNet | Default on. Local `.tflite` plus the MediaPipe Wasm copied by `npm run setup:yamnet` | Top class in cough, throat clearing, sneeze, clapping, television, music |
+| Degraded filter | The model file fails or is still loading | The burst is not a selection. The screen shows **आजूबाजूचा गोंगाट गाळता येत नाही. स्पर्शाने निवडा.** |
+| Personal MFCC | `personalCheckEnabled` and at least five enrollment takes. Stored embeddings only, not the waveform | Score under the leave-one-out threshold (plus `personalThresholdOffset`) |
+| Level only | Caregiver turns YAMNet off | No class reject. The 8 Dec 2026 single-household WAV replay is why the default stays YAMNet-on. That replay is n = 1 bedroom, not a clinical result |
+
+Call bell: a short **हा** on **तातडीचं** goes to read-back and still needs **हो**. An 800 ms touch hold rings immediately. A continuous hold of about 2 s (`longSound`) rings only when `callBellVoiceHoldEnabled` is true. The default is false, including for an old row whose `callBellLongPressOnly` was false. The hint on the switch says to leave it off when the television is on.
+
+`docs/eval/real-room-20261208.md` is the offline WAV benchmark (8 Dec 2026). It is not the bedside table below. Those bedside rows are still empty in `docs/AUDIO_TEST_LOG.md`.
 
 Measurement conditions for `docs/AUDIO_TEST_LOG.md`:
 
@@ -293,9 +326,6 @@ Measurement conditions for `docs/AUDIO_TEST_LOG.md`:
 - Play back before saving. Re-record any time.
 - Stop the switch's stream before recording, and restart it after.
 
-### Caregiver speech recognition (P2)
+### Caregiver speech recognition (planned, not shipped)
 
-- Feature-detect `window.SpeechRecognition || window.webkitSpeechRecognition`.
-- Settings: `lang='mr-IN'`, `interimResults=true`, `maxAlternatives=5`, `continuous=false`.
-- Uses: a spoken label fills the text field for the caregiver to edit; a spoken direct guess maps through `labels.ts` to `CAREGIVER_GUESS(item)`.
-- The UI says "ही सुविधा Google ची ऑनलाइन सेवा वापरते". Hidden if unsupported.
+Stage 7 in `docs/TASKS.md` is still `todo`. The shipped build does not construct `SpeechRecognition` or `webkitSpeechRecognition`. No audio is sent to Google. The string **ही सुविधा Google ची ऑनलाइन सेवा वापरते** remains in `strings.mr.ts` and is not rendered. Direct guess is a typed filter (`थेट विचारा`), not a recogniser.

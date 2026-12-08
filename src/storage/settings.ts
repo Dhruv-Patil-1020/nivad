@@ -1,3 +1,5 @@
+import { clampCycles } from '../domain/cycles';
+import { settledResultLine } from '../domain/resultLine';
 import { mr } from '../domain/strings.mr';
 import type { Settings } from '../domain/types';
 import { db, omitUndefined, rememberWrite } from './db';
@@ -16,7 +18,8 @@ export const defaultSettings: Settings = {
   badDayMode: false,
   photosEnabled: false,
   photoSize: 'off',
-  callBellLongPressOnly: false,
+  callBellLongPressOnly: true,
+  callBellVoiceHoldEnabled: false,
   yamnetEnabled: true,
   personalCheckEnabled: true,
   personalThresholdOffset: 0,
@@ -24,12 +27,17 @@ export const defaultSettings: Settings = {
 
 function normalizeSettings(settings: Settings): Settings {
   const photoSize = settings.photoSize === 'medium' || settings.photoSize === 'large' ? settings.photoSize : 'off';
+  const line = settledResultLine(settings.personName, settings.resultLine, settings.resultLineCustomized);
   const next: Settings = {
     ...settings,
+    cycles: clampCycles(settings.cycles),
     badDayMode: settings.badDayMode === true,
     photosEnabled: settings.photosEnabled === true && photoSize !== 'off',
     photoSize,
+    resultLine: line.resultLine,
+    resultLineCustomized: line.resultLineCustomized,
     callBellLongPressOnly: settings.callBellLongPressOnly === true,
+    callBellVoiceHoldEnabled: settings.callBellVoiceHoldEnabled === true,
     yamnetEnabled: settings.yamnetEnabled !== false,
     personalCheckEnabled: settings.personalCheckEnabled !== false,
     personalThresholdOffset: Number.isFinite(settings.personalThresholdOffset) ? settings.personalThresholdOffset : 0,

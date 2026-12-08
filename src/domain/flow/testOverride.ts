@@ -7,6 +7,8 @@ export type RunOverride = {
   clipCapMs?: number;
   listenMs?: number;
   mode?: ResponseMode;
+  /** `?cascade=1` runs the shipped YAMNet gate even when `testTiming=1` shortens clips. */
+  cascade?: boolean;
 };
 
 /**
@@ -23,5 +25,6 @@ export function readRunOverride(search: string): RunOverride {
     clipCapMs: 300,
     listenMs: 2500,
     mode: modes.includes(mode as ResponseMode) ? (mode as ResponseMode) : undefined,
+    cascade: params.get('cascade') === '1',
   };
 }

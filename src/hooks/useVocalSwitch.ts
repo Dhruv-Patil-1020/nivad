@@ -1,15 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onBrowserSpeech } from '../audio/output/browserTts';
 import { sharedPlayer } from '../audio/output/player';
 import { acousticEmbedding, topKCosineScore } from '../audio/input/acousticEmbed';
 import { computeFloor } from '../audio/input/calibration';
-import { CASCADE_VERDICTS, CascadeLatency, decideCascade, rejectKind } from '../audio/input/cascadeGate';
+import { acceptLongSound, CASCADE_VERDICTS, CascadeLatency, decideCascade, rejectKind } from '../audio/input/cascadeGate';
 import { VocalDetector, type LevelFrame } from '../audio/input/detector';
 import { startLevelMeter, visualLevel } from '../audio/input/levelMeter';
 import { LevelFramer } from '../audio/input/levelFramer';
 import { closeSwitchSession, openSwitchSession, type MicSession } from '../audio/input/micSession';
 import { acquireMic, MicStreamError, releaseStream, takePrimedMic } from '../audio/input/micStream';
 import { extractPeakCenteredSlice, PcmCapture, SLICE_SAMPLES } from '../audio/input/pcmCapture';
-import { classifySlice, ensureYamnet, unavailableReading, type YamnetReading } from '../audio/input/yamnetClassifier';
+import {
+  classifySlice,
+  disabledReading,
+  ensureYamnet,
+  hasUsablePcm,
+  unavailableReading,
+  type YamnetReading,
+} from '../audio/input/yamnetClassifier';
 import type { MicErrorReason } from '../domain/flow/events';
 import { effectiveThreshold, enrollmentCount, getEnrollment, saveNoiseFloor } from '../storage/enrollment';
 import { getSettings } from '../storage/settings';
@@ -19,7 +27,7 @@ import type { MicPort } from './useFlowRunner';
 export type MeterReading = { db: number; threshold: number; floor: number };
 
 export type JudgeReading = {
-  yamnetStatus: 'idle' | 'ready' | 'unavailable';
+  yamnetStatus: 'idle' | 'loading' | 'ready' | 'unavailable' | 'disabled';
   yamnetTop: { label: string; score: number }[];
   personalScore: number | null;
   personalThreshold: number | null;
@@ -141,6 +149,12 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
     const offEnded = player.on('ended', () => {
       detectorRef.current?.notifyPlaybackEnd(performance.now());
     });
+    const offSpeechStart = onBrowserSpeech('start', () => {
+      detectorRef.current?.notifyPlaybackStart(performance.now());
+    });
+    const offSpeechEnd = onBrowserSpeech('end', () => {
+      detectorRef.current?.notifyPlaybackEnd(performance.now());
+    });
 
     const note = (line: string) => {
       setEvents((current) => [line, ...current].slice(0, 6));
@@ -166,12 +180,17 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
         const framer = new LevelFramer();
         const latency = new CascadeLatency();
         const box: { capture: PcmCapture | null } = { capture: null };
+        const yamnetFaulted = { current: false };
 
         if (useCascade && yamnetEnabled) {
+          setJudge((current) => ({ ...current, yamnetStatus: 'loading', enrolled: enrollmentCount(enrollment) }));
           void ensureYamnet().then((status) => {
             if (session.cancelled) return;
+            yamnetFaulted.current = status === 'unavailable';
             setJudge((current) => ({ ...current, yamnetStatus: status, enrolled: enrollmentCount(enrollment) }));
           });
+        } else if (useCascade) {
+          setJudge((current) => ({ ...current, yamnetStatus: 'disabled', enrolled: enrollmentCount(enrollment) }));
         }
 
         const onFrame = (frame: LevelFrame) => {
@@ -183,6 +202,39 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
             calibrateSink.current?.(frame.db);
             for (const event of found) {
               if (event.type === 'longSound') {
+                const noisyRoom = detector.environmentalHold();
+                if (noisyRoom) {
+                  note('bell-held');
+                  continue;
+                }
+                if (useCascade && yamnetEnabled) {
+                  if (yamnetFaulted.current) {
+                    note('bell-held');
+                    continue;
+                  }
+                  const raw = capture ? capture.ring() : null;
+                  const slice = raw && raw.length > 0 ? extractPeakCenteredSlice(raw, SLICE_SAMPLES) : null;
+                  const usable = slice && hasUsablePcm(slice) ? slice : null;
+                  let reading: YamnetReading;
+                  if (!usable) {
+                    reading = unavailableReading('pcm');
+                    yamnetFaulted.current = true;
+                  } else {
+                    reading = classifySlice(usable);
+                    if (reading.status === 'unavailable') yamnetFaulted.current = true;
+                  }
+                  if (
+                    !acceptLongSound({
+                      yamnetEnabled: true,
+                      yamnetStatus: reading.status,
+                      topClass: reading.topClass,
+                      noisyRoom,
+                    })
+                  ) {
+                    note('bell-held');
+                    continue;
+                  }
+                }
                 onLongSoundRef.current?.();
                 note('long');
                 continue;
@@ -202,15 +254,28 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
                 continue;
               }
               const started = performance.now();
-              const slice = capture ? extractPeakCenteredSlice(capture.ring(), SLICE_SAMPLES) : new Float32Array(SLICE_SAMPLES);
-              const reading: YamnetReading = yamnetEnabled ? classifySlice(slice) : unavailableReading();
+              const raw = capture ? capture.ring() : null;
+              const slice = raw && raw.length > 0 ? extractPeakCenteredSlice(raw, SLICE_SAMPLES) : null;
+              const usable = slice && hasUsablePcm(slice) ? slice : null;
+              let reading: YamnetReading;
+              if (!yamnetEnabled) {
+                reading = disabledReading();
+              } else if (!usable) {
+                reading = unavailableReading('pcm');
+                yamnetFaulted.current = true;
+              } else {
+                reading = classifySlice(usable);
+                if (reading.status === 'unavailable') yamnetFaulted.current = true;
+              }
               const blocked = reading.status === 'ready' && rejectKind(reading.topClass) !== null;
+              const allowPersonal =
+                usable !== null && reading.fault !== 'pcm' && reading.fault !== 'empty' && reading.status !== 'loading';
               let personalScore: number | null = null;
               let personalThreshold: number | null = null;
               const takes = enrollment?.takes ?? [];
               const enrolledCount = enrollmentCount(enrollment);
-              if (!blocked && personalEnabled && enrolledCount >= 5 && takes.length >= 5) {
-                personalScore = topKCosineScore(acousticEmbedding(slice), takes.map((take) => take.embedding));
+              if (!blocked && allowPersonal && personalEnabled && enrolledCount >= 5 && takes.length >= 5) {
+                personalScore = topKCosineScore(acousticEmbedding(usable), takes.map((take) => take.embedding));
                 personalThreshold = effectiveThreshold(enrollment, offset);
               }
               const decision = decideCascade({
@@ -223,7 +288,7 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
               });
               latency.note(performance.now() - started);
               setJudge({
-                yamnetStatus: yamnetEnabled ? reading.status : 'idle',
+                yamnetStatus: reading.status,
                 yamnetTop: reading.top,
                 personalScore,
                 personalThreshold,
@@ -287,6 +352,8 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
       graph.stopMeter();
       offPlaying();
       offEnded();
+      offSpeechStart();
+      offSpeechEnd();
       liveCapture.current = false;
       closeSwitchSession(session);
       if (sessionRef.current === session) sessionRef.current = null;

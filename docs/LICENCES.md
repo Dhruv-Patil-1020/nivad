@@ -1,8 +1,8 @@
 # Production dependency licences
 
-Checked 2026-11-29 13:46 IST with `npm ls --omit=dev --all --json`. Each licence string is the `license` field of that package's `package.json` under `node_modules/`. DevDependencies are not in this graph. `@axe-core/playwright` 4.14.1 is a devDependency and its field is `MPL-2.0`; it is not shipped in the production graph and it is not GPL or AGPL.
+Checked 2026-11-29 13:46 IST with `npm ls --omit=dev --all --json`, and checked again on 2026-12-08 after `@mediapipe/tasks-audio` was added. Each licence string is the `license` field of that package's `package.json` under `node_modules/`. DevDependencies are not in this graph. `@axe-core/playwright` 4.14.1 is a devDependency and its field is `MPL-2.0`; it is not shipped in the production graph and it is not GPL or AGPL.
 
-**GPL/AGPL runtime dependencies: none.** No licence string in the production packages below contains GPL or AGPL. Mukta was added as the reading face; Noto Sans Devanagari stays the fallback.
+**GPL/AGPL runtime dependencies: none.** No licence string in the 2026-12-08 production graph contains GPL or AGPL. Mukta is the reading face; Noto Sans Devanagari stays the fallback.
 
 Piper (`piper-tts` 1.8.0, `GPL-3.0-or-later` in the installed package metadata) is an offline clip generator. It is not an npm dependency and it is not copied into the image. See `ATTRIBUTION.md` for the model repository, the ONNX file, the training data, and the generated clips.
 
@@ -14,6 +14,7 @@ These are the `dependencies` in `package.json`.
 |---|---|---|
 | `@fontsource/mukta` | 5.3.0 | OFL-1.1 |
 | `@fontsource-variable/noto-sans-devanagari` | 5.3.0 | OFL-1.1 |
+| `@mediapipe/tasks-audio` | 1.3.0 | Apache-2.0 |
 | `dexie` | 4.4.7 | Apache-2.0 |
 | `dexie-react-hooks` | 4.4.0 | Apache-2.0 |
 | `lucide-react` | 1.83.0 | ISC |
@@ -50,6 +51,8 @@ Same `npm ls` tree. A package that is also direct is listed once, above.
 | Piece | Where it sits | Licence note |
 |---|---|---|
 | Nivad source | `LICENSE` | MIT |
-| Generated Marathi clips | `public/audio/mr/` | Indic Tiny TTS Marathi, male voice `mr_lim_M`, 2026-11-30. Acoustic weights CC BY 4.0. Vocos MIT. Code MIT. LIMMITS male-speaker release consent is not documented; accepted by Dhruv Patil after listening. See `ATTRIBUTION.md`. |
+| `@mediapipe/tasks-audio` JS and Wasm | npm `1.3.0`, copied to `public/models/yamnet/wasm/` by `scripts/setup-yamnet-assets.mjs` | The package `license` field is `Apache-2.0`. That field covers the wrapper and the shipped Wasm, not the `.tflite` weights |
+| YAMNet `.tflite` | `public/models/yamnet/yamnet.tflite`, downloaded only by `scripts/setup-yamnet-assets.mjs` from `https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite` | Apache-2.0 model weights, published by Google as the MediaPipe audio-classifier YAMNet float32 asset (the same family as the TensorFlow Hub / LiteRT YAMNet graph). This is a separate artefact from the npm package above, even though both are Apache-2.0. The network was trained on AudioSet. AudioSet's corpus terms are not the model licence, and this tree does not ship the AudioSet recordings. The running app loads the file from its own origin. It does not fetch that URL |
+| Generated Marathi clips | `public/audio/mr/` | Indic Tiny TTS Marathi, male voice `mr_lim_M`, 2026-11-30. Acoustic weights CC BY 4.0. Vocos MIT. Code MIT. LIMMITS male-speaker release consent is not documented and is not resolved. See `ATTRIBUTION.md` |
 | Indic Tiny TTS and Piper | used to generate clips, not in the image | Tiny runtime 0.3.0 is not an npm dependency. Piper (`GPL-3.0-or-later` in the package metadata) generated the previous set, backed up outside the repo. Neither runs in the image |
 | Container build | `node:24-alpine`, then `nginx:1.30-alpine` | Base images, not npm packages in the list above |

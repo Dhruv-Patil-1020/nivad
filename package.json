@@ -13,6 +13,7 @@
     "test:e2e": "playwright test",
     "test:e2e:docker": "playwright test --project=docker",
     "lines": "node scripts/count-lines.mjs",
+    "verify:clips": "node scripts/verify-marathi-clips.mjs",
     "setup:yamnet": "node scripts/setup-yamnet-assets.mjs"
   },
   "dependencies": {

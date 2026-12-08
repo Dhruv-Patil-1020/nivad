@@ -1,4 +1,5 @@
 import { categories } from '../categories';
+import { clampCycles } from '../cycles';
 import { paginate, rankItems } from '../ranking';
 import { mr, type MarathiKey } from '../strings.mr';
 import type { CategoryId, Item, ResponseMode, Selection, TodayCard } from '../types';
@@ -233,7 +234,7 @@ export function buildFlowContext(input: {
     : [callBellOption(), ...built.map((category) => category.option), elseOption()];
   return {
     responseMode: input.responseMode,
-    cycles: Math.max(1, input.cycles),
+    cycles: clampCycles(input.cycles),
     itemsPerPage: perPage,
     listenMs: badDayMode ? BAD_DAY_LISTEN_MS : input.listenMs,
     clipCapMs: input.clipCapMs,

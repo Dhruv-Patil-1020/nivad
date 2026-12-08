@@ -3,6 +3,7 @@ import type { Option } from '../../domain/flow/events';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
 import { iconFor } from '../icons';
 import { resolvePublicPath } from '../publicUrl';
+import { FallbackImage } from './FallbackImage';
 
 type OptionStageProps = {
   option: Option;
@@ -18,6 +19,7 @@ export function OptionStage({ option, frame, badge, onSelect, showPhoto = false 
   const src =
     blobUrl ?? (option.photo?.kind === 'url' ? resolvePublicPath(option.photo.url) : undefined);
   const Icon = iconFor(option.icon);
+  const icon = <Icon aria-hidden="true" absoluteStrokeWidth size={112} strokeWidth={1.75} className="text-primary" />;
   const frameClass = [
     'stage-frame',
     frame === 'speaking' ? 'stage-speaking' : '',
@@ -31,9 +33,9 @@ export function OptionStage({ option, frame, badge, onSelect, showPhoto = false 
     <>
       <div className={frameClass} data-layer={frame === 'possible' ? 'selection' : undefined}>
         {showPhoto && src ? (
-          <img src={src} alt={option.labelMr} className="stage-photo-img content-photo" />
+          <FallbackImage src={src} alt={option.labelMr} className="stage-photo-img content-photo" fallback={icon} />
         ) : (
-          <Icon aria-hidden="true" absoluteStrokeWidth size={112} strokeWidth={1.75} className="text-primary" />
+          icon
         )}
         {badge ? <span className="stage-badge">{badge}</span> : null}
       </div>

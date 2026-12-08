@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { FlowState } from '../../domain/flow/events';
@@ -103,7 +103,36 @@ function states(): FlowState[] {
   ];
 }
 
+function categoryListening(): FlowState {
+  const prompt = reduce(initialState, { type: 'START' }, ctx);
+  const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
+  return reduce(speaking, { type: 'CLIP_ENDED' }, ctx);
+}
+
 describe('Communicate controls', () => {
+  it('rings तातडीचं on an 800 ms hold and a short tap still selects it', async () => {
+    const onCallBell = vi.fn();
+    const onSelect = vi.fn();
+    renderState(categoryListening(), { onCallBell, onSelect });
+    const bell = screen.getByRole('button', { name: mr['cat.urgent'] });
+    const user = userEvent.setup();
+    await user.click(bell);
+    expect(onCallBell).not.toHaveBeenCalled();
+    expect(onSelect).toHaveBeenCalledWith('urgent');
+
+    fireEvent.pointerDown(bell, {
+      pointerId: 1,
+      pointerType: 'touch',
+      isPrimary: true,
+      button: 0,
+      clientX: 40,
+      clientY: 40,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    expect(onCallBell).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(bell, { pointerId: 1, pointerType: 'touch', isPrimary: true });
+  });
+
   it('shows नाही, माहित नाही, मागे जा, and थांबा during read-back, and hides हो', () => {
     const prompt = reduce(initialState, { type: 'START' }, ctx);
     const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
@@ -369,12 +398,104 @@ describe('Communicate controls', () => {
     expect(screen.getByText(mr['result.line'])).toBeInTheDocument();
   });
 
+  it('shows a stored household result sentence', () => {
+    const prompt = reduce(initialState, { type: 'START' }, ctx);
+    const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
+    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'needs' }, ctx);
+    const confirm = reduce(
+      reduce(reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, ctx), { type: 'CLIP_ENDED' }, ctx),
+      { type: 'CLIP_ENDED' },
+      ctx,
+    );
+    const result = reduce(confirm, { type: 'CONFIRM_YES', source: 'caregiver' }, ctx);
+    render(
+      <CommunicateView
+        state={result}
+        ctx={ctx}
+        resultLine="आई यांनी हे निवडलं"
+        audioState="idle"
+        caption={null}
+        {...actions()}
+      />,
+    );
+    expect(screen.getByText('आई यांनी हे निवडलं')).toBeInTheDocument();
+  });
+
   it('accepts a pointer on हो immediately when the confirm guard is 0', async () => {
     const user = userEvent.setup({ delay: null });
     const onYes = vi.fn();
     renderState(confirmState(), { onYes, confirmPointerGuardMs: 0 });
     await user.click(screen.getByRole('button', { name: mr['confirm.yes'] }));
     expect(onYes).toHaveBeenCalledOnce();
+  });
+});
+
+const yamnetLoadingLine = 'आवाज गाळणी तयार होत आहे… तोपर्यंत स्पर्शाने निवडता येईल';
+
+describe('yamnet loading line', () => {
+  it('shows one calm line while the model loads, then hides it when ready or on touch', async () => {
+    const user = userEvent.setup({ delay: null });
+    const onSelect = vi.fn();
+    const prompt = reduce(initialState, { type: 'START' }, ctx);
+    const scan = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
+    const voice = { ...ctx, responseMode: 'voice-caregiver-confirm' as const };
+    const view = (loading: boolean, mode: typeof voice.responseMode | 'touch') => (
+      <CommunicateView
+        state={scan}
+        ctx={{ ...voice, responseMode: mode }}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        yamnetLoading={loading}
+        {...actions({ onSelect })}
+      />
+    );
+    const { rerender } = render(view(true, 'voice-caregiver-confirm'));
+    const line = screen.getByRole('status');
+    expect(line).toHaveTextContent(yamnetLoadingLine);
+    expect(line).toHaveAttribute('aria-live', 'polite');
+    await user.click(screen.getByRole('button', { name: mr['cat.urgent'] }));
+    expect(onSelect).toHaveBeenCalledWith('urgent');
+
+    rerender(view(false, 'voice-caregiver-confirm'));
+    expect(screen.queryByText(yamnetLoadingLine)).not.toBeInTheDocument();
+
+    rerender(view(true, 'touch'));
+    expect(screen.queryByText(yamnetLoadingLine)).not.toBeInTheDocument();
+  });
+});
+
+describe('degraded voice notice', () => {
+  it('shows the filter banner while voice is faulted and hides it once touch is the mode', () => {
+    const prompt = reduce(initialState, { type: 'START' }, ctx);
+    const scan = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
+    const { rerender } = render(
+      <CommunicateView
+        state={scan}
+        ctx={{ ...ctx, responseMode: 'voice-caregiver-confirm' }}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        showLayers
+        filterUnavailable
+        {...actions()}
+      />,
+    );
+    expect(screen.getByText(mr['filter.unavailable'])).toBeVisible();
+    expect(document.querySelector('[data-filter="shown"]')).not.toBeNull();
+    rerender(
+      <CommunicateView
+        state={scan}
+        ctx={{ ...ctx, responseMode: 'touch' }}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        filterUnavailable={false}
+        {...actions()}
+      />,
+    );
+    expect(screen.queryByText(mr['filter.unavailable'])).not.toBeInTheDocument();
+    expect(document.querySelector('[data-filter="shown"]')).toBeNull();
   });
 });
 

@@ -1,0 +1,118 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { mr } from '../../domain/strings.mr';
+import type { Settings } from '../../domain/types';
+import { db } from '../../storage/db';
+import { defaultSettings, getSettings } from '../../storage/settings';
+import { SettingsScreen } from './Settings';
+
+function legacySettings(over: Partial<Settings> = {}): Settings {
+  const row: Partial<Settings> = { ...defaultSettings, ...over };
+  delete row.callBellVoiceHoldEnabled;
+  delete row.resultLineCustomized;
+  return row as Settings;
+}
+
+beforeEach(async () => {
+  await db.delete();
+  await db.open();
+});
+
+describe('Settings result sentence', () => {
+  it('follows a new name, keeps a custom sentence, and reloads both', async () => {
+    const user = userEvent.setup({ delay: null });
+    const first = render(
+      <SettingsScreen onBack={() => undefined} onCalibrate={() => undefined} onEnroll={() => undefined} />,
+    );
+    const name = await screen.findByRole('textbox', { name: mr['settings.person'] });
+    const line = screen.getByRole('textbox', { name: mr['settings.result-label'] });
+    expect(line).toHaveValue(mr['result.line']);
+    await user.clear(name);
+    await user.type(name, 'आई');
+    expect(line).toHaveValue('आई यांनी हे निवडलं');
+    await user.clear(line);
+    await user.type(line, 'माझ्या आईला हे हवंय');
+    await user.clear(name);
+    await user.type(name, 'मुलगा');
+    expect(line).toHaveValue('माझ्या आईला हे हवंय');
+    await user.click(screen.getByRole('button', { name: mr['editor.save'] }));
+    await waitFor(async () => {
+      const saved = await getSettings();
+      expect(saved.personName).toBe('मुलगा');
+      expect(saved.resultLine).toBe('माझ्या आईला हे हवंय');
+    });
+    first.unmount();
+
+    render(<SettingsScreen onBack={() => undefined} onCalibrate={() => undefined} onEnroll={() => undefined} />);
+    await waitFor(() => {
+      expect(screen.getByRole('textbox', { name: mr['settings.person'] })).toHaveValue('मुलगा');
+      expect(screen.getByRole('textbox', { name: mr['settings.result-label'] })).toHaveValue('माझ्या आईला हे हवंय');
+    });
+  });
+
+  it('migrates a stale आबांनी हे निवडलं line and follows a rename to मुलगा', async () => {
+    await db.settings.put(legacySettings({ personName: 'आई', resultLine: mr['result.line'] }));
+    const user = userEvent.setup({ delay: null });
+    render(<SettingsScreen onBack={() => undefined} onCalibrate={() => undefined} onEnroll={() => undefined} />);
+    const name = await screen.findByRole('textbox', { name: mr['settings.person'] });
+    const line = screen.getByRole('textbox', { name: mr['settings.result-label'] });
+    await waitFor(() => expect(name).toHaveValue('आई'));
+    expect(line).toHaveValue('आई यांनी हे निवडलं');
+    await user.clear(name);
+    await user.type(name, 'मुलगा');
+    expect(line).toHaveValue('मुलगा यांनी हे निवडलं');
+    await user.click(screen.getByRole('button', { name: mr['editor.save'] }));
+    await waitFor(async () => {
+      const saved = await getSettings();
+      expect(saved.personName).toBe('मुलगा');
+      expect(saved.resultLine).toBe('मुलगा यांनी हे निवडलं');
+      expect(saved.resultLineCustomized).toBe(false);
+    });
+  });
+
+  it('keeps आबांनी हे निवडलं when the caregiver saved it as the custom sentence', async () => {
+    await db.settings.put({
+      ...defaultSettings,
+      personName: 'आबा',
+      resultLine: mr['result.line'],
+      resultLineCustomized: true,
+    });
+    const user = userEvent.setup({ delay: null });
+    const first = render(
+      <SettingsScreen onBack={() => undefined} onCalibrate={() => undefined} onEnroll={() => undefined} />,
+    );
+    const name = await screen.findByRole('textbox', { name: mr['settings.person'] });
+    const line = screen.getByRole('textbox', { name: mr['settings.result-label'] });
+    expect(line).toHaveValue(mr['result.line']);
+    await user.clear(name);
+    await user.type(name, 'मुलगा');
+    expect(line).toHaveValue(mr['result.line']);
+    await user.click(screen.getByRole('button', { name: mr['editor.save'] }));
+    await waitFor(async () => {
+      const saved = await getSettings();
+      expect(saved.personName).toBe('मुलगा');
+      expect(saved.resultLine).toBe(mr['result.line']);
+      expect(saved.resultLineCustomized).toBe(true);
+    });
+    first.unmount();
+
+    render(<SettingsScreen onBack={() => undefined} onCalibrate={() => undefined} onEnroll={() => undefined} />);
+    await waitFor(() => {
+      expect(screen.getByRole('textbox', { name: mr['settings.person'] })).toHaveValue('मुलगा');
+      expect(screen.getByRole('textbox', { name: mr['settings.result-label'] })).toHaveValue(mr['result.line']);
+    });
+  });
+
+  it('leaves voice holds off on a legacy row until the caregiver turns the new switch on', async () => {
+    await db.settings.put(legacySettings({ callBellLongPressOnly: false }));
+    const user = userEvent.setup({ delay: null });
+    render(<SettingsScreen onBack={() => undefined} onCalibrate={() => undefined} onEnroll={() => undefined} />);
+    const voiceHold = await screen.findByRole('switch', { name: /लांब हावर तातडीचं/ });
+    await waitFor(() => expect(voiceHold).not.toBeChecked());
+    await user.click(voiceHold);
+    await waitFor(async () => {
+      expect((await getSettings()).callBellVoiceHoldEnabled).toBe(true);
+    });
+  });
+});

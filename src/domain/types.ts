@@ -27,6 +27,35 @@ export function canonicalCategoryId(value: string): CategoryId {
 
 export type SelectionMethod = 'voice' | 'touch' | 'caregiver';
 
+/** How a bedside run ended. Only `confirmed` is a completed task. */
+export type TraceOutcome =
+  | 'confirmed'
+  | 'rejected'
+  | 'unsure'
+  | 'unconfirmed-timeout'
+  | 'paused'
+  | 'stopped'
+  | 'call-bell'
+  | 'error';
+
+/** What the on-device filter was doing. No audio and no names. */
+export type FilterStatus = 'ready' | 'disabled' | 'unavailable';
+
+/** Redacted diagnostic row. Dexie keeps the latest 30. */
+export type RunTrace = {
+  id: string;
+  runId: string;
+  startedAt: number;
+  endedAt: number;
+  elapsedMs: number;
+  outcome: TraceOutcome;
+  mode: ResponseMode;
+  filterStatus: FilterStatus;
+  retries: number;
+  ignoredConfirmSounds: number;
+  cascadeP50Ms?: number;
+};
+
 export type VoicePreference = 'family-first' | 'piper-first';
 
 export interface Item {
@@ -70,6 +99,8 @@ export interface Settings {
   id: 'settings';
   personName: string;
   resultLine: string;
+  /** False when the sentence still follows personName. True after the caregiver edits it. */
+  resultLineCustomized?: boolean;
   responseMode: ResponseMode;
   listenMs: number;
   cycles: number;
@@ -89,8 +120,10 @@ export interface Settings {
   /** Bedside pictures stay hidden until a caregiver turns them on. */
   photosEnabled: boolean;
   photoSize: PhotoSize;
-  /** When set, only a long press rings तातडीचं. A long हा does not. */
+  /** Earlier builds stored this. Voice holds do not read it. */
   callBellLongPressOnly: boolean;
+  /** Off unless a caregiver opts in. A long हा can ring तातडीचं only when this is true. */
+  callBellVoiceHoldEnabled: boolean;
   /** Layer 2. On unless a caregiver turns it off. */
   yamnetEnabled: boolean;
   /** Layer 3. Runs only after at least five हा takes are saved. */

@@ -22,13 +22,13 @@ describe('answer-back clips', () => {
     const saved = (await listAnswerBacks()).find((clip) => clip.id === 'coming');
     expect(saved?.recording?.size).toBe(recording.size);
     expect(
-      resolveVoice(answerBackRequest(saved!), manifestFrom([]), { voices: [{ lang: 'mr-IN' }] }),
+      resolveVoice(answerBackRequest(saved!), manifestFrom([]), { voices: [{ lang: 'mr-IN', localService: true }] }),
     ).toEqual({ kind: 'blob', blob: recording });
 
     await clearAnswerRecording('coming');
     const cleared = (await listAnswerBacks()).find((clip) => clip.id === 'coming');
     expect(cleared?.recording).toBeUndefined();
-    expect(resolveVoice(answerBackRequest(cleared!), manifestFrom([]), { voices: [{ lang: 'mr-IN' }] })).toMatchObject({
+    expect(resolveVoice(answerBackRequest(cleared!), manifestFrom([]), { voices: [{ lang: 'mr-IN', localService: true }] })).toMatchObject({
       kind: 'speech',
       text: mr['answer.coming'],
     });

@@ -6,7 +6,7 @@ import { estimateMs, resolveVoice } from './voiceChain';
 
 const en = [{ lang: 'en-US' }];
 const hi = [{ lang: 'hi-IN' }];
-const mrVoice = [{ lang: 'mr-IN' }];
+const mrVoice = [{ lang: 'mr-IN', localService: true }];
 
 describe('voice chain', () => {
   it('uses a family recording before a listed clip', () => {
@@ -42,7 +42,7 @@ describe('voice chain', () => {
       kind: 'speech',
       text: 'काठी',
     });
-    for (const voices of [en, hi, []]) {
+    for (const voices of [en, hi, [], [{ lang: 'mr-IN', localService: false }]]) {
       const choice = resolveVoice(request, missing, { voices });
       expect(choice.kind).toBe('tone');
       if (choice.kind === 'tone') expect(choice.caption).toBe(mr['err.no-voice']);

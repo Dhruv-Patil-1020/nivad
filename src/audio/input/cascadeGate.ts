@@ -13,6 +13,7 @@ export const CASCADE_VERDICTS = {
   tv: 'टीव्ही/संगीत: नाकारलं',
   other: 'दुसरा आवाज: नाकारलं',
   otherHa: 'दुसरा हा: नाकारलं',
+  unavailable: 'गाळण उपलब्ध नाही',
   accept: 'हा: खूण केली',
 } as const;
 
@@ -33,7 +34,8 @@ export function rejectKind(label: string | null | undefined): RejectKind | null 
 }
 
 export type CascadeInput = {
-  yamnetStatus: 'ready' | 'unavailable';
+  /** `disabled` is the Settings-off path and must not use the fault rejection. */
+  yamnetStatus: 'ready' | 'unavailable' | 'loading' | 'disabled';
   topClass: string | null;
   /** Layer 3 runs only when this is true and at least five takes are enrolled. */
   personalEnabled: boolean;
@@ -49,6 +51,22 @@ export type CascadeDecision = {
   /** Layer 2 rejected, so the personal check did not run. */
   shortCircuited: boolean;
 };
+
+export type LongSoundInput = {
+  yamnetEnabled: boolean;
+  yamnetStatus: 'ready' | 'unavailable' | 'loading' | 'disabled';
+  topClass: string | null;
+  /** The long clock restarted inside a sustained noise bed. */
+  noisyRoom: boolean;
+};
+
+/** A fresh long हा can ring. A reject class, a faulted filter, or an ongoing noise bed cannot. */
+export function acceptLongSound(input: LongSoundInput): boolean {
+  if (input.noisyRoom) return false;
+  if (!input.yamnetEnabled || input.yamnetStatus === 'disabled') return true;
+  if (input.yamnetStatus !== 'ready') return false;
+  return rejectKind(input.topClass) === null;
+}
 
 export function decideCascade(input: CascadeInput): CascadeDecision {
   if (input.yamnetStatus === 'ready') {
@@ -71,6 +89,12 @@ export function decideCascade(input: CascadeInput): CascadeDecision {
     Number.isFinite(input.score) &&
     Number.isFinite(input.threshold);
   if (!layer3 || input.score === null || input.threshold === null) {
+    // Level-only bursts were noisy in a quiet room (37–39 in two minutes).
+    // A fault or a model that is still loading must not open a choice.
+    // `disabled` is the user turning the model off, so Level-1 still runs.
+    if (input.yamnetStatus === 'unavailable' || input.yamnetStatus === 'loading') {
+      return { accepted: false, verdict: CASCADE_VERDICTS.unavailable, ranLayer3: false, shortCircuited: false };
+    }
     return { accepted: true, verdict: CASCADE_VERDICTS.accept, ranLayer3: false, shortCircuited: false };
   }
   if (input.score < input.threshold) {

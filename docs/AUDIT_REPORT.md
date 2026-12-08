@@ -24,7 +24,7 @@ gh repo view --json visibility,url,defaultBranchRef,name,isPrivate
 {"defaultBranchRef":{"name":"main"},"isPrivate":false,"name":"nivad","url":"https://github.com/Dhruv-Patil-1020/nivad","visibility":"PUBLIC"}
 ```
 
-Logged-out fetch (no `gh` token, Python `urllib`): HTTP 200, title `GitHub - Dhruv-Patil-1020/nivad · GitHub`. The word "private" in that HTML is GitHub's `api.github.com/_private/browser/stats` meta tag, not a private-repository banner.
+Logged-out fetch (no `gh` token, Python `urllib`): HTTP 200. The HTML title was the public nivad repository page. The word "private" in that HTML is GitHub's `api.github.com/_private/browser/stats` meta tag, not a private-repository banner.
 
 ### A2–A4. Fresh clone, no `.env`, Compose
 
@@ -272,7 +272,7 @@ Top 5 fixes by estimated weighted points per hour:
 | No credentials committed | pass | `scripts/check-secrets.sh` → `check-secrets: ok`. No tracked `.env`. |
 | 300+ meaningful original lines | pass | `meaningful lines: 5782`. Spot checks are real logic. |
 | Working core interaction | pass | Browser flow and `flow-touch.spec.ts` on the docker project. |
-| Video ≤ 3:00, public or unlisted | fail | No URL in the repo. Duration was not checked. Ask Dhruv for the link. |
+| Video ≤ 3:00, public or unlisted | fail | No URL in the repo. Duration was not checked. Ask the maintainer for the link. |
 | Readable PDF with the four sections | fail | `deck/Nivad-pitch.pdf` does not exist. The four titles exist only in `docs/DECK_TEXT.md`. |
 | Fresh-clone Docker test passed in this session | pass | A5–A8. |
 | README instructions followed | pass | Clone, Compose, port 3000, `npm ci`, `npm run dev`, `npm test`, `npx playwright test`. Compose was started with `-d` so the shell could continue; the README one-liner omits `-d`. The server that came up is the same service. |

@@ -66,6 +66,7 @@ describe('Dexie v1 to v2', () => {
     expect(await db.todayCards.count()).toBe(0);
     expect(await db.answerBacks.count()).toBe(0);
     expect(await db.enrollment.count()).toBe(0);
+    expect(await db.traces.count()).toBe(0);
   });
 
   it('migrates leftover use and food rows when the library is already seeded', async () => {

@@ -14,10 +14,30 @@
     "text": "खाणं-पिणं",
     "ms": 1269
   },
+  "cat_urgent": {
+    "file": "cat_urgent.mp3",
+    "text": "तातडीचं",
+    "ms": 1195
+  },
+  "cat_today": {
+    "file": "cat_today.mp3",
+    "text": "आज",
+    "ms": 736
+  },
+  "cat_heard": {
+    "file": "cat_heard.mp3",
+    "text": "काही ऐकलं का?",
+    "ms": 1419
+  },
   "cat_body": {
     "file": "cat_body.mp3",
-    "text": "शरीर-आराम",
-    "ms": 1461
+    "text": "शरीर",
+    "ms": 1013
+  },
+  "cat_needs": {
+    "file": "cat_needs.mp3",
+    "text": "गरजा",
+    "ms": 1067
   },
   "cat_person": {
     "file": "cat_person.mp3",

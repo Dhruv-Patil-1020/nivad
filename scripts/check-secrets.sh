@@ -14,7 +14,9 @@ fi
 # POSIX form of the test-plan pattern. git grep -E does not treat \s as whitespace.
 pattern='(api[_-]?key|secret|token|password|bearer)[[:space:]]*[:=]'
 
-hits="$(git grep -nEi "$pattern" || true)"
+# MediaPipe's vendored runtime exports mediapipeLoggerGetEncodedApiKey.
+# That identifier matches the credential pattern and is not a stored key.
+hits="$(git grep -nEi "$pattern" -- . ':(exclude)public/models/yamnet/wasm/audio_wasm_internal.js' ':(exclude)public/models/yamnet/wasm/audio_wasm_internal.wasm' || true)"
 if [[ -n "$hits" ]]; then
   printf '%s\n' "$hits"
   echo "FAIL: tracked file looks like a credential assignment" >&2

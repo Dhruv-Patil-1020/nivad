@@ -4,16 +4,10 @@ import type { LucideIcon } from 'lucide-react';
 type ErrorBannerProps = {
   message: string;
   nextStep: string;
-  english: string;
   icon?: LucideIcon;
 };
 
-export function ErrorBanner({
-  message,
-  nextStep,
-  english,
-  icon: Icon = TriangleAlert,
-}: ErrorBannerProps) {
+export function ErrorBanner({ message, nextStep, icon: Icon = TriangleAlert }: ErrorBannerProps) {
   return (
     <div
       role="alert"
@@ -23,9 +17,6 @@ export function ErrorBanner({
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-body-lg font-[700] text-ink">{message}</p>
         <p className="text-body-lg text-ink">{nextStep}</p>
-        <p lang="en" className="text-caption text-ink">
-          {english}
-        </p>
       </div>
     </div>
   );

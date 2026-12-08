@@ -84,11 +84,29 @@ describe('ensureYamnet', () => {
     };
     expect(options.baseOptions.modelAssetPath).toBe('/models/yamnet/yamnet.tflite');
     expect(options.baseOptions.modelAssetPath).not.toMatch(/^https?:/i);
-    const reading = classifySlice(new Float32Array(15600), 16000);
+    const samples = new Float32Array(15600);
+    samples.fill(0.2);
+    const reading = classifySlice(samples, 16000);
     expect(reading.status).toBe('ready');
     expect(reading.topClass).toBe('Cough');
     expect(reading.top).toHaveLength(3);
     expect(reading.rejected).toBe(true);
+  });
+
+  it('does not call YAMNet for empty PCM and does not treat an empty class list as ready', async () => {
+    tasks.forAudioTasks.mockResolvedValue({});
+    tasks.createFromOptions.mockResolvedValue({ classify: tasks.classify, close: tasks.close });
+    tasks.classify.mockReturnValue([{ classifications: [{ categories: [] }] }]);
+    await ensureYamnet();
+    const silent = classifySlice(new Float32Array(15_600));
+    expect(silent).toMatchObject({ status: 'unavailable', fault: 'pcm', top: [] });
+    expect(tasks.classify).not.toHaveBeenCalled();
+    const voiced = new Float32Array(15_600);
+    voiced.fill(0.2, 0, 4_000);
+    const empty = classifySlice(voiced);
+    expect(tasks.classify).toHaveBeenCalledTimes(1);
+    expect(empty).toMatchObject({ status: 'unavailable', fault: 'empty', topClass: null, rejected: false });
+    expect(empty.status).not.toBe('ready');
   });
 
   it('reports unavailable when the local files cannot be opened', async () => {

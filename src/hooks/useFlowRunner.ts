@@ -13,8 +13,10 @@ import { readRunOverride } from '../domain/flow/testOverride';
 import { cappedMs } from '../domain/flow/timing';
 import { mr } from '../domain/strings.mr';
 import type { CategoryId, Item, Selection, Settings, VoicePreference } from '../domain/types';
-import { addSelection, listSelections } from '../storage/history';
+import { advanceRun, type OpenRun, type RunDiagnostics } from '../domain/runTrace';
+import { addSelection, confirmedSelectionId, createRunId, listSelections } from '../storage/history';
 import { ensureSeed, listItems } from '../storage/items';
+import { saveTrace } from '../storage/traces';
 import { listTodayCards } from '../storage/today';
 import { resolveResponseMode, setSessionTouch } from '../storage/sessionMode';
 import { getSettings } from '../storage/settings';
@@ -25,13 +27,13 @@ export type AudioPort = Pick<AudioPlayer, 'unlock' | 'play' | 'stop' | 'on'> & {
   stopChime?(): void;
 };
 
-/** A long हा rings तातडीचं only while that option is the one being offered. */
+/** A long हा rings तातडीचं only when the caregiver opted in and that option is offered. */
 export function shouldForwardLongHa(
   state: FlowState,
   ctx: FlowContext | null,
-  longPressOnly: boolean,
+  voiceHoldEnabled: boolean,
 ): boolean {
-  if (longPressOnly || !ctx || state.kind !== 'scan') return false;
+  if (!voiceHoldEnabled || !ctx || state.kind !== 'scan') return false;
   return currentOption(state, ctx)?.kind === 'call-bell';
 }
 
@@ -93,6 +95,8 @@ export type FlowRunnerOptions = {
   /** Today drawer is open. The scan mic is released until it closes. */
   pausedForDrawer?: boolean;
   onStopped?: () => void;
+  /** Latest bedside filter state. Read when a run closes. Not stored with audio. */
+  diagnosticsRef?: { readonly current: RunDiagnostics };
 };
 
 async function defaultLoad(): Promise<RunnerSnapshot> {
@@ -135,6 +139,8 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
   const timers = useRef<number[]>([]);
   const waits = useRef<WaitBox[]>([]);
   const logged = useRef(new Set<string>());
+  const runId = useRef(createRunId());
+  const openRun = useRef<OpenRun | null>(null);
   const onStoppedRef = useRef(options.onStopped);
   const guessRef = useRef(options.initialGuessId ?? null);
   const categoryRef = useRef(options.initialCategoryId ?? null);
@@ -162,19 +168,37 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
   }, []);
 
   const writeLog = useCallback((selection: Effect & { type: 'log' }) => {
-    const key = `${selection.selection.outcome}:${selection.selection.itemId}:${selection.selection.method}:${timerKey(stateRef.current)}`;
+    const row = selection.selection;
+    const confirmId =
+      row.outcome === 'confirmed' ? confirmedSelectionId(runId.current, row.itemId, row.categoryId) : null;
+    const key = confirmId ?? `${row.outcome}:${row.itemId}:${row.method}:${timerKey(stateRef.current)}`;
     if (logged.current.has(key)) return;
     logged.current.add(key);
     const at = clockRef.current.now();
     void addSelection({
-      itemId: selection.selection.itemId,
-      categoryId: selection.selection.categoryId,
+      ...(confirmId ? { id: confirmId } : {}),
+      itemId: row.itemId,
+      categoryId: row.categoryId,
       at,
       bucket: timeBucket(at),
-      outcome: selection.selection.outcome,
-      method: selection.selection.method,
+      outcome: row.outcome,
+      method: row.method,
     }).catch(() => undefined);
   }, []);
+
+  const diagnosticsRef = useRef(options.diagnosticsRef);
+  diagnosticsRef.current = options.diagnosticsRef;
+  const observeRef = useRef<(next: FlowState) => void>(() => undefined);
+  observeRef.current = (next: FlowState) => {
+    const provided = diagnosticsRef.current?.current;
+    const diagnostics: RunDiagnostics = provided ?? {
+      mode: ctxRef.current?.responseMode ?? 'voice-caregiver-confirm',
+      filterStatus: 'unavailable',
+    };
+    const step = advanceRun(openRun.current, next, clockRef.current.now(), diagnostics);
+    openRun.current = step.open;
+    if (step.finished) void saveTrace(step.finished).catch(() => undefined);
+  };
 
   const dispatchRef = useRef<(event: Event) => void>(() => undefined);
   const applyRef = useRef<(next: FlowState) => void>(() => undefined);
@@ -233,7 +257,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
           const marathi = await speechRef.current.marathiAvailable();
           if (generation.current !== gen) return;
           voice = resolveVoice(request, manifestRef.current, {
-            voices: marathi ? [{ lang: 'mr-IN' }] : [],
+            voices: marathi ? [{ lang: 'mr-IN', localService: true }] : [],
             preference: preferenceRef.current,
           });
         }
@@ -325,8 +349,12 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     const prev = stateRef.current;
     const next = reduce(prev, event, current);
     if (next === prev) return;
+    if ((event.type === 'RESTART' || event.type === 'START') && next.kind === 'prompt') {
+      runId.current = createRunId();
+    }
     stateRef.current = next;
     setState(next);
+    observeRef.current(next);
     if (timerKey(prev) === timerKey(next)) return;
     applyRef.current(next);
   };
@@ -343,6 +371,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     const next = current ? reduce(stateRef.current, { type: 'STOP' }, current) : ({ kind: 'stopped' } as const);
     stateRef.current = next;
     setState(next);
+    observeRef.current(next);
     onStoppedRef.current?.();
   }, [clearTimers]);
 
@@ -380,6 +409,15 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
         badDayMode: data.settings.badDayMode === true,
       });
       if (cancel) return;
+      if (openRun.current) {
+        const abandoned = advanceRun(openRun.current, { kind: 'stopped' }, clockRef.current.now(), {
+          mode: built.responseMode,
+          filterStatus: 'unavailable',
+        });
+        openRun.current = null;
+        if (abandoned.finished) void saveTrace(abandoned.finished).catch(() => undefined);
+      }
+      runId.current = createRunId();
       ctxRef.current = built;
       setCtx(built);
       let next = reduce(initialState, { type: 'START' }, built);
@@ -391,6 +429,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       stateRef.current = next;
       setState(next);
       setReady(true);
+      observeRef.current(next);
       applyRef.current(next);
     })();
     return () => {

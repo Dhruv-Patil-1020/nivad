@@ -13,6 +13,7 @@ import {
   TextField,
 } from 'react-aria-components';
 import { secondsLabel } from '../../domain/format';
+import { defaultResultLine, resultLineForRename } from '../../domain/resultLine';
 import { mr } from '../../domain/strings.mr';
 import type { PhotoSize, ResponseMode } from '../../domain/types';
 import { useSettings } from '../../hooks/useSettings';
@@ -25,6 +26,7 @@ import { setSessionTouch } from '../../storage/sessionMode';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { DataCare } from '../components/DataCare';
 import { ErrorBanner } from '../components/ErrorBanner';
 
 type SettingsProps = {
@@ -53,9 +55,14 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
   const settings = useSettings();
   const answerBacks = useLiveQuery(() => listAnswerBacks(), []) ?? [];
   const [draft, setDraft] = useState<string | null>(null);
+  const [lineDraft, setLineDraft] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = draft ?? settings.personName;
+  const suggestedLine = settings.resultLineCustomized
+    ? settings.resultLine
+    : resultLineForRename(settings.resultLine, settings.personName, name);
+  const resultLine = lineDraft ?? suggestedLine;
 
   async function saveName() {
     const personName = name.trim();
@@ -63,10 +70,13 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
       setError(mr['editor.name-required']);
       return;
     }
+    const line = resultLine.trim() || defaultResultLine(personName);
+    const resultLineCustomized = line !== defaultResultLine(personName);
     setError(null);
     try {
-      await updateSettings({ personName });
+      await updateSettings({ personName, resultLine: line, resultLineCustomized });
       setDraft(null);
+      setLineDraft(null);
     } catch {
       setError(mr['err.storage']);
     }
@@ -97,11 +107,16 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
         </BigButton>
         <h2 className="text-heading font-[700]">{mr['nav.settings']}</h2>
         {error ? (
-          <ErrorBanner message={error} nextStep={mr['editor.save']} english="Could not save the settings." />
+          <ErrorBanner message={error} nextStep={mr['editor.save']} />
         ) : null}
         <section className="support-card settings-group">
           <TextField value={name} onChange={setDraft} className="flex flex-col gap-2">
             <Label className="text-body-lg font-[700]">{mr['settings.person']}</Label>
+            <Input className="field-input" />
+          </TextField>
+          <TextField value={resultLine} onChange={setLineDraft} className="flex flex-col gap-2">
+            <Label className="text-body-lg font-[700]">{mr['settings.result-label']}</Label>
+            <span className="text-caption text-ink-muted">{mr['settings.result-hint']}</span>
             <Input className="field-input" />
           </TextField>
           <BigButton onPress={() => void saveName()}>{mr['editor.save']}</BigButton>
@@ -219,14 +234,17 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
         </section>
         <section className="support-card settings-group">
           <Switch
-            isSelected={settings.callBellLongPressOnly}
-            onChange={(selected) => void patch({ callBellLongPressOnly: selected })}
+            isSelected={settings.callBellVoiceHoldEnabled}
+            onChange={(selected) => void patch({ callBellVoiceHoldEnabled: selected })}
             className="switch-row"
           >
             <span className="switch-track" aria-hidden="true">
               <span className="switch-thumb" />
             </span>
-            <span>{mr['settings.callbell.longOnly']}</span>
+            <span className="flex flex-col">
+              <span>{mr['settings.callbell.voiceHold']}</span>
+              <span className="text-caption text-ink-muted">{mr['settings.callbell.voiceHoldHint']}</span>
+            </span>
           </Switch>
           <Switch
             isSelected={settings.badDayMode}
@@ -276,6 +294,7 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
             {mr['settings.enroll']}
           </BigButton>
         </section>
+        <DataCare />
         <BigButton variant="secondary" onPress={() => setConfirming(true)}>
           {mr['settings.reset-demo']}
         </BigButton>

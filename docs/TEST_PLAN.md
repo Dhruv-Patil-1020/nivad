@@ -97,7 +97,7 @@ If fake audio does not reach `getUserMedia` in the installed Chrome, follow reco
 1. `git ls-files | grep -E '(^|/)\.env$'` must be empty
 2. `git grep -nEi '(api[_-]?key|secret|token|password|bearer)\s*[:=]'` must be empty, apart from allow-listed docs lines
 
-## 5. Manual real-device checklist (Dhruv)
+## 5. Manual real-device checklist (maintainer)
 
 Record each result in `docs/AUDIO_TEST_LOG.md` with date, device, browser version, distance, room.
 
@@ -126,7 +126,7 @@ Record each result in `docs/AUDIO_TEST_LOG.md` with date, device, browser versio
 - [ ] VoiceOver (macOS) or TalkBack (Android): the start button, options, हो/नाही and थांबा are announced with Marathi names; live region announces state changes.
 - [ ] Zoom to 200%: the caregiver screens still work.
 
-## 7. Private home try: observation sheet (Dhruv's mother fills it in)
+## 7. Private home try: observation sheet (a family member fills it in)
 
 Not research and not clinical validation. No video or audio of your grandfather. No name or medical details written down.
 

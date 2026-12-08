@@ -12,10 +12,11 @@ function fakeAudio(name: string): string[] {
   ];
 }
 
-function micProject(name: string, file: string, wav: string): Project {
+function micProject(name: string, file: string, wav: string, grep?: RegExp): Project {
   return {
     name,
     testMatch: new RegExp(`${file}\\.spec\\.ts`),
+    ...(grep ? { grep } : {}),
     use: {
       baseURL: 'http://localhost:4173',
       permissions: ['microphone'],
@@ -40,7 +41,7 @@ export default defineConfig({
   projects: [
     {
       name: 'default',
-      testIgnore: /mic-.*\.spec\.ts/,
+      testIgnore: /mic-.*\.spec\.ts|filter-unavailable\.spec\.ts/,
       use: {
         baseURL: 'http://localhost:4173',
         permissions: ['microphone'],
@@ -51,9 +52,19 @@ export default defineConfig({
     },
     micProject('mic-spike', 'mic-debug', 'ha-burst.wav'),
     micProject('mic-ha', 'mic-ha', 'ha-burst.wav'),
+    micProject('mic-ha-off', 'mic-ha-off', 'ha-repeat.wav'),
     micProject('mic-haha', 'mic-haha', 'ha-ha.wav'),
     micProject('mic-silence', 'mic-silence', 'silence.wav'),
     micProject('mic-tv', 'mic-tv', 'tv-babble.wav'),
+    micProject('mic-yamnet', 'mic-yamnet', 'heldout-ha.wav', /@yamnet-accept/),
+    micProject('mic-yamnet-reject', 'mic-yamnet', 'music-distractor.wav', /@yamnet-reject/),
+    micProject('mic-reject', 'mic-reject', 'music-distractor.wav'),
+    micProject('mic-personal', 'mic-personal', 'heldout-ha.wav', /@personal-match/),
+    micProject('mic-personal-mismatch', 'mic-personal', 'mismatch-speech.wav', /@personal-mismatch/),
+    {
+      ...micProject('filter-unavailable', 'filter-unavailable', 'tv-babble.wav'),
+      metadata: { consoleErrorAllow: ['models/yamnet'] },
+    },
     {
       name: 'mic-denied',
       grep: /@nomic/,
@@ -65,7 +76,7 @@ export default defineConfig({
     },
     {
       name: 'docker',
-      testIgnore: /mic-.*\.spec\.ts/,
+      testIgnore: /mic-.*\.spec\.ts|filter-unavailable\.spec\.ts/,
       use: {
         baseURL: 'http://localhost:3000',
         permissions: ['microphone'],

@@ -1,0 +1,59 @@
+import { mr } from './strings.mr';
+import type { RunTrace } from './types';
+
+export type TraceStats = {
+  completedCount: number;
+  completedP50Ms: number | null;
+  completedP95Ms: number | null;
+  incompleteCount: number;
+  timeoutCount: number;
+  /** Elapsed times of every non-confirmed run. Never mixed into the completed percentiles. */
+  incompleteElapsedMs: number[];
+};
+
+/** Nearest rank, same index as the cascade latency helper. Empty input has no percentile. */
+export function percentile(values: readonly number[], fraction: number): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(fraction * sorted.length) - 1));
+  return sorted[index] ?? null;
+}
+
+/**
+ * Completed percentiles use only `confirmed` runs.
+ * A confirmed run's `elapsedMs` already includes its retries.
+ * Timed-out, paused, and stopped runs stay in the incomplete list.
+ */
+export function traceStats(traces: readonly Pick<RunTrace, 'outcome' | 'elapsedMs'>[]): TraceStats {
+  const completed: number[] = [];
+  const incompleteElapsedMs: number[] = [];
+  let timeoutCount = 0;
+  for (const trace of traces) {
+    if (trace.outcome === 'confirmed') {
+      completed.push(trace.elapsedMs);
+      continue;
+    }
+    incompleteElapsedMs.push(trace.elapsedMs);
+    if (trace.outcome === 'unconfirmed-timeout') timeoutCount += 1;
+  }
+  return {
+    completedCount: completed.length,
+    completedP50Ms: percentile(completed, 0.5),
+    completedP95Ms: percentile(completed, 0.95),
+    incompleteCount: incompleteElapsedMs.length,
+    timeoutCount,
+    incompleteElapsedMs,
+  };
+}
+
+export function traceSummaryLine(stats: TraceStats): string {
+  const mid = stats.completedP50Ms === null ? '—' : String(Math.round(stats.completedP50Ms));
+  const tail = stats.completedP95Ms === null ? '—' : String(Math.round(stats.completedP95Ms));
+  return [
+    `${mr['traces.completed']} ${stats.completedCount}`,
+    `${mr['traces.p50']} ${mid} ${mr['traces.ms']}`,
+    `${mr['traces.p95']} ${tail} ${mr['traces.ms']}`,
+    `${mr['traces.incomplete']} ${stats.incompleteCount}`,
+    `${mr['traces.timeout']} ${stats.timeoutCount}`,
+  ].join(' · ');
+}

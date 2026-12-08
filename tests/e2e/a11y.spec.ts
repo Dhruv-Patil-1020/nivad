@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expectNoAxeRules, expectNoSeriousAxe } from './axe';
 
 const runLandmarks = ['landmark-one-main', 'page-has-heading-one', 'region'];
@@ -76,4 +77,40 @@ test('settings has no serious axe violations', async ({ page }) => {
   await page.getByRole('button', { name: 'सेटिंग्ज' }).click();
   await expect(page.getByRole('heading', { name: 'सेटिंग्ज' })).toBeVisible();
   await expectNoSeriousAxe(page);
+});
+
+async function expectNoHorizontalOverflow(page: Page): Promise<void> {
+  const widths = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(widths.scrollWidth, `horizontal ${widths.scrollWidth} > ${widths.innerWidth}`).toBeLessThanOrEqual(
+    widths.innerWidth,
+  );
+}
+
+test('history has no serious axe violations at 320×640', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'इतिहास' }).click();
+  await expect(page.getByRole('heading', { name: 'आजच्या निवडी' })).toBeVisible();
+  await expectNoSeriousAxe(page);
+  await expectNoHorizontalOverflow(page);
+});
+
+test('enrollment has no serious axe violations at 320×640', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await page.getByRole('button', { name: '५ हा नोंदवा' }).click();
+  await expect(page.getByRole('heading', { name: 'आबाचा हा नोंदवा' })).toBeVisible();
+  await expectNoSeriousAxe(page);
+  await expectNoHorizontalOverflow(page);
+});
+
+test('lab has no serious axe violations at 320×640', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/#/lab');
+  await expect(page.getByRole('heading', { name: 'रेकॉर्डिंग · Recordings' })).toBeVisible();
+  await expectNoSeriousAxe(page);
+  await expectNoHorizontalOverflow(page);
 });

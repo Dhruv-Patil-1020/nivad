@@ -12,6 +12,7 @@ import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { FallbackImage } from '../components/FallbackImage';
 import { iconFor } from '../icons';
 import { resolvePublicPath } from '../publicUrl';
 
@@ -64,7 +65,7 @@ export function Inventory({ onBack, onAdd, onEdit }: InventoryProps) {
           ) : null}
         </div>
         {error ? (
-          <ErrorBanner message={error} nextStep={mr['inventory.empty']} english="Could not open saved items." />
+          <ErrorBanner message={error} nextStep={mr['inventory.empty']} />
         ) : null}
         {items && items.length === 0 ? (
           <EmptyState
@@ -120,15 +121,12 @@ function ItemRow({
   const blobUrl = useBlobUrl(item.photo);
   const src = blobUrl ?? (item.seedPhotoUrl ? resolvePublicPath(item.seedPhotoUrl) : undefined);
   const Icon = iconFor(item.icon ?? fallbackIcon);
+  const icon = <Icon aria-hidden="true" absoluteStrokeWidth size={32} strokeWidth={1.75} className="text-primary" />;
 
   return (
     <li className="item-card">
       <div className="item-photo">
-        {src ? (
-          <img src={src} alt="" className="content-photo" />
-        ) : (
-          <Icon aria-hidden="true" absoluteStrokeWidth size={32} strokeWidth={1.75} className="text-primary" />
-        )}
+        {src ? <FallbackImage src={src} alt="" className="content-photo" fallback={icon} /> : icon}
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-body-lg font-[700] break-words">{item.labelMr}</p>

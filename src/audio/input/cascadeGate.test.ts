@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASCADE_VERDICTS, CascadeLatency, decideCascade, type CascadeInput } from './cascadeGate';
+import { acceptLongSound, CASCADE_VERDICTS, CascadeLatency, decideCascade, type CascadeInput } from './cascadeGate';
 
 const ready: CascadeInput = {
   yamnetStatus: 'ready',
@@ -9,6 +9,29 @@ const ready: CascadeInput = {
   score: 0.95,
   threshold: 0.4,
 };
+
+describe('acceptLongSound', () => {
+  it('rejects a non-speech class, a faulted filter, and a noise bed, and keeps speech', () => {
+    expect(
+      acceptLongSound({ yamnetEnabled: true, yamnetStatus: 'ready', topClass: 'Speech', noisyRoom: false }),
+    ).toBe(true);
+    expect(
+      acceptLongSound({ yamnetEnabled: true, yamnetStatus: 'ready', topClass: 'Television', noisyRoom: false }),
+    ).toBe(false);
+    expect(
+      acceptLongSound({ yamnetEnabled: true, yamnetStatus: 'ready', topClass: 'Cough', noisyRoom: false }),
+    ).toBe(false);
+    expect(
+      acceptLongSound({ yamnetEnabled: true, yamnetStatus: 'unavailable', topClass: null, noisyRoom: false }),
+    ).toBe(false);
+    expect(
+      acceptLongSound({ yamnetEnabled: true, yamnetStatus: 'ready', topClass: 'Speech', noisyRoom: true }),
+    ).toBe(false);
+    expect(
+      acceptLongSound({ yamnetEnabled: false, yamnetStatus: 'disabled', topClass: null, noisyRoom: false }),
+    ).toBe(true);
+  });
+});
 
 describe('decideCascade', () => {
   it('short-circuits layer 3 when layer 2 rejects', () => {
@@ -41,6 +64,42 @@ describe('decideCascade', () => {
   it('skips layer 3 until five takes are enrolled', () => {
     const early = decideCascade({ ...ready, enrolled: 4, score: 0.01, threshold: 0.9 });
     expect(early).toMatchObject({ accepted: true, verdict: 'हा: खूण केली', ranLayer3: false });
+  });
+
+  it('does not accept a level burst when the noise model cannot run and no personal हा is enrolled', () => {
+    const blocked = decideCascade({
+      ...ready,
+      yamnetStatus: 'unavailable',
+      enrolled: 0,
+      score: null,
+      threshold: null,
+    });
+    expect(blocked).toMatchObject({
+      accepted: false,
+      verdict: CASCADE_VERDICTS.unavailable,
+      ranLayer3: false,
+    });
+    const guarded = decideCascade({ ...ready, yamnetStatus: 'unavailable', score: 0.9, threshold: 0.5 });
+    expect(guarded).toMatchObject({ accepted: true, verdict: CASCADE_VERDICTS.accept, ranLayer3: true });
+  });
+
+  it('keeps Level-1 open when YAMNet is switched off and closed while it is still loading', () => {
+    const off = decideCascade({
+      ...ready,
+      yamnetStatus: 'disabled',
+      enrolled: 0,
+      score: null,
+      threshold: null,
+    });
+    expect(off).toMatchObject({ accepted: true, verdict: CASCADE_VERDICTS.accept, ranLayer3: false });
+    const loading = decideCascade({
+      ...ready,
+      yamnetStatus: 'loading',
+      enrolled: 0,
+      score: null,
+      threshold: null,
+    });
+    expect(loading).toMatchObject({ accepted: false, verdict: CASCADE_VERDICTS.unavailable, ranLayer3: false });
   });
 });
 

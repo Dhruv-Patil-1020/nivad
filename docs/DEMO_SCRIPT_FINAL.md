@@ -1,13 +1,13 @@
 # Demo script (final), target 2:50, hard limit 3:00
 
-You narrate and screen-record this yourself. Do not run `scripts/build-demo.mjs`: its English Piper narration does not match the voice-first story.
+You narrate and screen-record this yourself, from this working tree. Do not run `scripts/build-demo.mjs`: its English Piper narration does not match the voice-first story. The uploaded video https://youtu.be/pQbZhefsIHA is the 30 Nov 2026 take. It was not re-recorded on 8 Dec 2026, and it can still show a second **हा** confirming. This script is the current flow. A new take is still to be recorded.
 
 **Rules for the take**
 - The person answering is a **role-played adult volunteer**, captioned "Role-played. Not a patient."
-- Optional short real-use clip of Aaba (see "Real-use clip"). Only with family consent, hands and screen only.
+- Optional short real-use clip (see "Real-use clip"). Only with family consent, hands and screen only.
 - Every app action shown is real. The core take (0:35–1:35) is **one continuous recording with no cuts**.
 - If a sound is missed on camera, keep it. Say it again, or tap instead.
-- Say **"it can't yet tell हा from a cough"** in exactly those words once, in the technical part. The README uses the same sentence.
+- Do not say that a second sound confirms, and do not say that no model runs. Say that **हो** confirms, and that an on-device model can reject some coughs and television sounds and was measured on one household's files, not in a clinic.
 
 ## Equipment
 - MacBook with Chrome, quiet room. TV and fan off, phone on silent, other tabs closed.
@@ -21,8 +21,8 @@ You narrate and screen-record this yourself. Do not run `scripts/build-demo.mjs`
 2. **Check voice is the mode.** The home screen mode line must read **आवाजाने निवड — खात्री घरच्यांकडून**. If it reads **स्पर्शाने निवड**, open **सेटिंग्ज** and pick the voice option, or tap **आवाज पुन्हा वापरा** if it is on the home screen.
 3. Narrow the Chrome window to about 430 px wide, or use DevTools → device toolbar → a 412×915 phone, so the screens look like a phone.
 4. Optional: **सेटिंग्ज → पुन्हा कॅलिब्रेट करा** with the volunteer (3 seconds of quiet, then "हा" three times). A weak result can save touch mode, so go back to the home screen and check the mode line again.
-5. The demo pictures are neutral household items. **मुलगा**, **सून** and **नातू** stay icons in this build. Do not add real family photos for the recording unless the family agrees.
-6. Volume high enough to hear the Marathi clips. Do one dry run, then reload the page so the take starts clean.
+5. Pictures are off on a first visit (`photosEnabled: false`). If the take should show the stick, open **सेटिंग्ज**, set **फोटो दाखवा** to **मध्यम**, and go back. **मुलगा**, **सून** and **नातू** stay icons. Do not add real family photos unless the family agrees.
+6. Volume high enough to hear the Marathi clips. Do one dry run, then reload the page so the take starts clean. After a reload, check that photos are still on if you turned them on. Settings persist in this browser.
 
 ## Script with timings
 
@@ -41,13 +41,13 @@ On screen: the home screen. Point at **सगळं विचारा — स�
 ### 0:35–1:35 · One continuous take: the core flow (no cuts)
 
 1. Tap **सगळं विचारा — सुरू करा**. Allow the microphone.
-2. Nivad speaks **काय हवंय?**, then the first category, **वापरायची वस्तू**. The voice panel shows moving bars and **बोलतोय…**, then **ऐकतोय…** while the microphone listens.
-3. The volunteer says "**हा**" while **वापरायची वस्तू** is on screen. The panel shows **ऐकलं**, and Nivad opens the category.
+2. Nivad speaks **काय हवंय?**, then **तातडीचं**, **आज**, **काही ऐकलं का?**, **शरीर**, and **गरजा**. The screen shows **बोलतोय…**, then **ऐकतोय…** while the microphone listens. Let the first four pass. Do not answer on **तातडीचं** unless you mean the call bell.
+3. The volunteer says "**हा**" while **गरजा** is on screen. The screen shows **ऐकलं**, and Nivad opens that list.
    - Voice-over (quietly): "A sound only marks a possible choice."
 4. Items are spoken, one at a time. When **काठी** is on screen, the volunteer says "**हा**".
-5. The photo shows **हे?** and the panel shows **ऐकलं**. Nivad then reads back **काठी… बरोबर?** and the buttons **नाही**, **हो**, **थांबा** appear.
+5. The screen shows **हे?** (and the picture, if you turned photos on). Nivad then reads back **काठी… बरोबर?** and the buttons **नाही**, **हो**, **थांबा** appear.
    - Voice-over: "It reads it back before anything counts."
-6. The volunteer says "**हा**" again, or you tap **हो**. Either one finishes the choice.
+6. You tap **हो**. If the volunteer says "**हा**" again, keep it: the screen says **दुसरा हा: नाकारलं — खात्रीसाठी हो दाबा** and the choice is not stored until **हो**.
 7. The result shows **काठी**, the banner **घरच्यांना कळवलं**, and **आबांनी हे निवडलं**.
    - Voice-over: "From 'what do you want?' to the right thing, without guessing."
 
@@ -55,7 +55,7 @@ The photo card does not move between steps 5 and 7. The bars keep moving the who
 
 ### 1:35–1:55 · "No" and "something else" (touch is fine here)
 
-1. Tap **पुन्हा विचारा**. On the category screen, say or tap **वापरायची वस्तू**, then **चष्मा**.
+1. Tap **पुन्हा विचारा**. On the category screen, say or tap **गरजा**, then **चष्मा**.
 2. At the read-back, tap **नाही**. The screen says **ठीक आहे, पुढे पाहू** and the next item follows.
    - Voice-over: "A 'no' is respected. Waiting never confirms."
 3. Tap **थांबा**: everything stops and you are back home.
@@ -67,13 +67,13 @@ The photo card does not move between steps 5 and 7. The bars keep moving the who
 
 1. Tap **गॅलरीमधून** and pick `public/demo/shawl.jpg` (no faces).
 2. Type **शाल**.
-3. Choose **वापरायची वस्तू**.
+3. Choose **गरजा**.
 4. Tap **रेकॉर्ड करा**, say "शाल", then **ऐका**.
 5. Tap **जतन करा**. The item appears in the list with the badge **घरचा आवाज**.
 
 ### 2:20–2:42 · Technical evidence (terminal + README)
 
-> "It runs with one command, docker compose up. No API keys, no AI model, no account. Everything stays in the browser. The detector hears a sound, not words. It can't yet tell हा from a cough, so we're testing it at home with Aaba now."
+> "It runs with one command, docker compose up. No API keys, no account. The list and the microphone stay in the browser. An on-device model can set aside some coughs and television sounds. On one household's recorded files it did not catch every cough, and it did not tell two speakers apart. The bedside count is not done. A second हा does not confirm. The person beside him taps हो."
 
 On screen:
 - Terminal with `docker compose up --build` and the container healthy.
@@ -117,15 +117,15 @@ Total 2:55. Cut shot 4's optional step first if you run long.
 00:13 What if communication didn't begin with guessing?
 00:18 Nivad (निवड): it speaks a person's own things in Marathi.
 00:26 He answers with one sound: हा. Family can always tap.
-00:35 [Nivad, in Marathi] "What do you want?" … "Things to use"
+00:35 [Nivad, in Marathi] "What do you want?" … then the call bell, today, and needs
 00:44 A sound only marks a possible choice.
 00:55 [Nivad] "Walking stick… right?"
 01:05 It reads back before anything counts.
 01:20 Result: "Aaba chose this."
 01:35 A "no" is respected. Waiting never confirms.
 01:55 Families add their own things: photo, Marathi name, family voice.
-02:20 One command: docker compose up. No API keys. No AI model.
-02:30 It can't yet tell हा from a cough.
+02:20 One command: docker compose up. No API keys. Audio stays on the phone.
+02:30 One household's files. Not every cough. हो confirms. Not a clinic.
 02:42 Nivad: one familiar choice at a time.
 02:50 Role-played demo. Not clinical validation.
 ```
@@ -145,13 +145,13 @@ The number must be **≤ 180** (seconds). Aim for 165–175.
 - **Description:**
 
 ```text
-Nivad helps someone who understands but cannot name what they want. It speaks their own things in Marathi, one at a time, and they answer with one sound ("हा") or one tap. A second sound at the read-back, or a tap on "हो", finishes the choice.
+Nivad helps someone who understands but cannot name what they want. It speaks their own things in Marathi, one at a time, and they answer with one sound ("हा") or one tap. The person beside them taps "हो" to finish the choice. A second "हा" is ignored. Silence does not confirm.
 
 Code (public): https://github.com/Dhruv-Patil-1020/nivad
-Live link: https://dhruv-patil-1020.github.io/nivad/
+Live link: https://dhruv-patil-1020.github.io/nivad/ (the 30 Nov 2026 publish; a newer local tree may not be what that URL serves)
 Run locally: docker compose up --build, then open http://localhost:3000 (no API keys, no .env).
 
-It can't yet tell हा from a cough. Role-played demo with an adult volunteer. Not a patient, not clinical validation. Nivad is a communication aid, not therapy or treatment.
+An on-device model runs from files on the phone. A single-household offline recording is not clinical validation. Role-played demo with an adult volunteer. Not a patient. Nivad is a communication aid, not therapy or treatment.
 Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon, Round 2. Prompts dictated with Wispr Flow.
 ```
 

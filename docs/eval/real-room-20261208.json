@@ -1,0 +1,2788 @@
+{
+  "session": "real-room-20261208",
+  "disclaimer": "n = 1 intended beneficiary (beneficiary-01), n = 1 household speaker (household-01), 1 bedroom. Single-household offline WAV engineering benchmark. No live Chrome WebRTC noiseSuppression in the offline replay. Not clinical validation or multi-household efficacy.",
+  "dedup": {
+    "sourceFiles": 13,
+    "uniqueSha256": 13,
+    "byteDuplicatePairs": 0
+  },
+  "segmentation": {
+    "frameMs": 20,
+    "quietRoomGateDb": -35,
+    "tvOnExcursionDb": -20,
+    "tvBedOverP20Db": 8,
+    "quietFrameMaxDb": -55,
+    "minRegionMs": 80,
+    "hangMs": 100,
+    "note": "TV-off speech and coughs use -35 dBFS. TV-on household vocalizations use -20 dBFS because the TV bed is near -30 dBFS. TV+fan events are 8 dB over that file p20 and are not labeled as vocalizations. Events under 80 ms are listed and not labeled."
+  },
+  "files": [
+    {
+      "wav": "ben01_ha_01.wav",
+      "speaker": "beneficiary-01",
+      "kind": "intended_ha",
+      "tv": "off",
+      "role": "beneficiary_enroll_primary",
+      "extension": "mp3",
+      "container": "mp3",
+      "codec": "mp3",
+      "sampleRate": 44100,
+      "channels": 1,
+      "durationSec": 7.1,
+      "sha256": "52c589f63ac799aaf61b8298dc4795024ab442e65860bdb4aca21018e6df6e4c",
+      "gateDb": -35,
+      "p20Db": -60.6,
+      "maxDb": -10.8,
+      "labeledRegions": 5,
+      "regions": [
+        {
+          "startMs": 520,
+          "endMs": 820,
+          "durationMs": 300,
+          "peakDb": -11.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 1880,
+          "endMs": 2160,
+          "durationMs": 280,
+          "peakDb": -12.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 3220,
+          "endMs": 3560,
+          "durationMs": 340,
+          "peakDb": -13.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 4680,
+          "endMs": 5020,
+          "durationMs": 340,
+          "peakDb": -12.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 6060,
+          "endMs": 6400,
+          "durationMs": 340,
+          "peakDb": -10.8,
+          "mergedParts": 1
+        }
+      ],
+      "droppedShort": [],
+      "enrollmentTakes": 5
+    },
+    {
+      "wav": "ben01_ha_02.wav",
+      "speaker": "beneficiary-01",
+      "kind": "intended_ha",
+      "tv": "off",
+      "role": "beneficiary_test",
+      "extension": "m4a",
+      "container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "codec": "aac",
+      "sampleRate": 44100,
+      "channels": 1,
+      "durationSec": 2.3,
+      "sha256": "70bb5c0997b421094a856c6098e7f5f63da28ff4f52036ab1ef22e2a1dd041a5",
+      "gateDb": -35,
+      "p20Db": -91.3,
+      "maxDb": -8.8,
+      "labeledRegions": 2,
+      "regions": [
+        {
+          "startMs": 140,
+          "endMs": 360,
+          "durationMs": 220,
+          "peakDb": -12.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 560,
+          "endMs": 1160,
+          "durationMs": 600,
+          "peakDb": -8.8,
+          "mergedParts": 1
+        }
+      ],
+      "droppedShort": [],
+      "enrollmentTakes": 0
+    },
+    {
+      "wav": "ben01_ha_03.wav",
+      "speaker": "beneficiary-01",
+      "kind": "intended_ha",
+      "tv": "off",
+      "role": "beneficiary_test",
+      "extension": "m4a",
+      "container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "codec": "aac",
+      "sampleRate": 44100,
+      "channels": 1,
+      "durationSec": 2.6,
+      "sha256": "9c84d8ae41a86bee0d5361d13eae804b91c2346663d1cbc4c5e57aca7b85d4a5",
+      "gateDb": -35,
+      "p20Db": -54.3,
+      "maxDb": -8.2,
+      "labeledRegions": 4,
+      "regions": [
+        {
+          "startMs": 440,
+          "endMs": 780,
+          "durationMs": 340,
+          "peakDb": -9.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 1000,
+          "endMs": 1280,
+          "durationMs": 280,
+          "peakDb": -8.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 1520,
+          "endMs": 1780,
+          "durationMs": 260,
+          "peakDb": -9.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 2520,
+          "endMs": 2620,
+          "durationMs": 100,
+          "peakDb": -9.3,
+          "mergedParts": 1
+        }
+      ],
+      "droppedShort": [],
+      "enrollmentTakes": 0
+    },
+    {
+      "wav": "ben01_ha_04.wav",
+      "speaker": "beneficiary-01",
+      "kind": "intended_ha",
+      "tv": "off",
+      "role": "beneficiary_test",
+      "extension": "m4a",
+      "container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "codec": "aac",
+      "sampleRate": 44100,
+      "channels": 1,
+      "durationSec": 5.1,
+      "sha256": "a311dfa1a4af9fb7830e2798b6d4b10f35007a38bec1bbb68210b9cee611bc76",
+      "gateDb": -35,
+      "p20Db": -80.7,
+      "maxDb": -9.2,
+      "labeledRegions": 9,
+      "regions": [
+        {
+          "startMs": 160,
+          "endMs": 440,
+          "durationMs": 280,
+          "peakDb": -13.9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 1300,
+          "endMs": 1600,
+          "durationMs": 300,
+          "peakDb": -10.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 1880,
+          "endMs": 2140,
+          "durationMs": 260,
+          "peakDb": -9.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 2240,
+          "endMs": 2400,
+          "durationMs": 160,
+          "peakDb": -20.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 2740,
+          "endMs": 2940,
+          "durationMs": 200,
+          "peakDb": -10.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 3200,
+          "endMs": 3380,
+          "durationMs": 180,
+          "peakDb": -17.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 3740,
+          "endMs": 3980,
+          "durationMs": 240,
+          "peakDb": -9.9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 4580,
+          "endMs": 4800,
+          "durationMs": 220,
+          "peakDb": -17.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 4900,
+          "endMs": 5100,
+          "durationMs": 200,
+          "peakDb": -18.9,
+          "mergedParts": 1
+        }
+      ],
+      "droppedShort": [],
+      "enrollmentTakes": 9
+    },
+    {
+      "wav": "ben01_ha_05.wav",
+      "speaker": "beneficiary-01",
+      "kind": "intended_ha",
+      "tv": "off",
+      "role": "beneficiary_test",
+      "extension": "m4a",
+      "container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "codec": "aac",
+      "sampleRate": 44100,
+      "channels": 1,
+      "durationSec": 4.5,
+      "sha256": "82b43fed1926dc198220c20b7f87b7338ed795e372050bf18e3739f5b78e2573",
+      "gateDb": -35,
+      "p20Db": -65.7,
+      "maxDb": -7.6,
+      "labeledRegions": 6,
+      "regions": [
+        {
+          "startMs": 420,
+          "endMs": 1080,
+          "durationMs": 660,
+          "peakDb": -8.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 1320,
+          "endMs": 1560,
+          "durationMs": 240,
+          "peakDb": -10.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 1900,
+          "endMs": 2180,
+          "durationMs": 280,
+          "peakDb": -9.9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 2520,
+          "endMs": 2760,
+          "durationMs": 240,
+          "peakDb": -10.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 2900,
+          "endMs": 3140,
+          "durationMs": 240,
+          "peakDb": -9.1,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 3500,
+          "endMs": 3800,
+          "durationMs": 300,
+          "peakDb": -7.6,
+          "mergedParts": 1
+        }
+      ],
+      "droppedShort": [
+        {
+          "startMs": 4380,
+          "endMs": 4440,
+          "durationMs": 60,
+          "peakDb": -13.7
+        }
+      ],
+      "enrollmentTakes": 0
+    },
+    {
+      "wav": "ben01_long_01.wav",
+      "speaker": "beneficiary-01",
+      "kind": "sustained_call_bell",
+      "tv": "off",
+      "role": "call_bell_eval",
+      "extension": "mp3",
+      "container": "mp3",
+      "codec": "mp3",
+      "sampleRate": 44100,
+      "channels": 1,
+      "durationSec": 6.8,
+      "sha256": "3741fabfe893a46fc921fdd60eb00a9ae0bce1d14a381254a9a7b22b1c8b7c23",
+      "gateDb": -35,
+      "p20Db": -27.5,
+      "maxDb": -11.2,
+      "labeledRegions": 1,
+      "regions": [
+        {
+          "startMs": 700,
+          "endMs": 6300,
+          "durationMs": 5600,
+          "peakDb": -11.2,
+          "mergedParts": 1
+        }
+      ],
+      "droppedShort": [],
+      "enrollmentTakes": 0
+    },
+    {
+      "wav": "dist_cough_01.wav",
+      "speaker": "room",
+      "kind": "cough_throat",
+      "tv": "off",
+      "role": "distractor_neg",
+      "extension": "mp3",
+      "container": "mp3",
+      "codec": "mp3",
+      "sampleRate": 44100,
+      "channels": 1,
+      "durationSec": 11.6,
+      "sha256": "c657d3990e5c69a7b25aef58bdb8c8daea88574cf06f261faea0e27302d1eeaf",
+      "gateDb": -35,
+      "p20Db": -53.3,
+      "maxDb": -5.2,
+      "labeledRegions": 5,
+      "regions": [
+        {
+          "startMs": 1060,
+          "endMs": 2780,
+          "durationMs": 1720,
+          "peakDb": -5.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 3200,
+          "endMs": 4880,
+          "durationMs": 1680,
+          "peakDb": -9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 5540,
+          "endMs": 7200,
+          "durationMs": 1660,
+          "peakDb": -5.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 7900,
+          "endMs": 9520,
+          "durationMs": 1620,
+          "peakDb": -6.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 10220,
+          "endMs": 11500,
+          "durationMs": 1280,
+          "peakDb": -5.8,
+          "mergedParts": 1
+        }
+      ],
+      "droppedShort": [],
+      "enrollmentTakes": 0
+    },
+    {
+      "wav": "dist_cough_02.wav",
+      "speaker": "room",
+      "kind": "cough_throat",
+      "tv": "off",
+      "role": "distractor_neg",
+      "extension": "mp3",
+      "container": "mp3",
+      "codec": "mp3",
+      "sampleRate": 44100,
+      "channels": 1,
+      "durationSec": 11.8,
+      "sha256": "e7e5d2c6231b79ecb8e41763083e14452cd27e8e90ab4c7069319f057634e9d2",
+      "gateDb": -35,
+      "p20Db": -62,
+      "maxDb": -7.5,
+      "labeledRegions": 7,
+      "regions": [
+        {
+          "startMs": 1300,
+          "endMs": 2160,
+          "durationMs": 860,
+          "peakDb": -11.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 2260,
+          "endMs": 2560,
+          "durationMs": 300,
+          "peakDb": -13.1,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 3380,
+          "endMs": 4360,
+          "durationMs": 980,
+          "peakDb": -8.1,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 4520,
+          "endMs": 4940,
+          "durationMs": 420,
+          "peakDb": -11.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 5820,
+          "endMs": 7160,
+          "durationMs": 1340,
+          "peakDb": -7.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 8160,
+          "endMs": 9540,
+          "durationMs": 1380,
+          "peakDb": -10.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 10320,
+          "endMs": 11700,
+          "durationMs": 1380,
+          "peakDb": -10.8,
+          "mergedParts": 1
+        }
+      ],
+      "droppedShort": [],
+      "enrollmentTakes": 0
+    },
+    {
+      "wav": "dist_tv_01.wav",
+      "speaker": "room",
+      "kind": "tv_fan",
+      "tv": "on",
+      "role": "distractor_neg",
+      "extension": "mp3",
+      "container": "mp3",
+      "codec": "mp3",
+      "sampleRate": 44100,
+      "channels": 1,
+      "durationSec": 61.1,
+      "sha256": "0e3698ab7792c1c404d2ccbcee933cdbe346da5aafff7d33b246afff9210cf3c",
+      "gateDb": -23.3,
+      "p20Db": -31.3,
+      "maxDb": -5.6,
+      "labeledRegions": 55,
+      "regions": [
+        {
+          "startMs": 200,
+          "endMs": 820,
+          "durationMs": 620,
+          "peakDb": -15.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 1200,
+          "endMs": 1360,
+          "durationMs": 160,
+          "peakDb": -20.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 2140,
+          "endMs": 2740,
+          "durationMs": 600,
+          "peakDb": -13.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 3140,
+          "endMs": 3420,
+          "durationMs": 280,
+          "peakDb": -14.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 3860,
+          "endMs": 3980,
+          "durationMs": 120,
+          "peakDb": -21.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 5220,
+          "endMs": 5320,
+          "durationMs": 100,
+          "peakDb": -21.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 5500,
+          "endMs": 5880,
+          "durationMs": 380,
+          "peakDb": -10,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 6000,
+          "endMs": 6480,
+          "durationMs": 480,
+          "peakDb": -12.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 6600,
+          "endMs": 7180,
+          "durationMs": 580,
+          "peakDb": -18,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 11160,
+          "endMs": 11960,
+          "durationMs": 800,
+          "peakDb": -10.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 12200,
+          "endMs": 12920,
+          "durationMs": 720,
+          "peakDb": -8.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 13180,
+          "endMs": 13680,
+          "durationMs": 500,
+          "peakDb": -9.9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 14000,
+          "endMs": 14240,
+          "durationMs": 240,
+          "peakDb": -12.1,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 14480,
+          "endMs": 14580,
+          "durationMs": 100,
+          "peakDb": -16.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 14780,
+          "endMs": 16140,
+          "durationMs": 1360,
+          "peakDb": -7.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 16680,
+          "endMs": 16760,
+          "durationMs": 80,
+          "peakDb": -16.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 17120,
+          "endMs": 17420,
+          "durationMs": 300,
+          "peakDb": -8.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 17840,
+          "endMs": 18020,
+          "durationMs": 180,
+          "peakDb": -14,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 18340,
+          "endMs": 18600,
+          "durationMs": 260,
+          "peakDb": -12.1,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 19360,
+          "endMs": 20080,
+          "durationMs": 720,
+          "peakDb": -9.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 20440,
+          "endMs": 22980,
+          "durationMs": 2540,
+          "peakDb": -8.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 23200,
+          "endMs": 24900,
+          "durationMs": 1700,
+          "peakDb": -9.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 25160,
+          "endMs": 26080,
+          "durationMs": 920,
+          "peakDb": -9.9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 26500,
+          "endMs": 27960,
+          "durationMs": 1460,
+          "peakDb": -8.9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 28160,
+          "endMs": 29040,
+          "durationMs": 880,
+          "peakDb": -6.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 29140,
+          "endMs": 29480,
+          "durationMs": 340,
+          "peakDb": -12.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 29660,
+          "endMs": 30500,
+          "durationMs": 840,
+          "peakDb": -13.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 30680,
+          "endMs": 30920,
+          "durationMs": 240,
+          "peakDb": -17.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 31340,
+          "endMs": 31960,
+          "durationMs": 620,
+          "peakDb": -13.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 32100,
+          "endMs": 32880,
+          "durationMs": 780,
+          "peakDb": -6.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 33020,
+          "endMs": 33520,
+          "durationMs": 500,
+          "peakDb": -13.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 34040,
+          "endMs": 34460,
+          "durationMs": 420,
+          "peakDb": -9.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 34720,
+          "endMs": 34800,
+          "durationMs": 80,
+          "peakDb": -21,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 35000,
+          "endMs": 36600,
+          "durationMs": 1600,
+          "peakDb": -8.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 36740,
+          "endMs": 36820,
+          "durationMs": 80,
+          "peakDb": -16.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 36940,
+          "endMs": 37400,
+          "durationMs": 460,
+          "peakDb": -16.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 37520,
+          "endMs": 38660,
+          "durationMs": 1140,
+          "peakDb": -14,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 38760,
+          "endMs": 38880,
+          "durationMs": 120,
+          "peakDb": -19.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 39260,
+          "endMs": 40300,
+          "durationMs": 1040,
+          "peakDb": -12.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 41000,
+          "endMs": 41840,
+          "durationMs": 840,
+          "peakDb": -5.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 42040,
+          "endMs": 42140,
+          "durationMs": 100,
+          "peakDb": -17.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 42400,
+          "endMs": 42880,
+          "durationMs": 480,
+          "peakDb": -12,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 42980,
+          "endMs": 43700,
+          "durationMs": 720,
+          "peakDb": -11,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 43840,
+          "endMs": 46000,
+          "durationMs": 2160,
+          "peakDb": -7.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 46720,
+          "endMs": 47660,
+          "durationMs": 940,
+          "peakDb": -5.9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 48900,
+          "endMs": 49100,
+          "durationMs": 200,
+          "peakDb": -17.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 49200,
+          "endMs": 50280,
+          "durationMs": 1080,
+          "peakDb": -10.9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 51000,
+          "endMs": 51220,
+          "durationMs": 220,
+          "peakDb": -7.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 51320,
+          "endMs": 52220,
+          "durationMs": 900,
+          "peakDb": -7.1,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 52420,
+          "endMs": 54500,
+          "durationMs": 2080,
+          "peakDb": -5.9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 55160,
+          "endMs": 57560,
+          "durationMs": 2400,
+          "peakDb": -6.9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 57920,
+          "endMs": 58280,
+          "durationMs": 360,
+          "peakDb": -12.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 58460,
+          "endMs": 59720,
+          "durationMs": 1260,
+          "peakDb": -6.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 60000,
+          "endMs": 60140,
+          "durationMs": 140,
+          "peakDb": -20,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 60260,
+          "endMs": 61000,
+          "durationMs": 740,
+          "peakDb": -6.9,
+          "mergedParts": 1
+        }
+      ],
+      "droppedShort": [
+        {
+          "startMs": 940,
+          "endMs": 1000,
+          "durationMs": 60,
+          "peakDb": -19
+        },
+        {
+          "startMs": 1580,
+          "endMs": 1600,
+          "durationMs": 20,
+          "peakDb": -22.8
+        },
+        {
+          "startMs": 1760,
+          "endMs": 1820,
+          "durationMs": 60,
+          "peakDb": -21
+        },
+        {
+          "startMs": 1960,
+          "endMs": 2020,
+          "durationMs": 60,
+          "peakDb": -16.1
+        },
+        {
+          "startMs": 2860,
+          "endMs": 2880,
+          "durationMs": 20,
+          "peakDb": -23.3
+        },
+        {
+          "startMs": 3700,
+          "endMs": 3720,
+          "durationMs": 20,
+          "peakDb": -22
+        },
+        {
+          "startMs": 4160,
+          "endMs": 4200,
+          "durationMs": 40,
+          "peakDb": -17.6
+        },
+        {
+          "startMs": 4400,
+          "endMs": 4460,
+          "durationMs": 60,
+          "peakDb": -20
+        },
+        {
+          "startMs": 7480,
+          "endMs": 7520,
+          "durationMs": 40,
+          "peakDb": -20.9
+        },
+        {
+          "startMs": 7720,
+          "endMs": 7740,
+          "durationMs": 20,
+          "peakDb": -23
+        },
+        {
+          "startMs": 7920,
+          "endMs": 7940,
+          "durationMs": 20,
+          "peakDb": -22.2
+        },
+        {
+          "startMs": 8140,
+          "endMs": 8160,
+          "durationMs": 20,
+          "peakDb": -21.6
+        },
+        {
+          "startMs": 8360,
+          "endMs": 8380,
+          "durationMs": 20,
+          "peakDb": -23.3
+        },
+        {
+          "startMs": 16900,
+          "endMs": 16920,
+          "durationMs": 20,
+          "peakDb": -22.3
+        },
+        {
+          "startMs": 20320,
+          "endMs": 20340,
+          "durationMs": 20,
+          "peakDb": -18.8
+        }
+      ],
+      "enrollmentTakes": 0
+    },
+    {
+      "wav": "dist_tv_02.wav",
+      "speaker": "room",
+      "kind": "tv_fan",
+      "tv": "on",
+      "role": "distractor_neg",
+      "extension": "mp3",
+      "container": "mp3",
+      "codec": "mp3",
+      "sampleRate": 44100,
+      "channels": 1,
+      "durationSec": 28.1,
+      "sha256": "cd0696782f5b47ee65cd50d40c53042ecf40ce07d2ab162ddb59bc53cd659b36",
+      "gateDb": -23.7,
+      "p20Db": -31.7,
+      "maxDb": -6.1,
+      "labeledRegions": 27,
+      "regions": [
+        {
+          "startMs": 280,
+          "endMs": 460,
+          "durationMs": 180,
+          "peakDb": -18.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 600,
+          "endMs": 820,
+          "durationMs": 220,
+          "peakDb": -17.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 1000,
+          "endMs": 1680,
+          "durationMs": 680,
+          "peakDb": -7.1,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 2280,
+          "endMs": 2360,
+          "durationMs": 80,
+          "peakDb": -21.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 3040,
+          "endMs": 4660,
+          "durationMs": 1620,
+          "peakDb": -6.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 4760,
+          "endMs": 6140,
+          "durationMs": 1380,
+          "peakDb": -8.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 6540,
+          "endMs": 6900,
+          "durationMs": 360,
+          "peakDb": -11.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 7400,
+          "endMs": 8480,
+          "durationMs": 1080,
+          "peakDb": -10.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 8940,
+          "endMs": 9660,
+          "durationMs": 720,
+          "peakDb": -11.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 9780,
+          "endMs": 10020,
+          "durationMs": 240,
+          "peakDb": -19.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 10220,
+          "endMs": 11460,
+          "durationMs": 1240,
+          "peakDb": -8.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 11580,
+          "endMs": 11740,
+          "durationMs": 160,
+          "peakDb": -17.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 11920,
+          "endMs": 12980,
+          "durationMs": 1060,
+          "peakDb": -13,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 13340,
+          "endMs": 13420,
+          "durationMs": 80,
+          "peakDb": -22.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 14320,
+          "endMs": 14560,
+          "durationMs": 240,
+          "peakDb": -9.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 15480,
+          "endMs": 16120,
+          "durationMs": 640,
+          "peakDb": -8.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 16360,
+          "endMs": 16840,
+          "durationMs": 480,
+          "peakDb": -11.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 17300,
+          "endMs": 17800,
+          "durationMs": 500,
+          "peakDb": -11.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 18700,
+          "endMs": 19440,
+          "durationMs": 740,
+          "peakDb": -6.1,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 19860,
+          "endMs": 20200,
+          "durationMs": 340,
+          "peakDb": -17.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 20560,
+          "endMs": 20820,
+          "durationMs": 260,
+          "peakDb": -8.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 20940,
+          "endMs": 22100,
+          "durationMs": 1160,
+          "peakDb": -9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 22500,
+          "endMs": 23560,
+          "durationMs": 1060,
+          "peakDb": -10.1,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 23800,
+          "endMs": 24020,
+          "durationMs": 220,
+          "peakDb": -13.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 24120,
+          "endMs": 25320,
+          "durationMs": 1200,
+          "peakDb": -10.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 26020,
+          "endMs": 26220,
+          "durationMs": 200,
+          "peakDb": -14,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 26800,
+          "endMs": 27820,
+          "durationMs": 1020,
+          "peakDb": -12.7,
+          "mergedParts": 1
+        }
+      ],
+      "droppedShort": [
+        {
+          "startMs": 6260,
+          "endMs": 6320,
+          "durationMs": 60,
+          "peakDb": -20.1
+        },
+        {
+          "startMs": 23680,
+          "endMs": 23700,
+          "durationMs": 20,
+          "peakDb": -23.4
+        },
+        {
+          "startMs": 25660,
+          "endMs": 25720,
+          "durationMs": 60,
+          "peakDb": -21.3
+        },
+        {
+          "startMs": 27920,
+          "endMs": 27980,
+          "durationMs": 60,
+          "peakDb": -21.3
+        }
+      ],
+      "enrollmentTakes": 0
+    },
+    {
+      "wav": "hh01_ha_tvoff_01.wav",
+      "speaker": "household-01",
+      "kind": "other_speaker_ha",
+      "tv": "off",
+      "role": "cross_speaker_neg",
+      "extension": "mp3",
+      "container": "mp3",
+      "codec": "mp3",
+      "sampleRate": 44100,
+      "channels": 1,
+      "durationSec": 14.1,
+      "sha256": "93985b11eaa897897fbb83167b264942ed463c0e52155d00e5ae4272308b32d1",
+      "gateDb": -35,
+      "p20Db": -74.8,
+      "maxDb": -11.3,
+      "labeledRegions": 10,
+      "regions": [
+        {
+          "startMs": 1260,
+          "endMs": 1860,
+          "durationMs": 600,
+          "peakDb": -11.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 2540,
+          "endMs": 3240,
+          "durationMs": 700,
+          "peakDb": -11.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 3880,
+          "endMs": 4480,
+          "durationMs": 600,
+          "peakDb": -13.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 5180,
+          "endMs": 5860,
+          "durationMs": 680,
+          "peakDb": -12.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 6580,
+          "endMs": 7200,
+          "durationMs": 620,
+          "peakDb": -12.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 8220,
+          "endMs": 8780,
+          "durationMs": 560,
+          "peakDb": -12.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 9480,
+          "endMs": 10040,
+          "durationMs": 560,
+          "peakDb": -12.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 10720,
+          "endMs": 11280,
+          "durationMs": 560,
+          "peakDb": -12,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 12000,
+          "endMs": 12560,
+          "durationMs": 560,
+          "peakDb": -11.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 13200,
+          "endMs": 13540,
+          "durationMs": 340,
+          "peakDb": -11.9,
+          "mergedParts": 1
+        }
+      ],
+      "droppedShort": [],
+      "enrollmentTakes": 10
+    },
+    {
+      "wav": "hh01_ha_tvon_01.wav",
+      "speaker": "household-01",
+      "kind": "other_speaker_ha",
+      "tv": "on",
+      "role": "cross_speaker_neg",
+      "extension": "mp3",
+      "container": "mp3",
+      "codec": "mp3",
+      "sampleRate": 44100,
+      "channels": 1,
+      "durationSec": 14.5,
+      "sha256": "8054ce3ddad7282a3544c2f14c5e2bfc09df5c3c1f6bab0a71bcb2d76517f32f",
+      "gateDb": -20,
+      "p20Db": -27.3,
+      "maxDb": -6.4,
+      "labeledRegions": 19,
+      "regions": [
+        {
+          "startMs": 540,
+          "endMs": 1060,
+          "durationMs": 520,
+          "peakDb": -11,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 1400,
+          "endMs": 1640,
+          "durationMs": 240,
+          "peakDb": -11.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 1920,
+          "endMs": 2060,
+          "durationMs": 140,
+          "peakDb": -14.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 2200,
+          "endMs": 3060,
+          "durationMs": 860,
+          "peakDb": -9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 3680,
+          "endMs": 4040,
+          "durationMs": 360,
+          "peakDb": -8.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 4220,
+          "endMs": 4560,
+          "durationMs": 340,
+          "peakDb": -13.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 4720,
+          "endMs": 5380,
+          "durationMs": 660,
+          "peakDb": -11.1,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 5680,
+          "endMs": 6000,
+          "durationMs": 320,
+          "peakDb": -12.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 6700,
+          "endMs": 6780,
+          "durationMs": 80,
+          "peakDb": -19.1,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 6880,
+          "endMs": 7360,
+          "durationMs": 480,
+          "peakDb": -11.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 7560,
+          "endMs": 7680,
+          "durationMs": 120,
+          "peakDb": -14.7,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 7900,
+          "endMs": 8060,
+          "durationMs": 160,
+          "peakDb": -12.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 8560,
+          "endMs": 8880,
+          "durationMs": 320,
+          "peakDb": -11.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 9020,
+          "endMs": 10160,
+          "durationMs": 1140,
+          "peakDb": -12,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 10600,
+          "endMs": 10840,
+          "durationMs": 240,
+          "peakDb": -14.2,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 10980,
+          "endMs": 11400,
+          "durationMs": 420,
+          "peakDb": -11.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 11960,
+          "endMs": 12160,
+          "durationMs": 200,
+          "peakDb": -15.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 12260,
+          "endMs": 12580,
+          "durationMs": 320,
+          "peakDb": -11.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 13460,
+          "endMs": 14320,
+          "durationMs": 860,
+          "peakDb": -6.4,
+          "mergedParts": 1
+        }
+      ],
+      "droppedShort": [
+        {
+          "startMs": 1740,
+          "endMs": 1760,
+          "durationMs": 20,
+          "peakDb": -19.5
+        },
+        {
+          "startMs": 5480,
+          "endMs": 5500,
+          "durationMs": 20,
+          "peakDb": -19.8
+        },
+        {
+          "startMs": 6220,
+          "endMs": 6260,
+          "durationMs": 40,
+          "peakDb": -19.2
+        },
+        {
+          "startMs": 8180,
+          "endMs": 8220,
+          "durationMs": 40,
+          "peakDb": -16
+        },
+        {
+          "startMs": 10420,
+          "endMs": 10480,
+          "durationMs": 60,
+          "peakDb": -16.8
+        }
+      ],
+      "enrollmentTakes": 0
+    },
+    {
+      "wav": "hh01_ha_tvon_02.wav",
+      "speaker": "household-01",
+      "kind": "other_speaker_ha",
+      "tv": "on",
+      "role": "cross_speaker_neg",
+      "extension": "mp3",
+      "container": "mp3",
+      "codec": "mp3",
+      "sampleRate": 44100,
+      "channels": 1,
+      "durationSec": 14.1,
+      "sha256": "f31b7a53823fa2f89acaa91ddb387425b65b600dd3cf441f11159d2746318bb0",
+      "gateDb": -20,
+      "p20Db": -27.9,
+      "maxDb": -6.9,
+      "labeledRegions": 17,
+      "regions": [
+        {
+          "startMs": 240,
+          "endMs": 540,
+          "durationMs": 300,
+          "peakDb": -12.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 1020,
+          "endMs": 2220,
+          "durationMs": 1200,
+          "peakDb": -8.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 2480,
+          "endMs": 2840,
+          "durationMs": 360,
+          "peakDb": -12.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 3000,
+          "endMs": 3540,
+          "durationMs": 540,
+          "peakDb": -13.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 4240,
+          "endMs": 4840,
+          "durationMs": 600,
+          "peakDb": -13.9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 5100,
+          "endMs": 5280,
+          "durationMs": 180,
+          "peakDb": -10.9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 5560,
+          "endMs": 6420,
+          "durationMs": 860,
+          "peakDb": -6.9,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 6680,
+          "endMs": 7460,
+          "durationMs": 780,
+          "peakDb": -10.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 7580,
+          "endMs": 7680,
+          "durationMs": 100,
+          "peakDb": -13.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 7860,
+          "endMs": 8020,
+          "durationMs": 160,
+          "peakDb": -10.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 8120,
+          "endMs": 8720,
+          "durationMs": 600,
+          "peakDb": -13.4,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 9420,
+          "endMs": 10000,
+          "durationMs": 580,
+          "peakDb": -13.5,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 10220,
+          "endMs": 10360,
+          "durationMs": 140,
+          "peakDb": -10.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 10720,
+          "endMs": 11240,
+          "durationMs": 520,
+          "peakDb": -13.8,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 11480,
+          "endMs": 11580,
+          "durationMs": 100,
+          "peakDb": -13.6,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 12020,
+          "endMs": 12500,
+          "durationMs": 480,
+          "peakDb": -13.3,
+          "mergedParts": 1
+        },
+        {
+          "startMs": 13080,
+          "endMs": 13600,
+          "durationMs": 520,
+          "peakDb": -13.3,
+          "mergedParts": 1
+        }
+      ],
+      "droppedShort": [
+        {
+          "startMs": 3880,
+          "endMs": 3900,
+          "durationMs": 20,
+          "peakDb": -19.5
+        },
+        {
+          "startMs": 4040,
+          "endMs": 4100,
+          "durationMs": 60,
+          "peakDb": -18.8
+        },
+        {
+          "startMs": 12860,
+          "endMs": 12900,
+          "durationMs": 40,
+          "peakDb": -18.3
+        }
+      ],
+      "enrollmentTakes": 0
+    }
+  ],
+  "splits": [
+    {
+      "id": "A",
+      "question": "beneficiary-01 file-disjoint 3-way ablation",
+      "enrollSources": [
+        "ben01_ha_01.wav"
+      ],
+      "enrollTakes": 5,
+      "testSources": [
+        "ben01_ha_02.wav",
+        "ben01_ha_03.wav",
+        "ben01_ha_04.wav",
+        "ben01_ha_05.wav",
+        "dist_cough_01.wav",
+        "dist_cough_02.wav",
+        "dist_tv_01.wav",
+        "dist_tv_02.wav",
+        "hh01_ha_tvoff_01.wav",
+        "hh01_ha_tvon_01.wav",
+        "hh01_ha_tvon_02.wav"
+      ],
+      "intendedRegions": 21,
+      "distractorFiles": 7,
+      "sourceOverlap": 0
+    },
+    {
+      "id": "B",
+      "question": "codec-matched sensitivity, file-disjoint",
+      "enrollSources": [
+        "ben01_ha_04.wav"
+      ],
+      "enrollTakes": 9,
+      "testSources": [
+        "ben01_ha_01.wav",
+        "ben01_ha_02.wav",
+        "ben01_ha_03.wav",
+        "ben01_ha_05.wav",
+        "dist_cough_01.wav",
+        "dist_cough_02.wav",
+        "dist_tv_01.wav",
+        "dist_tv_02.wav",
+        "hh01_ha_tvoff_01.wav",
+        "hh01_ha_tvon_01.wav",
+        "hh01_ha_tvon_02.wav"
+      ],
+      "intendedRegions": 17,
+      "distractorFiles": 7,
+      "sourceOverlap": 0
+    },
+    {
+      "id": "C",
+      "question": "household-01 TV-off enrollment vs TV-on held-out",
+      "enrollSources": [
+        "hh01_ha_tvoff_01.wav"
+      ],
+      "enrollTakes": 10,
+      "testSources": [
+        "hh01_ha_tvon_01.wav",
+        "hh01_ha_tvon_02.wav",
+        "dist_cough_01.wav",
+        "dist_cough_02.wav",
+        "dist_tv_01.wav",
+        "dist_tv_02.wav"
+      ],
+      "intendedRegions": 36,
+      "distractorFiles": 4,
+      "sourceOverlap": 0
+    }
+  ],
+  "benchmarks": {
+    "a": {
+      "harnessExecution": "PASS",
+      "empiricalAcousticPerformance": "PASS",
+      "scriptRecommendation": "On the real-room clips, adding the personal layer cut false accepts without losing recall against Level-only. That is the better of the three measured settings for this folder. It is not a licence to drop caregiver confirmation.",
+      "problems": [],
+      "leakage": [],
+      "yamnetStatus": "ready",
+      "enrollment": {
+        "sourceFileCount": 5,
+        "enrollmentVectorCount": 5,
+        "layer3": "active",
+        "takes": [
+          "ben01_ha_01_t01.wav",
+          "ben01_ha_01_t02.wav",
+          "ben01_ha_01_t03.wav",
+          "ben01_ha_01_t04.wav",
+          "ben01_ha_01_t05.wav"
+        ],
+        "threshold": 0.9490375654902946,
+        "heldOut": [
+          "ben01_ha_02.wav",
+          "ben01_ha_03.wav",
+          "ben01_ha_04.wav",
+          "ben01_ha_05.wav",
+          "dist_cough_01.wav",
+          "dist_cough_02.wav",
+          "dist_tv_01.wav",
+          "dist_tv_02.wav",
+          "hh01_ha_tvoff_01.wav",
+          "hh01_ha_tvon_01.wav",
+          "hh01_ha_tvon_02.wav"
+        ]
+      },
+      "summary": {
+        "level": {
+          "status": "completed",
+          "tp": 6,
+          "fn": 15,
+          "fp": 13,
+          "tn": 5,
+          "intendedRegions": 21,
+          "distractorClips": 7,
+          "intendedRecall": 0.2857142857142857,
+          "distractorFalseAcceptRate": 0.2857142857142857,
+          "missedVocalizations": 15,
+          "latency": {
+            "p50": 1.7999999523162842,
+            "p95": 13.599999904632568,
+            "completed": 11,
+            "failed": 0
+          }
+        },
+        "yamnet": {
+          "status": "completed",
+          "tp": 6,
+          "fn": 15,
+          "fp": 10,
+          "tn": 5,
+          "intendedRegions": 21,
+          "distractorClips": 7,
+          "intendedRecall": 0.2857142857142857,
+          "distractorFalseAcceptRate": 0.2857142857142857,
+          "missedVocalizations": 15,
+          "latency": {
+            "p50": 6.5,
+            "p95": 28.59999990463257,
+            "completed": 11,
+            "failed": 0
+          }
+        },
+        "personal": {
+          "status": "completed",
+          "tp": 6,
+          "fn": 15,
+          "fp": 4,
+          "tn": 6,
+          "intendedRegions": 21,
+          "distractorClips": 7,
+          "intendedRecall": 0.2857142857142857,
+          "distractorFalseAcceptRate": 0.14285714285714285,
+          "missedVocalizations": 15,
+          "latency": {
+            "p50": 8.900000095367432,
+            "p95": 40.39999985694885,
+            "completed": 11,
+            "failed": 0
+          }
+        }
+      },
+      "worseThanSimplerLayer": [],
+      "clips": [
+        {
+          "wav": "ben01_ha_02.wav",
+          "role": "intended",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 1,
+            "yamnet": 1,
+            "personal": 1
+          },
+          "classes": [
+            {
+              "label": "Groan",
+              "count": 1,
+              "maxScore": 0.33203125
+            }
+          ],
+          "latencyMs": {
+            "level": 1,
+            "yamnet": 28.59999990463257,
+            "personal": 10.300000190734863
+          }
+        },
+        {
+          "wav": "ben01_ha_03.wav",
+          "role": "intended",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 0.6999998092651367,
+            "yamnet": 0.40000009536743164,
+            "personal": 0.40000009536743164
+          }
+        },
+        {
+          "wav": "ben01_ha_04.wav",
+          "role": "intended",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 3,
+            "yamnet": 3,
+            "personal": 3
+          },
+          "classes": [
+            {
+              "label": "Speech",
+              "count": 2,
+              "maxScore": 0.96875
+            },
+            {
+              "label": "Grunt",
+              "count": 1,
+              "maxScore": 0.5859375
+            }
+          ],
+          "latencyMs": {
+            "level": 1.2000000476837158,
+            "yamnet": 10.699999809265137,
+            "personal": 27.299999952316284
+          }
+        },
+        {
+          "wav": "ben01_ha_05.wav",
+          "role": "intended",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 2,
+            "yamnet": 2,
+            "personal": 2
+          },
+          "classes": [
+            {
+              "label": "Speech",
+              "count": 2,
+              "maxScore": 0.91796875
+            }
+          ],
+          "latencyMs": {
+            "level": 0.7000000476837158,
+            "yamnet": 6.5,
+            "personal": 9.099999904632568
+          }
+        },
+        {
+          "wav": "dist_cough_01.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 1.7000000476837158,
+            "yamnet": 1.7000000476837158,
+            "personal": 2.1000001430511475
+          }
+        },
+        {
+          "wav": "dist_cough_02.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 4,
+            "yamnet": 1,
+            "personal": 0
+          },
+          "classes": [
+            {
+              "label": "Cough",
+              "count": 3,
+              "maxScore": 0.99609375
+            },
+            {
+              "label": "Speech",
+              "count": 1,
+              "maxScore": 0.33203125
+            }
+          ],
+          "latencyMs": {
+            "level": 1.7999999523162842,
+            "yamnet": 13.599999904632568,
+            "personal": 15.599999904632568
+          }
+        },
+        {
+          "wav": "dist_tv_01.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 13.599999904632568,
+            "yamnet": 10.799999952316284,
+            "personal": 8.900000095367432
+          }
+        },
+        {
+          "wav": "dist_tv_02.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 4.099999904632568,
+            "yamnet": 4.299999952316284,
+            "personal": 4
+          }
+        },
+        {
+          "wav": "hh01_ha_tvoff_01.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 9,
+            "yamnet": 9,
+            "personal": 4
+          },
+          "classes": [
+            {
+              "label": "Speech",
+              "count": 9,
+              "maxScore": 0.8515625
+            }
+          ],
+          "latencyMs": {
+            "level": 2.1999998092651367,
+            "yamnet": 28.40000009536743,
+            "personal": 40.39999985694885
+          }
+        },
+        {
+          "wav": "hh01_ha_tvon_01.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 2.1000001430511475,
+            "yamnet": 1.8999998569488525,
+            "personal": 1.9000000953674316
+          }
+        },
+        {
+          "wav": "hh01_ha_tvon_02.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 2.0999999046325684,
+            "yamnet": 2.4000000953674316,
+            "personal": 2
+          }
+        }
+      ]
+    },
+    "b": {
+      "harnessExecution": "PASS",
+      "empiricalAcousticPerformance": "FAIL",
+      "scriptRecommendation": "On the real-room clips, the added layers did not beat Level-only on false accepts without losing recall. Prefer the simpler Level-only gate. Keep caregiver confirmation.",
+      "problems": [],
+      "leakage": [],
+      "yamnetStatus": "ready",
+      "enrollment": {
+        "sourceFileCount": 9,
+        "enrollmentVectorCount": 9,
+        "layer3": "active",
+        "takes": [
+          "ben01_ha_04_t01.wav",
+          "ben01_ha_04_t02.wav",
+          "ben01_ha_04_t03.wav",
+          "ben01_ha_04_t04.wav",
+          "ben01_ha_04_t05.wav",
+          "ben01_ha_04_t06.wav",
+          "ben01_ha_04_t07.wav",
+          "ben01_ha_04_t08.wav",
+          "ben01_ha_04_t09.wav"
+        ],
+        "threshold": 0.9481477221183997,
+        "heldOut": [
+          "ben01_ha_01.wav",
+          "ben01_ha_02.wav",
+          "ben01_ha_03.wav",
+          "ben01_ha_05.wav",
+          "dist_cough_01.wav",
+          "dist_cough_02.wav",
+          "dist_tv_01.wav",
+          "dist_tv_02.wav",
+          "hh01_ha_tvoff_01.wav",
+          "hh01_ha_tvon_01.wav",
+          "hh01_ha_tvon_02.wav"
+        ]
+      },
+      "summary": {
+        "level": {
+          "status": "completed",
+          "tp": 8,
+          "fn": 9,
+          "fp": 13,
+          "tn": 5,
+          "intendedRegions": 17,
+          "distractorClips": 7,
+          "intendedRecall": 0.47058823529411764,
+          "distractorFalseAcceptRate": 0.2857142857142857,
+          "missedVocalizations": 9,
+          "latency": {
+            "p50": 2.0999999046325684,
+            "p95": 9.099999904632568,
+            "completed": 11,
+            "failed": 0
+          }
+        },
+        "yamnet": {
+          "status": "completed",
+          "tp": 8,
+          "fn": 9,
+          "fp": 10,
+          "tn": 5,
+          "intendedRegions": 17,
+          "distractorClips": 7,
+          "intendedRecall": 0.47058823529411764,
+          "distractorFalseAcceptRate": 0.2857142857142857,
+          "missedVocalizations": 9,
+          "latency": {
+            "p50": 4.099999904632568,
+            "p95": 41.299999952316284,
+            "completed": 11,
+            "failed": 0
+          }
+        },
+        "personal": {
+          "status": "completed",
+          "tp": 6,
+          "fn": 11,
+          "fp": 0,
+          "tn": 7,
+          "intendedRegions": 17,
+          "distractorClips": 7,
+          "intendedRecall": 0.35294117647058826,
+          "distractorFalseAcceptRate": 0,
+          "missedVocalizations": 11,
+          "latency": {
+            "p50": 4.700000047683716,
+            "p95": 40.299999952316284,
+            "completed": 11,
+            "failed": 0
+          }
+        }
+      },
+      "worseThanSimplerLayer": [
+        {
+          "wav": "ben01_ha_02.wav",
+          "mode": "personal",
+          "note": "missed a vocalization that level-only accepted"
+        },
+        {
+          "wav": "ben01_ha_05.wav",
+          "mode": "personal",
+          "note": "missed a vocalization that level-only accepted"
+        }
+      ],
+      "clips": [
+        {
+          "wav": "ben01_ha_01.wav",
+          "role": "intended",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 5,
+            "yamnet": 5,
+            "personal": 5
+          },
+          "classes": [
+            {
+              "label": "Speech",
+              "count": 5,
+              "maxScore": 0.95703125
+            }
+          ],
+          "latencyMs": {
+            "level": 2.0999999046325684,
+            "yamnet": 41.299999952316284,
+            "personal": 28.59999990463257
+          }
+        },
+        {
+          "wav": "ben01_ha_02.wav",
+          "role": "intended",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 1,
+            "yamnet": 1,
+            "personal": 0
+          },
+          "classes": [
+            {
+              "label": "Groan",
+              "count": 1,
+              "maxScore": 0.33203125
+            }
+          ],
+          "latencyMs": {
+            "level": 0.7999999523162842,
+            "yamnet": 3.4000000953674316,
+            "personal": 4.700000047683716
+          }
+        },
+        {
+          "wav": "ben01_ha_03.wav",
+          "role": "intended",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 0.2999999523162842,
+            "yamnet": 0.40000009536743164,
+            "personal": 0.40000009536743164
+          }
+        },
+        {
+          "wav": "ben01_ha_05.wav",
+          "role": "intended",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 2,
+            "yamnet": 2,
+            "personal": 1
+          },
+          "classes": [
+            {
+              "label": "Speech",
+              "count": 2,
+              "maxScore": 0.91796875
+            }
+          ],
+          "latencyMs": {
+            "level": 0.8999998569488525,
+            "yamnet": 6.700000047683716,
+            "personal": 9.299999952316284
+          }
+        },
+        {
+          "wav": "dist_cough_01.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 1.7000000476837158,
+            "yamnet": 1.7999999523162842,
+            "personal": 1.8999998569488525
+          }
+        },
+        {
+          "wav": "dist_cough_02.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 4,
+            "yamnet": 1,
+            "personal": 0
+          },
+          "classes": [
+            {
+              "label": "Cough",
+              "count": 3,
+              "maxScore": 0.99609375
+            },
+            {
+              "label": "Speech",
+              "count": 1,
+              "maxScore": 0.33203125
+            }
+          ],
+          "latencyMs": {
+            "level": 1.6999998092651367,
+            "yamnet": 13.599999904632568,
+            "personal": 16.899999856948853
+          }
+        },
+        {
+          "wav": "dist_tv_01.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 9.099999904632568,
+            "yamnet": 8.399999856948853,
+            "personal": 8.599999904632568
+          }
+        },
+        {
+          "wav": "dist_tv_02.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 3.8999998569488525,
+            "yamnet": 4.099999904632568,
+            "personal": 3.9000000953674316
+          }
+        },
+        {
+          "wav": "hh01_ha_tvoff_01.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 9,
+            "yamnet": 9,
+            "personal": 0
+          },
+          "classes": [
+            {
+              "label": "Speech",
+              "count": 9,
+              "maxScore": 0.8515625
+            }
+          ],
+          "latencyMs": {
+            "level": 2.0999999046325684,
+            "yamnet": 28.40000009536743,
+            "personal": 40.299999952316284
+          }
+        },
+        {
+          "wav": "hh01_ha_tvon_01.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 2.1999998092651367,
+            "yamnet": 1.7999999523162842,
+            "personal": 2.1000001430511475
+          }
+        },
+        {
+          "wav": "hh01_ha_tvon_02.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 2.0999999046325684,
+            "yamnet": 2.299999952316284,
+            "personal": 1.9000000953674316
+          }
+        }
+      ]
+    },
+    "c": {
+      "harnessExecution": "PASS",
+      "empiricalAcousticPerformance": "INSUFFICIENT_SIGNAL",
+      "scriptRecommendation": "On the real-room clips, every measured mode had zero true positives. A higher layer that cuts false accepts without losing that recall has not shown it can hear the intended voice. Do not call this a PASS. Keep caregiver confirmation.",
+      "problems": [],
+      "leakage": [],
+      "yamnetStatus": "ready",
+      "enrollment": {
+        "sourceFileCount": 10,
+        "enrollmentVectorCount": 10,
+        "layer3": "active",
+        "takes": [
+          "hh01_ha_tvoff_01_t01.wav",
+          "hh01_ha_tvoff_01_t02.wav",
+          "hh01_ha_tvoff_01_t03.wav",
+          "hh01_ha_tvoff_01_t04.wav",
+          "hh01_ha_tvoff_01_t05.wav",
+          "hh01_ha_tvoff_01_t06.wav",
+          "hh01_ha_tvoff_01_t07.wav",
+          "hh01_ha_tvoff_01_t08.wav",
+          "hh01_ha_tvoff_01_t09.wav",
+          "hh01_ha_tvoff_01_t10.wav"
+        ],
+        "threshold": 0.9267039255547419,
+        "heldOut": [
+          "hh01_ha_tvon_01.wav",
+          "hh01_ha_tvon_02.wav",
+          "dist_cough_01.wav",
+          "dist_cough_02.wav",
+          "dist_tv_01.wav",
+          "dist_tv_02.wav"
+        ]
+      },
+      "summary": {
+        "level": {
+          "status": "completed",
+          "tp": 0,
+          "fn": 36,
+          "fp": 4,
+          "tn": 3,
+          "intendedRegions": 36,
+          "distractorClips": 4,
+          "intendedRecall": 0,
+          "distractorFalseAcceptRate": 0.25,
+          "missedVocalizations": 36,
+          "latency": {
+            "p50": 2.1000001430511475,
+            "p95": 9.799999952316284,
+            "completed": 6,
+            "failed": 0
+          }
+        },
+        "yamnet": {
+          "status": "completed",
+          "tp": 0,
+          "fn": 36,
+          "fp": 1,
+          "tn": 3,
+          "intendedRegions": 36,
+          "distractorClips": 4,
+          "intendedRecall": 0,
+          "distractorFalseAcceptRate": 0.25,
+          "missedVocalizations": 36,
+          "latency": {
+            "p50": 2,
+            "p95": 39,
+            "completed": 6,
+            "failed": 0
+          }
+        },
+        "personal": {
+          "status": "completed",
+          "tp": 0,
+          "fn": 36,
+          "fp": 0,
+          "tn": 4,
+          "intendedRegions": 36,
+          "distractorClips": 4,
+          "intendedRecall": 0,
+          "distractorFalseAcceptRate": 0,
+          "missedVocalizations": 36,
+          "latency": {
+            "p50": 2.3000001907348633,
+            "p95": 19.09999990463257,
+            "completed": 6,
+            "failed": 0
+          }
+        }
+      },
+      "worseThanSimplerLayer": [],
+      "clips": [
+        {
+          "wav": "hh01_ha_tvon_01.wav",
+          "role": "intended",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 5.199999809265137,
+            "yamnet": 2,
+            "personal": 2.3000001907348633
+          }
+        },
+        {
+          "wav": "hh01_ha_tvon_02.wav",
+          "role": "intended",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 2.1000001430511475,
+            "yamnet": 1.7999999523162842,
+            "personal": 1.8999998569488525
+          }
+        },
+        {
+          "wav": "dist_cough_01.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 1.6000001430511475,
+            "yamnet": 1.5999999046325684,
+            "personal": 1.5
+          }
+        },
+        {
+          "wav": "dist_cough_02.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 4,
+            "yamnet": 1,
+            "personal": 0
+          },
+          "classes": [
+            {
+              "label": "Cough",
+              "count": 3,
+              "maxScore": 0.99609375
+            },
+            {
+              "label": "Speech",
+              "count": 1,
+              "maxScore": 0.33203125
+            }
+          ],
+          "latencyMs": {
+            "level": 1.7999999523162842,
+            "yamnet": 39,
+            "personal": 19.09999990463257
+          }
+        },
+        {
+          "wav": "dist_tv_01.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 9.799999952316284,
+            "yamnet": 12.200000047683716,
+            "personal": 8.899999856948853
+          }
+        },
+        {
+          "wav": "dist_tv_02.wav",
+          "role": "distractor",
+          "status": {
+            "level": "completed",
+            "yamnet": "completed",
+            "personal": "completed"
+          },
+          "accepts": {
+            "level": 0,
+            "yamnet": 0,
+            "personal": 0
+          },
+          "classes": [],
+          "latencyMs": {
+            "level": 4,
+            "yamnet": 4,
+            "personal": 3.9000000953674316
+          }
+        }
+      ]
+    }
+  },
+  "callBell": {
+    "wav": "ben01_long_01.wav",
+    "bedroomTvOffFloorDb": -66.5,
+    "quietSec": 21.4,
+    "quietFrameCount": 1071,
+    "marginDb": 15,
+    "longSoundThresholdMs": 2000,
+    "burstCeilingMs": 1500,
+    "uncalibrated": {
+      "warmupMs": 300,
+      "floorDb": -40.2,
+      "thresholdDb": -25.2,
+      "acousticRuns": [
+        {
+          "startMs": 680,
+          "endMs": 2580,
+          "clockMs": 1900,
+          "spanMs": 1920,
+          "peakDb": -11.2,
+          "aboveBurstCeiling": true,
+          "clockReachesLongSound": false
+        }
+      ],
+      "longSoundClockRuns": [
+        {
+          "startMs": 680,
+          "endMs": 2580,
+          "clockMs": 1900,
+          "spanMs": 1920,
+          "peakDb": -11.2,
+          "aboveBurstCeiling": true,
+          "clockReachesLongSound": false
+        }
+      ],
+      "events": [
+        {
+          "type": "sustained",
+          "start": 680
+        }
+      ]
+    },
+    "calibrated": {
+      "warmupMs": 0,
+      "floorDb": -66.5,
+      "thresholdDb": -51.5,
+      "acousticRuns": [
+        {
+          "startMs": 680,
+          "endMs": 6460,
+          "clockMs": 5780,
+          "spanMs": 5800,
+          "peakDb": -11.2,
+          "aboveBurstCeiling": true,
+          "clockReachesLongSound": true
+        }
+      ],
+      "longSoundClockRuns": [
+        {
+          "startMs": 680,
+          "endMs": 6460,
+          "clockMs": 5780,
+          "spanMs": 5800,
+          "peakDb": -11.2,
+          "aboveBurstCeiling": true,
+          "clockReachesLongSound": true
+        }
+      ],
+      "events": [
+        {
+          "type": "sustained",
+          "start": 680
+        },
+        {
+          "type": "longSound",
+          "start": 680
+        }
+      ]
+    },
+    "televisionLongSoundCounts": {
+      "note": "Production VocalDetector on the TV files. Adaptive has no fixed floor. fixed-60 matches the cascade replay. bedroom-66.5 is the measured TV-off floor.",
+      "dist_tv_01": {
+        "adaptive": 3,
+        "fixed-60": 6,
+        "bedroom-66.5": 1
+      },
+      "dist_tv_02": {
+        "adaptive": 1,
+        "fixed-60": 1,
+        "bedroom-66.5": 1
+      },
+      "hh01_ha_tvon_01": {
+        "adaptive": 0,
+        "fixed-60": 1,
+        "bedroom-66.5": 1
+      },
+      "hh01_ha_tvon_02": {
+        "adaptive": 0,
+        "fixed-60": 2,
+        "bedroom-66.5": 1
+      }
+    },
+    "postFix": {
+      "note": "After above-threshold frames were kept out of the adaptive floor, and after acceptLongSound. voice is a longSound YAMNet would forward. Pre-fix adaptive ben01_long_01 ended at -40.2 dB with a 1900 ms clock and no longSound. Replay: scripts/eval-long-sound.mjs, YAMNet ready.",
+      "ben01_long_01": {
+        "adaptive": { "floorDb": -68.6, "thresholdDb": -53.6, "raw": 1, "voice": 1, "topClass": "Speech", "score": 0.109375 },
+        "bedroom-66.5": { "floorDb": -66.5, "thresholdDb": -51.5, "raw": 1, "voice": 1, "topClass": "Speech", "score": 0.109375 },
+        "fixed-60": { "floorDb": -60, "thresholdDb": -45, "raw": 1, "voice": 1, "topClass": "Speech", "score": 0.109375 }
+      },
+      "dist_tv_01": {
+        "adaptive": { "floorDb": -180, "thresholdDb": -55, "raw": 1, "voice": 1, "topClass": "Speech", "score": 0.4140625 },
+        "bedroom-66.5": { "floorDb": -66.5, "thresholdDb": -51.5, "raw": 1, "voice": 1, "topClass": "Speech", "score": 0.5 },
+        "fixed-60": { "floorDb": -60, "thresholdDb": -45, "raw": 6, "voice": 1, "topClass": "Speech", "score": 0.5 }
+      },
+      "dist_tv_02": {
+        "adaptive": { "floorDb": -180, "thresholdDb": -55, "raw": 1, "voice": 1, "topClass": "Speech", "score": 0.890625 },
+        "bedroom-66.5": { "floorDb": -66.5, "thresholdDb": -51.5, "raw": 1, "voice": 1, "topClass": "Speech", "score": 0.890625 },
+        "fixed-60": { "floorDb": -60, "thresholdDb": -45, "raw": 1, "voice": 1, "topClass": "Speech", "score": 0.890625 }
+      },
+      "policy": "callBellLongPressOnly true. Marathi TV speech still forwarded one voice longSound on every floor."
+    }
+  },
+  "verdicts": {
+    "harnessExecution": "PASS",
+    "empiricalAcousticPerformance": "A PASS, B FAIL, C INSUFFICIENT_SIGNAL at 0/36",
+    "defaultStack": "Level + YAMNet",
+    "callBell": "ben01_long_01 emits longSound on the adaptive floor and on -66.5 and -60. dist_tv_01 and dist_tv_02 each still forward one voice longSound on every floor because the first stretch is Speech. callBellLongPressOnly ships true.",
+    "recommendation": "Ship Level + YAMNet. It lost no beneficiary हा that level accepted (6/21, 8/17, and 5/5 on ben01_ha_01) and cut dist_cough_02 cough accepts from 4 to 1. Personal MFCC stays optional after at least five takes. Sustained voice call-bell is caregiver opt-in because real TV speech still triggers it."
+  }
+}

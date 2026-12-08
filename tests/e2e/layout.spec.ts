@@ -183,3 +183,36 @@ for (const viewport of viewports) {
     }
   });
 }
+
+async function expectNoHorizontalOverflow(page: Page): Promise<void> {
+  const widths = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(widths.scrollWidth, `horizontal ${widths.scrollWidth} > ${widths.innerWidth}`).toBeLessThanOrEqual(
+    widths.innerWidth,
+  );
+}
+
+test('history does not overflow at 320x640', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'इतिहास' }).click();
+  await expect(page.getByRole('heading', { name: 'आजच्या निवडी' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+test('enrollment does not overflow at 320x640', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await page.getByRole('button', { name: '५ हा नोंदवा' }).click();
+  await expect(page.getByRole('heading', { name: 'आबाचा हा नोंदवा' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+test('lab does not overflow at 320x640', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/#/lab');
+  await expect(page.getByRole('heading', { name: 'रेकॉर्डिंग · Recordings' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});

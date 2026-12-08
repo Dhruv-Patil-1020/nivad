@@ -136,7 +136,7 @@
   min-width: 0;
   margin: 0;
   padding: 0 0 2px;
-  overflow-x: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
   list-style: none;
 }
@@ -533,6 +533,45 @@
   margin: 0 16px 4px;
 }
 
+.filter-banner {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 12px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.filter-banner p {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.filter-banner .big-button {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.95rem;
+}
+
+.call-bell-noise {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+
 @media (orientation: portrait) {
   .run[data-bedside] .run-controls {
     position: fixed;
@@ -782,9 +821,9 @@
   width: 100%;
   min-width: 0;
   min-height: 0;
-  max-height: 72%;
+  max-height: none;
   padding-inline: 4px;
-  overflow-y: auto;
+  overflow: visible;
   overscroll-behavior: contain;
 }
 
@@ -1114,5 +1153,57 @@
 
   .run[data-bedside] .bed-voice-word {
     min-height: 0;
+  }
+}
+
+/* A fault banner must leave the spoken card on screen at 320×640. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .run[data-bedside] .run-main {
+    grid-template-rows: minmax(120px, 1fr) auto auto;
+  }
+
+  .run[data-bedside] .run-stage,
+  .run[data-bedside] .bed-card {
+    min-height: 120px;
+    overflow: visible;
+  }
+
+  .run[data-bedside][data-filter='shown'] {
+    --bed-bar: 108px;
+    --bed-queue: 36px;
+    --bed-foot: 22px;
+  }
+
+  .run[data-bedside][data-filter='shown'] .bed-top {
+    min-height: 40px;
+    padding-top: 2px;
+    padding-bottom: 0;
+  }
+
+  .run[data-bedside][data-filter='shown'] .bed-voice {
+    height: 52px;
+    min-height: 52px;
+  }
+
+  .run[data-bedside][data-yamnet-loading='shown'] {
+    --bed-queue: 40px;
+  }
+
+  .run[data-bedside][data-yamnet-loading='shown'] .bed-top {
+    min-height: 44px;
+    padding-top: 2px;
+    padding-bottom: 0;
+  }
+
+  .run[data-bedside][data-yamnet-loading='shown'] .bed-voice {
+    height: 64px;
+    min-height: 64px;
+  }
+
+  .run[data-bedside][data-yamnet-loading='shown'] .yamnet-loading {
+    margin: 2px 10px 0;
+    padding: 2px 8px;
+    font-size: 0.78rem;
+    line-height: 1.2;
   }
 }

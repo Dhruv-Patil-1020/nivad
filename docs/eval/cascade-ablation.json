@@ -1,0 +1,259 @@
+{
+  "label": "SYNTHETIC FIXTURES — NOT REAL-ROOM HUMAN EVIDENCE",
+  "harnessExecution": "PASS",
+  "empiricalAcousticPerformance": "INSUFFICIENT REAL-ROOM DATA",
+  "recommendation": "Do not approve the YAMNet or personal-layer stack from this run. There is no real-room set. On the synthetic fixtures a higher layer missed vocalizations that Level-only accepted. The harmonic हा stand-in is often classified as music, so Level-only recalls it and Level+YAMNet does not. Keep caregiver confirmation. That recall gap is not a reason to leave the microphone unguarded: a quiet-room level check previously counted 37–39 bursts in two minutes. When the noise model cannot load, voice selection stays off and touch stays available.",
+  "yamnetStatus": "ready",
+  "problems": [],
+  "personalEnrollment": {
+    "sourceFileCount": 1,
+    "enrollmentVectorCount": 1,
+    "layer3": "inactive (insufficient enrollment takes)",
+    "files": [
+      "speech-burst.wav"
+    ],
+    "threshold": null,
+    "heldOut": [
+      "speech-other.wav",
+      "ha-burst.wav",
+      "ha-ha.wav",
+      "silence.wav",
+      "tv-babble.wav"
+    ]
+  },
+  "synthetic": {
+    "label": "SYNTHETIC FIXTURES — NOT REAL-ROOM HUMAN EVIDENCE",
+    "summary": {
+      "level": {
+        "status": "completed",
+        "tp": 4,
+        "fn": 0,
+        "fp": 0,
+        "tn": 2,
+        "intendedRegions": 4,
+        "distractorClips": 2,
+        "intendedRecall": 1,
+        "distractorFalseAcceptRate": 0,
+        "missedVocalizations": 0,
+        "latency": {
+          "p50": 2.9000000953674316,
+          "p95": 4.099999904632568,
+          "completed": 5,
+          "failed": 0
+        },
+        "failed": []
+      },
+      "yamnet": {
+        "status": "completed",
+        "tp": 1,
+        "fn": 3,
+        "fp": 0,
+        "tn": 2,
+        "intendedRegions": 4,
+        "distractorClips": 2,
+        "intendedRecall": 0.25,
+        "distractorFalseAcceptRate": 0,
+        "missedVocalizations": 3,
+        "latency": {
+          "p50": 7,
+          "p95": 30.899999856948853,
+          "completed": 5,
+          "failed": 0
+        },
+        "failed": []
+      },
+      "personal": {
+        "status": "inactive (insufficient enrollment takes)",
+        "tp": null,
+        "fn": null,
+        "fp": null,
+        "tn": null,
+        "intendedRegions": null,
+        "distractorClips": null,
+        "intendedRecall": null,
+        "distractorFalseAcceptRate": null,
+        "missedVocalizations": null,
+        "latency": {
+          "p50": null,
+          "p95": null,
+          "completed": 0,
+          "failed": 0
+        },
+        "failed": []
+      },
+      "yamnetVersusLevel": {
+        "recallDelta": -0.75,
+        "falseAcceptRateDelta": 0,
+        "missedDelta": 3
+      },
+      "personalVersusLevel": {
+        "recallDelta": null,
+        "falseAcceptRateDelta": null,
+        "missedDelta": null
+      },
+      "worseThanSimplerLayer": [
+        {
+          "file": "ha-burst.wav",
+          "mode": "yamnet",
+          "note": "missed a vocalization that level-only accepted"
+        },
+        {
+          "file": "ha-ha.wav",
+          "mode": "yamnet",
+          "note": "missed a vocalization that level-only accepted"
+        }
+      ]
+    },
+    "clips": [
+      {
+        "file": "speech-other.wav",
+        "role": "intended",
+        "regionsMs": [
+          [
+            700,
+            1800
+          ]
+        ],
+        "classes": [
+          {
+            "label": "Speech",
+            "score": 0.5859375
+          }
+        ],
+        "accepts": {
+          "level": 1,
+          "yamnet": 1,
+          "personal": 0
+        },
+        "latencyMs": {
+          "level": 2.9000000953674316,
+          "yamnet": 30.899999856948853
+        },
+        "status": {
+          "level": "completed",
+          "yamnet": "completed",
+          "personal": "inactive"
+        },
+        "modeError": {},
+        "error": null
+      },
+      {
+        "file": "ha-burst.wav",
+        "role": "intended",
+        "regionsMs": [
+          [
+            1800,
+            2150
+          ]
+        ],
+        "classes": [
+          {
+            "label": "Music",
+            "score": 0.73828125
+          }
+        ],
+        "accepts": {
+          "level": 1,
+          "yamnet": 0,
+          "personal": 0
+        },
+        "latencyMs": {
+          "level": 2.5,
+          "yamnet": 7
+        },
+        "status": {
+          "level": "completed",
+          "yamnet": "completed",
+          "personal": "inactive"
+        },
+        "modeError": {},
+        "error": null
+      },
+      {
+        "file": "ha-ha.wav",
+        "role": "intended",
+        "regionsMs": [
+          [
+            1800,
+            2150
+          ],
+          [
+            4300,
+            4650
+          ]
+        ],
+        "classes": [
+          {
+            "label": "Music",
+            "score": 0.73828125
+          },
+          {
+            "label": "Music",
+            "score": 0.66796875
+          }
+        ],
+        "accepts": {
+          "level": 2,
+          "yamnet": 0,
+          "personal": 0
+        },
+        "latencyMs": {
+          "level": 2.5,
+          "yamnet": 8.5
+        },
+        "status": {
+          "level": "completed",
+          "yamnet": "completed",
+          "personal": "inactive"
+        },
+        "modeError": {},
+        "error": null
+      },
+      {
+        "file": "silence.wav",
+        "role": "distractor",
+        "regionsMs": [],
+        "classes": [],
+        "accepts": {
+          "level": 0,
+          "yamnet": 0,
+          "personal": 0
+        },
+        "latencyMs": {
+          "level": 3.5,
+          "yamnet": 4.599999904632568
+        },
+        "status": {
+          "level": "completed",
+          "yamnet": "completed",
+          "personal": "inactive"
+        },
+        "modeError": {},
+        "error": null
+      },
+      {
+        "file": "tv-babble.wav",
+        "role": "distractor",
+        "regionsMs": [],
+        "classes": [],
+        "accepts": {
+          "level": 0,
+          "yamnet": 0,
+          "personal": 0
+        },
+        "latencyMs": {
+          "level": 4.099999904632568,
+          "yamnet": 4.900000095367432
+        },
+        "status": {
+          "level": "completed",
+          "yamnet": "completed",
+          "personal": "inactive"
+        },
+        "modeError": {},
+        "error": null
+      }
+    ]
+  },
+  "realRoom": null
+}

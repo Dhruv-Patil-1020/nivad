@@ -89,7 +89,7 @@ export function ItemEditor({ itemId, initialCategoryId = null, onCancel, onSaved
         <h2 className="mt-4 text-heading font-[700]">{title}</h2>
         {error ? (
           <div className="mt-4">
-            <ErrorBanner message={error} nextStep={mr['editor.save']} english="Could not save. Try again." />
+            <ErrorBanner message={error} nextStep={mr['editor.save']} />
           </div>
         ) : null}
         <div className="mt-6">

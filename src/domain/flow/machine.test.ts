@@ -131,7 +131,7 @@ describe('flow reducer rules 1–21', () => {
           ? step(continued, { type: 'CLIP_ENDED' }, once)
           : step(continued, { type: 'LISTEN_TIMEOUT' }, once);
     }
-    expect(continued).toMatchObject({ kind: 'scan', cycle: 2, index: 0, consecutiveSilentCycles: 1 });
+    expect(continued).toMatchObject({ kind: 'paused', reason: 'silent' });
   });
 
   it('rule 5: a sound at category level opens items; a sound at item level is only possible', () => {
@@ -414,7 +414,7 @@ describe('sprint 2 read-back, silence, bad day, and the call bell', () => {
         makeItem('seed.body.bathroom', 'body', 0, 'बाथरूम'),
       ],
       responseMode: 'touch',
-      cycles: 5,
+      cycles: 2,
       itemsPerPage: 4,
       listenMs: 1000,
       badDayMode: true,
@@ -465,15 +465,44 @@ describe('sprint 2 read-back, silence, bad day, and the call bell', () => {
     if (opened.kind === 'scan') expect(touch.categories[opened.categoryIndex]?.option.id).toBe('today');
   });
 
+  it('a short हा or tap on तातडीचं reaches confirm, and only caregiver हो rings it', () => {
+    const offered = categoryListening(voice);
+    expect(currentOption(offered, voice)?.kind).toBe('call-bell');
+    const voiced = step(offered, { type: 'SOUND' }, voice);
+    expect(voiced).toMatchObject({ kind: 'possible', source: 'voice', option: { kind: 'call-bell', id: 'urgent' } });
+    expect(voiced.kind).not.toBe('callBell');
+    const tapped = step(offered, { type: 'TOUCH_SELECT', optionId: 'urgent' }, voice);
+    expect(tapped).toMatchObject({ kind: 'possible', source: 'touch', option: { id: 'urgent' } });
+    const readback = step(step(tapped, { type: 'CLIP_ENDED' }, voice), { type: 'CLIP_ENDED' }, voice);
+    expect(readback.kind).toBe('confirm');
+    const heard = step(readback, { type: 'SOUND' }, voice);
+    const again = step(heard, { type: 'SOUND' }, voice);
+    expect(again).toMatchObject({ kind: 'confirm', heardHa: true, ignoredConfirmSounds: 2 });
+    expect(step(again, { type: 'CONFIRM_YES', source: 'voice' }, voice)).toBe(again);
+    expect(step(again, { type: 'CONFIRM_YES', source: 'touch' }, voice)).toBe(again);
+    const bell = step(again, { type: 'CONFIRM_YES', source: 'caregiver' }, voice);
+    expect(bell).toMatchObject({
+      kind: 'callBell',
+      method: 'caregiver',
+      pendingLog: { outcome: 'call-bell', method: 'caregiver', itemId: 'urgent', categoryId: 'urgent' },
+    });
+    expect(bell.kind).not.toBe('result');
+    expect(logOf(bell, voice)).toMatchObject({ selection: { outcome: 'call-bell', method: 'caregiver' } });
+  });
+
   it('rings तातडीचं only while it is offered, and never confirms a request', () => {
     const offered = categoryListening(voice);
     expect(currentOption(offered, voice)?.kind).toBe('call-bell');
-    expect(step(offered, { type: 'SOUND' }, voice).kind).toBe('scan');
-    expect(step(offered, { type: 'TOUCH_SELECT', optionId: 'urgent' }, voice).kind).toBe('scan');
     const bell = step(offered, { type: 'CALL_BELL', method: 'voice' }, voice);
     expect(bell).toMatchObject({
       kind: 'callBell',
+      noiseNotice: false,
       pendingLog: { outcome: 'call-bell', method: 'voice', itemId: 'urgent', categoryId: 'urgent' },
+    });
+    const noisy = step(offered, { type: 'SUSTAINED_NOISE' }, voice);
+    expect(step(noisy, { type: 'CALL_BELL', method: 'voice' }, voice)).toMatchObject({
+      kind: 'callBell',
+      noiseNotice: true,
     });
     expect(bell.kind).not.toBe('result');
     expect(logOf(bell, voice)).toMatchObject({ selection: { outcome: 'call-bell' } });
@@ -542,6 +571,18 @@ describe('sprint 2 read-back, silence, bad day, and the call bell', () => {
     expect(logOf(back)).toBeUndefined();
   });
 
+  it('pauses after one silent pass when cycles is 1, and after two when cycles is 2', () => {
+    const once = ctxFor('touch', 1);
+    expect(finishSilentPasses(1, once, categoryListening(once))).toMatchObject({ kind: 'paused', reason: 'silent' });
+    const twice = ctxFor('touch', 2);
+    const mid = finishSilentPasses(1, twice, categoryListening(twice));
+    expect(mid).toMatchObject({ kind: 'scan', consecutiveSilentCycles: 1 });
+    expect(finishSilentPasses(1, twice, mid)).toMatchObject({ kind: 'paused', reason: 'silent' });
+    const five = ctxFor('touch', 9);
+    expect(five.cycles).toBe(5);
+    expect(finishSilentPasses(2, five, categoryListening(five)).kind).toBe('scan');
+  });
+
   it('a noisy pass does not count as silent, and two later silent passes pause', () => {
     const quiet = buildFlowContext({
       items: [
@@ -549,7 +590,7 @@ describe('sprint 2 read-back, silence, bad day, and the call bell', () => {
         makeItem('seed.body.bathroom', 'body', 0, 'बाथरूम'),
       ],
       responseMode: 'touch',
-      cycles: 1,
+      cycles: 2,
       itemsPerPage: 4,
       listenMs: 1000,
       badDayMode: true,
@@ -692,7 +733,9 @@ describe('selectors and the test override', () => {
       clipCapMs: 300,
       listenMs: 2500,
       mode: 'touch',
+      cascade: false,
     });
+    expect(readRunOverride('?testTiming=1&cascade=1').cascade).toBe(true);
     expect(readRunOverride('?testTiming=1&mode=voice-caregiver-confirm').mode).toBe('voice-caregiver-confirm');
     expect(readRunOverride('?testTiming=1&mode=voice').mode).toBe('voice-caregiver-confirm');
     expect(readRunOverride('?testTiming=1&mode=nope').mode).toBeUndefined();

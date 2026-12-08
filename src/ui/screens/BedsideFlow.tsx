@@ -28,10 +28,19 @@ import { MicMeter } from '../components/MicMeter';
 import { ProgressDots } from '../components/ProgressDots';
 import { StopButton } from '../components/StopButton';
 import { CategoryArt } from '../components/CategoryArt';
+import { FallbackImage } from '../components/FallbackImage';
 import { VoiceCanvas, type VoiceLevelSource, type VoicePhase } from '../components/VoiceCanvas';
 import { iconFor } from '../icons';
 import { resolvePublicPath } from '../publicUrl';
 import './bedside.css';
+
+export function YamnetLoadingLine() {
+  return (
+    <p className="yamnet-loading" role="status" aria-live="polite">
+      {mr['filter.loading']}
+    </p>
+  );
+}
 
 type BedsideFlowProps = {
   state: FlowState;
@@ -53,6 +62,9 @@ type BedsideFlowProps = {
   onStop: () => void;
   onRestart: () => void;
   onUseTouch: () => void;
+  filterUnavailable?: boolean;
+  yamnetLoading?: boolean;
+  inputMode?: string;
   showPhotos?: boolean;
   photoSize?: PhotoSize;
   badDayMode?: boolean;
@@ -81,6 +93,10 @@ function OptionVisual({
   const blob = option.photo?.kind === 'blob' ? option.photo.blob : undefined;
   const blobUrl = useBlobUrl(blob);
   const src = blobUrl ?? (option.photo?.kind === 'url' ? resolvePublicPath(option.photo.url) : undefined);
+  const Icon = iconFor(option.icon);
+  const icon = (
+    <Icon aria-hidden="true" absoluteStrokeWidth size={iconSize} strokeWidth={iconSize > 48 ? 1.75 : 2} className="text-ink" />
+  );
   if (option.kind === 'category' && option.categoryId) {
     return (
       <span className="bed-category-art">
@@ -90,16 +106,16 @@ function OptionVisual({
   }
   if (showPhotos && src) {
     return (
-      <img
+      <FallbackImage
         src={src}
         alt={alt}
         className={`content-photo bed-photo photo-${photoSize}`}
         data-photo-size={photoSize}
+        fallback={icon}
       />
     );
   }
-  const Icon = iconFor(option.icon);
-  return <Icon aria-hidden="true" absoluteStrokeWidth size={iconSize} strokeWidth={iconSize > 48 ? 1.75 : 2} className="text-ink" />;
+  return icon;
 }
 
 function voicePhase(state: FlowState): VoicePhase {
@@ -161,6 +177,9 @@ export function BedsideFlow({
   onStop,
   onRestart,
   onUseTouch,
+  filterUnavailable = false,
+  yamnetLoading = false,
+  inputMode = 'idle',
   showPhotos = false,
   photoSize = 'off',
   badDayMode = false,
@@ -175,6 +194,7 @@ export function BedsideFlow({
   const pictures = photosShown({ photosEnabled: showPhotos, photoSize: showPhotos ? photoSize : 'off' });
   const size: PhotoSize = pictures ? photoSize : 'off';
   const holdTimer = useRef<number | null>(null);
+  const holdFired = useRef(false);
   const option = currentOption(state, ctx);
   useEffect(() => {
     return () => {
@@ -205,6 +225,15 @@ export function BedsideFlow({
       : [];
   const showQueue = state.kind === 'scan' && upcoming.length > 0;
   const canTapSelect = state.kind === 'scan' && option;
+  const loadingLine = yamnetLoading ? <YamnetLoadingLine /> : null;
+  const filterBanner = filterUnavailable ? (
+    <div className="filter-banner" data-filter="unavailable" role="status">
+      <p>{mr['filter.unavailable']}</p>
+      <BigButton variant="sand" size="caregiver-sm" className="run-action" onPress={onUseTouch}>
+        {mr['touch.switch']}
+      </BigButton>
+    </div>
+  ) : null;
 
   const cardBody = option ? (
     <>
@@ -266,10 +295,13 @@ export function BedsideFlow({
 
   if (state.kind === 'callBell') {
     return (
-      <main className="run call-bell-screen" data-flow-state="callBell" data-call-bell="active" data-audio-state={audioState}>
+      <main className="run call-bell-screen" data-flow-state="callBell" data-call-bell="active" data-audio-state={audioState} data-response-mode={ctx.responseMode} data-filter={filterUnavailable ? 'shown' : 'off'} data-yamnet-loading={yamnetLoading ? 'shown' : 'off'} data-input-mode={inputMode}>
         <LiveRegion text={mr['cat.urgent']} politeness="assertive" />
         <div className="call-bell-rings" aria-hidden="true"><span /></div>
         <h1 className="call-bell-title">{mr['ui.callBell']}</h1>
+        {state.noiseNotice ? <p className="call-bell-noise">{mr.noisy}</p> : null}
+        {loadingLine}
+        {filterBanner}
         <BigButton variant="danger" size="person" className="call-bell-stop" onPress={() => onCallBellStop?.()}>
           {mr['callbell.stop']}
         </BigButton>
@@ -285,10 +317,16 @@ export function BedsideFlow({
       }
       data-flow-state={state.kind === 'scan' ? `scan.${state.phase}` : state.kind}
       data-audio-state={audioState}
+      data-response-mode={ctx.responseMode}
       data-bad-day={badDayMode || undefined}
       data-voice={controls.indicator ?? 'idle'}
+      data-filter={filterUnavailable ? 'shown' : 'off'}
+      data-yamnet-loading={yamnetLoading ? 'shown' : 'off'}
+      data-input-mode={inputMode}
     >
       <LiveRegion text={announcement.text} politeness={announcement.politeness} />
+      {loadingLine}
+      {filterBanner}
       <header className="bed-top">
         <div className="bed-brand">
           <Logo size={36} />
@@ -337,6 +375,9 @@ export function BedsideFlow({
             events={debug.events}
             onCalibrate={debug.onCalibrate}
             calibrating={debug.calibrating}
+            traceLine={debug.traceLine}
+            onExportTraces={debug.onExportTraces}
+            exportError={debug.exportError}
           />
         </aside>
       ) : null}
@@ -354,15 +395,17 @@ export function BedsideFlow({
               className="stage-button bed-card"
               onPressStart={() => {
                 if (option.kind !== 'call-bell' || !onCallBell) return;
+                holdFired.current = false;
                 clearHold();
                 holdTimer.current = window.setTimeout(() => {
                   holdTimer.current = null;
+                  holdFired.current = true;
                   onCallBell();
                 }, 800);
               }}
               onPressEnd={clearHold}
               onPress={() => {
-                if (option.kind === 'call-bell') return;
+                if (option.kind === 'call-bell' && holdFired.current) return;
                 onSelect(option.id);
               }}
             >

@@ -1,13 +1,14 @@
 import { Plus, RotateCw } from 'lucide-react';
 import { useRef } from 'react';
 import type { PressEvent } from 'react-aria-components';
-import type { FlowContext, FlowState, MicErrorReason } from '../../domain/flow/events';
+import type { FlowContext, FlowState } from '../../domain/flow/events';
 import {
   announcementFor,
   controlsFor,
   errorSentence,
   levelLabel,
 } from '../../domain/flow/selectors';
+import { isVoiceMode } from '../../audio/input/micStream';
 import { mr } from '../../domain/strings.mr';
 import type { AnswerBackId, PhotoSize } from '../../domain/types';
 import { BigButton } from '../components/BigButton';
@@ -18,7 +19,7 @@ import { JudgeInspector, type AudioDebugInfo } from '../components/JudgeInspecto
 import { LiveRegion } from '../components/LiveRegion';
 import { StopButton } from '../components/StopButton';
 import type { VoiceLevelSource } from '../components/VoiceCanvas';
-import { BedsideFlow } from './BedsideFlow';
+import { BedsideFlow, YamnetLoadingLine } from './BedsideFlow';
 
 export type CommunicateActions = {
   onSelect: (optionId: string) => void;
@@ -61,6 +62,12 @@ type CommunicateViewProps = CommunicateActions & {
   audioState: 'playing' | 'idle';
   caption: string | null;
   showLayers?: boolean;
+  /** YAMNet was requested and could not run. Voice हा stays off; touch stays available. */
+  filterUnavailable?: boolean;
+  /** Voice mode, the filter is on, and the on-device model is still loading. */
+  yamnetLoading?: boolean;
+  /** Effective voice gate: ready, disabled, loading, unavailable, or idle. */
+  inputMode?: string;
   meter?: MeterReading | null;
   heard?: boolean;
   debug?: AudioDebugInfo | null;
@@ -85,12 +92,6 @@ function isBedside(state: FlowState): state is BedsideState {
   );
 }
 
-const errorEnglish: Record<MicErrorReason, string> = {
-  denied: 'Microphone blocked. Use touch, or allow the mic in browser settings.',
-  missing: 'No microphone available.',
-  busy: 'No microphone available.',
-};
-
 export function CommunicateView({
   state,
   ctx,
@@ -98,6 +99,9 @@ export function CommunicateView({
   audioState,
   caption,
   showLayers = false,
+  filterUnavailable = false,
+  yamnetLoading = false,
+  inputMode = 'idle',
   meter = null,
   heard = false,
   debug = null,
@@ -147,6 +151,7 @@ export function CommunicateView({
   }
 
   const controls = controlsFor(state, ctx);
+  const showYamnetLoading = yamnetLoading && isVoiceMode(ctx.responseMode);
 
   if (isBedside(state)) {
     return (
@@ -180,6 +185,9 @@ export function CommunicateView({
         onStop={onStop}
         onRestart={onRestart}
         onUseTouch={onUseTouch}
+        filterUnavailable={filterUnavailable}
+        yamnetLoading={showYamnetLoading}
+        inputMode={inputMode}
       />
     );
   }
@@ -197,6 +205,15 @@ export function CommunicateView({
       data-voice={controls.indicator ?? 'idle'}
     >
       <LiveRegion text={announcement.text} politeness={announcement.politeness} />
+      {showYamnetLoading ? <YamnetLoadingLine /> : null}
+      {filterUnavailable ? (
+        <div className="filter-banner" data-filter="unavailable" role="status">
+          <p>{mr['filter.unavailable']}</p>
+          <BigButton variant="sand" size="caregiver-sm" className="run-action" onPress={onUseTouch}>
+            {mr['touch.switch']}
+          </BigButton>
+        </div>
+      ) : null}
       <header className="run-header">
         {ownHeading ? <p>{levelName}</p> : <h1>{levelName}</h1>}
         <span />
@@ -225,6 +242,9 @@ export function CommunicateView({
             events={debug.events}
             onCalibrate={debug.onCalibrate}
             calibrating={debug.calibrating}
+            traceLine={debug.traceLine}
+            onExportTraces={debug.onExportTraces}
+            exportError={debug.exportError}
           />
         </aside>
       ) : null}
@@ -245,11 +265,7 @@ export function CommunicateView({
             <h1 className="prompt-title">{state.reason === 'silent' ? mr['paused.silent'] : mr['paused.ask']}</h1>
           ) : null}
           {state.kind === 'error' ? (
-            <ErrorBanner
-              message={errorSentence(state.reason)}
-              nextStep={mr['touch.switch']}
-              english={errorEnglish[state.reason]}
-            />
+            <ErrorBanner message={errorSentence(state.reason)} nextStep={mr['touch.switch']} />
           ) : null}
           {caption ? <p className="run-caption">{caption}</p> : null}
         </div>

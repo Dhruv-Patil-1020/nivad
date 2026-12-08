@@ -72,7 +72,7 @@ export type ScanState = RunFlags & {
   phase: 'speaking' | 'listening';
   noiseNotice: boolean;
   audioFailed: boolean;
-  /** Full passes that ended only on listen timeouts. Two of these pause the run. */
+  /** Full passes that ended only on listen timeouts. `ctx.cycles` of these pause the run. */
   consecutiveSilentCycles: number;
   /** False after a mark, rejection, touch, or navigation in the current pass. */
   cycleSilent: boolean;
@@ -116,6 +116,8 @@ export type FlowState =
       page: number;
       index: number;
       cycle: number;
+      /** Kept when the same sound was already sustained noise, so the warning stays readable. */
+      noiseNotice: boolean;
       pendingLog?: PendingLog;
     }
   | { kind: 'stopped' }

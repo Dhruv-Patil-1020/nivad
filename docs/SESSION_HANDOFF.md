@@ -6,9 +6,9 @@ Copied from `playbook/SESSION_HANDOFF.md` in Stage 0. A new session resumes from
 
 - **Updated:** 2026-11-30 04:10 IST by session: public README (assistant in Cursor)
 - **Current stage:** release. Audit fixes committed (`da4de63`, `4d63e25`, `f740979`, `01675c5`). Live link on GitHub Pages from the `gh-pages` branch (`scripts/deploy-pages.sh`, `scripts/verify-live.mjs`), deployed as `main@99c51c6`. `deploy-pages.sh` keeps the three gitignored family portraits out of that build. Deck PDF `deck/Nivad-pitch.pdf` (12 pages) from `deck/deck.html`. `README.md` is the short public page. The long check log stays in this file.
-- **Open:** demo video (Dhruv), real-room microphone rows. Object photos for the five provided items are in `public/demo/`.
+- **Open:** demo video (maintainer), real-room microphone rows. Object photos for the five provided items are in `public/demo/`.
 - **Regression at release:** typecheck 0; Vitest 102/102; Playwright 68/68 (52.4 s).
-- **Branch:** `main`. **Remote:** https://github.com/Dhruv-Patil-1020/nivad, PUBLIC. Push as Dhruv-Patil-1020 through `gh auth git-credential` (plain `git push` authenticates as another account and is refused).
+- **Branch:** `main`. **Remote:** https://github.com/Dhruv-Patil-1020/nivad, PUBLIC. Push as the maintainer account through `gh auth git-credential` (plain `git push` authenticates as another account and is refused).
 
 ## Evidence for the last gate
 
@@ -49,13 +49,13 @@ Commands for Stage 8 were re-run on 2026-11-29 13:29–13:31 IST after one test 
 
 | ID | Description | Severity | Workaround | Planned fix |
 |---|---|---|---|---|
-| M1 | Spoken strings reviewed by Dhruv, 2026-11-29 | — | Done | Re-review and regenerate if a string changes |
-| Speaker | — | — | D20: Indic Tiny TTS male `mr_lim_M` is committed, approved by Dhruv 2026-11-30. Piper speaker 3 is in `/tmp/nivad-mr-backup-speaker3-20261130`. Speaker 0 remains in `/tmp/nivad-mr-backup-speaker0-20261129` | Do not regenerate with Piper unless Dhruv asks |
+| M1 | Spoken strings reviewed by the maintainer, 2026-11-29 | — | Done | Re-review and regenerate if a string changes |
+| Speaker | — | — | D20: Indic Tiny TTS male `mr_lim_M` is committed, approved by the maintainer 2026-11-30. Piper speaker 3 is in `/tmp/nivad-mr-backup-speaker3-20261130`. Speaker 0 remains in `/tmp/nivad-mr-backup-speaker0-20261129` | Do not regenerate with Piper unless the maintainer asks |
 | A6 | Room microphone trials are blank | — | Default stays `voice-caregiver-confirm` | Fill `docs/AUDIO_TEST_LOG.md` |
 
 ## Decisions made this stage
 
-- D17: speaker 0, temporary. D19: speaker 3 (`mrt_02624`) selected 2026-11-29, backup speaker 0. D20 (2026-11-30): those clips were replaced with Indic Tiny TTS male `mr_lim_M` after Dhruv listened. D18: demo object photos are CC BY 4.0 and have no faces. The five provided object photos are now in `public/demo/`.
+- D17: speaker 0, temporary. D19: speaker 3 (`mrt_02624`) selected 2026-11-29, backup speaker 0. D20 (2026-11-30): those clips were replaced with Indic Tiny TTS male `mr_lim_M` after the maintainer listened. D18: demo object photos are CC BY 4.0 and have no faces. The five provided object photos are now in `public/demo/`.
 - Voice chain: family recording, then manifest clip, then a Marathi browser voice, then a 150 ms tone. `piper-first` swaps the first two.
 - Docker does not install Python or Piper.
 - Ranking uses only confirmed selections. Order is fixed for a run at START.
@@ -122,17 +122,17 @@ Checked again at 02:42 IST after the local family files were added. `npm run typ
 ## Next tasks (in order)
 
 1. Do not start Stage 10 from this session. C12 has no audit report. The public fresh-clone of `9c560e1` printed `PASS`.
-2. The repository is public: `https://github.com/Dhruv-Patil-1020/nivad`. Visibility was changed only after Dhruv's second yes.
+2. The repository is public: `https://github.com/Dhruv-Patil-1020/nivad`. Visibility was changed only after the maintainer's second yes.
 3. Wispr Flow is confirmed. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 4. A6 room log (run on this Mac 2026-11-29; see `docs/AUDIO_TEST_LOG.md`).
 5. Stage 7 stays closed.
 
-## Waiting on Dhruv
+## Waiting on the maintainer
 
 - GitHub and public visibility are done. `https://github.com/Dhruv-Patil-1020/nivad` is `PUBLIC`.
 - Wispr Flow is confirmed. The build was done with AI coding agents in Cursor and prompts were dictated with Wispr Flow.
 - Object photos are in, including the later household pictures. **मुलगा**, **सून** and **नातू** show gitignored local files on this machine (`son.jpg`, `daughter-in-law.jpg`, `grandson.jpg`). Those three files are not in the repository. `shawl.jpg` is not a seed item. A browser that already loaded the seed needs **डेमो डेटा पुन्हा भरा**.
-- Nothing for the string review: Dhruv reviewed the rows on 2026-11-29.
+- Nothing for the string review: the maintainer reviewed the rows on 2026-11-29.
 - The manual audio checklist in `docs/AUDIO_TEST_LOG.md`. It is blank. No home-try note.
 
 ## Do not touch

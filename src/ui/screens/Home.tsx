@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AudioLines, History, ListChecks, Mic, Package, Settings } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ensureYamnet } from '../../audio/input/yamnetClassifier';
 import { photosShown } from '../../domain/photos';
 import { isVoiceMode, primeMic } from '../../audio/input/micStream';
 import { unlockAudio } from '../../audio/output/player';
@@ -50,6 +51,18 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
   const enrolled = enrollmentCount(enrollment ?? null);
   const override = readRunOverride(window.location.search);
   const activeMode = resolveResponseMode(override.mode, settings.responseMode);
+  const [yamnetWarmup, setYamnetWarmup] = useState<'idle' | 'ready' | 'unavailable'>('idle');
+  const warmYamnet = loaded && isVoiceMode(activeMode) && settings.yamnetEnabled !== false;
+  useEffect(() => {
+    if (!warmYamnet) return undefined;
+    let cancel = false;
+    void ensureYamnet().then((status) => {
+      if (!cancel) setYamnetWarmup(status);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [warmYamnet]);
   const modeLine = !loaded
     ? ''
     : settings.calibration
@@ -66,7 +79,17 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
 
   return (
     <AppShell personName={settings.personName} wide>
-      <div className="home-screen" data-noise-suppression={settings.noiseSuppression ? 'on' : 'off'}>
+      <div
+        className="home-screen"
+        data-noise-suppression={settings.noiseSuppression ? 'on' : 'off'}
+        data-yamnet={
+          !loaded || !isVoiceMode(activeMode)
+            ? undefined
+            : settings.yamnetEnabled === false
+              ? 'disabled'
+              : yamnetWarmup
+        }
+      >
         <div className="home-lead">
           <div className="home-greet">
             <p className="home-hello">नमस्कार {settings.personName}</p>

@@ -1,6 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { isVoiceMode } from '../../audio/input/micStream';
+import { traceStats, traceSummaryLine } from '../../domain/traceStats';
+import type { FilterStatus, ResponseMode } from '../../domain/types';
+import type { RunDiagnostics } from '../../domain/runTrace';
 import { mr } from '../../domain/strings.mr';
 import { photosShown } from '../../domain/photos';
 import { readRunOverride } from '../../domain/flow/testOverride';
@@ -10,7 +13,10 @@ import type { Event, FlowContext, FlowState, MicErrorReason } from '../../domain
 import { shouldForwardLongHa, useFlowRunner } from '../../hooks/useFlowRunner';
 import { useSettingsState } from '../../hooks/useSettings';
 import { useVocalSwitch } from '../../hooks/useVocalSwitch';
+import { useWakeLock } from '../../hooks/useWakeLock';
 import { answerBackRequest, listAnswerBacks } from '../../storage/answerBacks';
+import { exportTracesJson, listTraces } from '../../storage/traces';
+import { downloadText } from '../downloadText';
 import { resolveResponseMode } from '../../storage/sessionMode';
 import { updateSettings } from '../../storage/settings';
 import { TodayDrawer } from '../components/TodayDrawer';
@@ -35,6 +41,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
   const [answerPlaying, setAnswerPlaying] = useState<AnswerBackId | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [calibrating, setCalibrating] = useState(false);
+  const [traceExportError, setTraceExportError] = useState<string | null>(null);
   const [micEpoch, setMicEpoch] = useState(0);
   const flowRef = useRef<{ state: FlowState; ctx: FlowContext | null }>({
     state: { kind: 'idle' },
@@ -42,7 +49,14 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
   });
   const search = typeof window === 'undefined' ? '' : window.location.search;
   const override = readRunOverride(search);
+  const cascadeOn = override.cascade === true || !override.testTiming;
   const mode = touchNow ? 'touch' : resolveResponseMode(override.mode, settings.responseMode);
+  const showDebug = settings.audioDebug || new URLSearchParams(search).get('audioDebug') === '1';
+  const traces = useLiveQuery(() => listTraces(), []) ?? [];
+  const diagnosticsRef = useRef<RunDiagnostics>({
+    mode: 'voice-caregiver-confirm',
+    filterStatus: 'unavailable',
+  });
   const dispatchRef = useRef<(event: Event) => void>(() => undefined);
   function closeToday() {
     setTodayOpen(false);
@@ -55,16 +69,27 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     suspended: todayOpen,
     micEpoch,
     noiseSuppression: settings.noiseSuppression,
-    cascade: !override.testTiming,
+    cascade: cascadeOn,
     onSound: () => dispatchRef.current({ type: 'SOUND' }),
     onSustained: () => dispatchRef.current({ type: 'SUSTAINED_NOISE' }),
     onLongSound: () => {
       const live = flowRef.current;
-      if (!shouldForwardLongHa(live.state, live.ctx, settings.callBellLongPressOnly)) return;
+      if (!shouldForwardLongHa(live.state, live.ctx, settings.callBellVoiceHoldEnabled)) return;
       dispatchRef.current({ type: 'CALL_BELL', method: 'voice' });
     },
     onError: (reason) => setMicError(reason),
   });
+  const filterStatus: FilterStatus =
+    !isVoiceMode(mode) || settings.yamnetEnabled === false
+      ? 'disabled'
+      : vocal.judge.yamnetStatus === 'ready'
+        ? 'ready'
+        : 'unavailable';
+  diagnosticsRef.current = {
+    mode: mode as ResponseMode,
+    filterStatus,
+    ...(vocal.judge.p50 > 0 ? { cascadeP50Ms: vocal.judge.p50 } : {}),
+  };
   const runner = useFlowRunner({
     initialGuessId,
     initialCategoryId,
@@ -72,7 +97,16 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     pausedForDrawer: todayOpen,
     onStopped: onHome,
     mic: vocal.mic,
+    diagnosticsRef,
   });
+  const bedsideAwake =
+    runner.state.kind === 'prompt' ||
+    runner.state.kind === 'scan' ||
+    runner.state.kind === 'possible' ||
+    runner.state.kind === 'readback' ||
+    runner.state.kind === 'confirm' ||
+    runner.state.kind === 'callBell';
+  useWakeLock(bedsideAwake);
   useEffect(() => {
     if (runner.audioState === 'idle' || runner.state.kind !== 'result') setAnswerPlaying(null);
   }, [runner.audioState, runner.state.kind]);
@@ -149,8 +183,11 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
         showLayers={isVoiceMode(mode)}
         meter={vocal.meter}
         heard={vocal.heard}
+        filterUnavailable={isVoiceMode(mode) && cascadeOn && vocal.judge.yamnetStatus === 'unavailable'}
+        yamnetLoading={isVoiceMode(mode) && settings.yamnetEnabled === true && vocal.judge.yamnetStatus === 'loading'}
+        inputMode={vocal.judge.yamnetStatus}
         debug={
-          settings.audioDebug
+          showDebug
             ? {
                 floor: vocal.meter?.floor ?? null,
                 events: vocal.events,
@@ -163,6 +200,14 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
                 p95: vocal.judge.p95,
                 verdict: vocal.judge.verdict,
                 calibrating,
+                traceLine: traceSummaryLine(traceStats(traces)),
+                exportError: traceExportError,
+                onExportTraces: () => {
+                  setTraceExportError(null);
+                  void exportTracesJson()
+                    .then((json) => downloadText('nivad-traces.json', json))
+                    .catch(() => setTraceExportError(mr['err.storage']));
+                },
                 onCalibrate: () => {
                   setCalibrating(true);
                   void vocal.calibrateRoom().finally(() => setCalibrating(false));
