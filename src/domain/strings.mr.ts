@@ -222,6 +222,7 @@ export const mr = {
   "seed.person.doctor": "डॉक्टर",
   "settings.backup.heading": "बॅकअप",
   "settings.backup.hint": "ही फाईल या फोनवर राहते. ती कुठे पाठवली जात नाही.",
+  "settings.backup.privacy": "JSON बॅकअप एन्क्रिप्ट केलेला नाही. त्यात स्थानिक रेकॉर्डिंग आणि फोटो आहेत. काळजीवाहकाने तो खाजगी ठेवावा.",
   "settings.backup.export": "बॅकअप जतन करा",
   "settings.backup.import": "बॅकअप परत आणा",
   "settings.backup.saved": "बॅकअप जतन झाला.",

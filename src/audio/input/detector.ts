@@ -1,4 +1,4 @@
-export type LevelFrame = { t: number; db: number };
+export type LevelFrame = { t: number; db: number; crest?: number };
 
 export type DetectorEvent =
   | { type: 'burst'; start: number; end: number; peakDb: number }
@@ -32,6 +32,30 @@ export const detectorDefaults = {
   quietAfterSustainedMs: 500,
   warmupMs: 300,
   floorWindowMs: 2000,
+  /**
+   * While a loud bed holds `sustained`, a हा can still rise out of it.
+   * The bed is the 40th percentile of the previous 1.48 s, lagged 120 ms,
+   * so the rise itself is not the floor. Fit on one bedroom (9 Dec 2026)
+   * and frozen for the unseen multi-speaker eval.
+   */
+  tvBedWindowMs: 1480,
+  tvBedLagMs: 120,
+  tvBedPercentile: 0.4,
+  tvBedMinFrames: 25,
+  tvOnsetRiseDb: 7,
+  tvOnsetFallDb: 2.5,
+  tvOnsetReleaseMs: 80,
+  tvOnsetMinMs: 200,
+  tvOnsetMaxMs: 900,
+  /** Mean |ΔdB| between 20 ms frames of the rise. A wiggly TV syllable is rougher. */
+  tvOnsetRoughMax: 1.55,
+  /** Peak/RMS of the 20 ms block. A breathy हा sits above the TV bed's crest. */
+  tvOnsetCrestMin: 2.55,
+  tvOnsetCrestMax: 6,
+  tvOnsetMinCrestFrames: 8,
+  /** Quiet rustle can crest like a vowel. A foreground हा on this set is louder. */
+  tvOnsetPeakMinDb: -18,
+  tvOnsetCooldownMs: 200,
 } as const;
 
 export type DetectorOptions = {
@@ -74,6 +98,16 @@ export class VocalDetector {
   /** Quietest frame since this vowel left its peak. Used only to recognise the next attack. */
   private dipMin = -90;
   private readonly samples: LevelFrame[] = [];
+  /** Recent above-threshold levels used only for the TV-bed onset. */
+  private bedFrames: LevelFrame[] = [];
+  private onset: {
+    start: number;
+    lastHigh: number;
+    peak: number;
+    bed: number;
+    frames: LevelFrame[];
+  } | null = null;
+  private onsetCoolUntil = 0;
 
   constructor(options: DetectorOptions = {}) {
     this.marginDb = options.marginDb ?? detectorDefaults.marginDb;
@@ -117,6 +151,9 @@ export class VocalDetector {
     this.longLastAbove = null;
     this.longSent = false;
     this.longFromSustain = false;
+    this.onset = null;
+    this.bedFrames = [];
+    this.onsetCoolUntil = 0;
   }
 
   /** A later long clock inside a sustained bed is room noise, not a fresh हा. */
@@ -165,6 +202,7 @@ export class VocalDetector {
     }
     if (this.phase === 'sustained') {
       this.quietAt = null;
+      this.trackTvBed(frame, events);
       this.remember(frame, true);
       return;
     }
@@ -188,20 +226,25 @@ export class VocalDetector {
       events.push({ type: 'sustained', start: this.origin });
       this.phase = 'sustained';
       this.quietAt = null;
+      this.pushBed(frame);
       this.remember(frame, true);
       return;
     }
+    this.pushBed(frame);
     this.remember(frame, true);
   }
 
   private below(frame: LevelFrame, events: DetectorEvent[]): void {
     this.noteLongGap(frame);
     if (this.phase === 'sustained') {
+      this.onset = null;
       if (this.quietAt === null) this.quietAt = frame.t;
       else if (frame.t - this.quietAt >= detectorDefaults.quietAfterSustainedMs) {
         this.phase = 'idle';
         this.quietAt = null;
         this.longSent = false;
+        this.bedFrames = [];
+        this.onsetCoolUntil = 0;
       }
       this.remember(frame, false);
       return;
@@ -255,6 +298,8 @@ export class VocalDetector {
       this.longOrigin = null;
       this.longLastAbove = null;
       this.longSent = false;
+      this.bedFrames = [];
+      this.onset = null;
       return;
     }
     if (duration > detectorDefaults.maxBurstMs) {
@@ -265,6 +310,77 @@ export class VocalDetector {
     }
     this.phase = 'idle';
     this.longSent = false;
+    this.bedFrames = [];
+    this.onset = null;
+  }
+
+  /**
+   * A continuous TV bed never falls through the gate, so `sustained` used to
+   * swallow a हा that rose out of it. This stays in `sustained` and emits the
+   * हा only. It does not restart the long-hold clock.
+   */
+  private trackTvBed(frame: LevelFrame, events: DetectorEvent[]): void {
+    const fallDb = detectorDefaults.tvOnsetFallDb;
+    if (this.onset) {
+      this.onset.frames.push(frame);
+      if (frame.db > this.onset.peak) this.onset.peak = frame.db;
+      if (frame.db >= this.onset.bed + fallDb) {
+        this.onset.lastHigh = frame.t;
+        if (frame.t - this.onset.start > detectorDefaults.tvOnsetMaxMs) this.foldTvOnset(frame);
+        return;
+      }
+      if (frame.t - this.onset.lastHigh >= detectorDefaults.tvOnsetReleaseMs) this.commitTvOnset(frame.t, events);
+      return;
+    }
+    this.pushBed(frame);
+    if (frame.t < this.onsetCoolUntil) return;
+    const bed = this.tvBedDb(frame.t);
+    if (bed == null) return;
+    if (frame.db >= bed + detectorDefaults.tvOnsetRiseDb) {
+      this.onset = { start: frame.t, lastHigh: frame.t, peak: frame.db, bed, frames: [frame] };
+    }
+  }
+
+  private pushBed(frame: LevelFrame): void {
+    this.bedFrames.push(frame);
+    const cutoff = frame.t - detectorDefaults.tvBedWindowMs - detectorDefaults.tvBedLagMs;
+    while (this.bedFrames.length > 1 && (this.bedFrames[0]?.t ?? 0) < cutoff) this.bedFrames.shift();
+  }
+
+  private tvBedDb(now: number): number | null {
+    const newest = now - detectorDefaults.tvBedLagMs;
+    const oldest = newest - detectorDefaults.tvBedWindowMs;
+    const values: number[] = [];
+    for (const sample of this.bedFrames) {
+      if (sample.t >= oldest && sample.t <= newest) values.push(sample.db);
+    }
+    if (values.length < detectorDefaults.tvBedMinFrames) return null;
+    return ranked(values, detectorDefaults.tvBedPercentile);
+  }
+
+  /** A long swell is the new bed, not a burst. */
+  private foldTvOnset(frame: LevelFrame): void {
+    const frames = this.onset?.frames ?? [];
+    this.onset = null;
+    this.onsetCoolUntil = frame.t + detectorDefaults.tvOnsetCooldownMs;
+    for (const sample of frames) this.pushBed(sample);
+  }
+
+  private commitTvOnset(t: number, events: DetectorEvent[]): void {
+    const onset = this.onset;
+    this.onset = null;
+    this.onsetCoolUntil = t + detectorDefaults.tvOnsetCooldownMs;
+    if (!onset) return;
+    const duration = onset.lastHigh - onset.start;
+    if (duration < detectorDefaults.tvOnsetMinMs || duration > detectorDefaults.tvOnsetMaxMs) return;
+    if (onset.peak - onset.bed < detectorDefaults.tvOnsetRiseDb) return;
+    if (onset.peak < detectorDefaults.tvOnsetPeakMinDb) return;
+    const voiced = onset.frames.filter((sample) => sample.t <= onset.lastHigh);
+    if (meanAbsStep(voiced) > detectorDefaults.tvOnsetRoughMax) return;
+    const crest = medianCrest(voiced);
+    if (crest == null) return;
+    if (crest < detectorDefaults.tvOnsetCrestMin || crest > detectorDefaults.tvOnsetCrestMax) return;
+    events.push({ type: 'burst', start: onset.start, end: onset.lastHigh, peakDb: onset.peak });
   }
 
   /** Continuous-hold clock. A gap longer than 60 ms starts it over. */
@@ -309,7 +425,30 @@ export class VocalDetector {
 }
 
 function percentile20(values: number[]): number {
+  return ranked(values, 0.2);
+}
+
+function ranked(values: number[], p: number): number {
   const sorted = [...values].sort((a, b) => a - b);
-  const rank = Math.max(0, Math.ceil(0.2 * sorted.length) - 1);
+  const rank = Math.max(0, Math.ceil(p * sorted.length) - 1);
   return sorted[rank] ?? detectorDefaults.absMinDb;
+}
+
+function meanAbsStep(frames: LevelFrame[]): number {
+  if (frames.length < 2) return Number.POSITIVE_INFINITY;
+  let sum = 0;
+  for (let i = 1; i < frames.length; i += 1) sum += Math.abs((frames[i]?.db ?? 0) - (frames[i - 1]?.db ?? 0));
+  return sum / (frames.length - 1);
+}
+
+/** Upper median. Matches the 20 ms crest measured on the bedroom TV-on set. */
+function medianCrest(frames: LevelFrame[]): number | null {
+  if (frames.length < detectorDefaults.tvOnsetMinCrestFrames) return null;
+  const crests: number[] = [];
+  for (const frame of frames) {
+    if (frame.crest == null || !Number.isFinite(frame.crest)) return null;
+    crests.push(frame.crest);
+  }
+  crests.sort((a, b) => a - b);
+  return crests[Math.floor(crests.length / 2)] ?? null;
 }

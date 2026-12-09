@@ -226,6 +226,50 @@ describe('VocalDetector', () => {
     expect(sustained(events)).toEqual([]);
   });
 
+  it('emits one हा that rises smoothly out of a sustained TV bed, and ignores a flat hold, a low crest, and a rough wiggle', () => {
+    const bed = (detector: VocalDetector) => {
+      const frames: LevelFrame[] = [];
+      for (let t = 0; t <= 1600; t += 20) frames.push({ t, db: -26, crest: 2 });
+      return feed(detector, frames);
+    };
+    const heard = new VocalDetector({ noiseFloorDb: -60, longHaThresholdMs: 2000 });
+    heard.arm();
+    const before = bed(heard);
+    expect(sustained(before)).toHaveLength(1);
+    const rise: LevelFrame[] = [];
+    for (let step = 1; step <= 14; step += 1) rise.push({ t: 1620 + step * 20, db: -26 + step, crest: 2.8 });
+    for (let t = 1920; t <= 2200; t += 20) rise.push({ t, db: -12, crest: 2.8 });
+    for (let step = 1; step <= 14; step += 1) rise.push({ t: 2220 + step * 20, db: -12 - step, crest: 2.8 });
+    for (let t = 2520; t <= 2800; t += 20) rise.push({ t, db: -26, crest: 2 });
+    const found = bursts(feed(heard, rise));
+    expect(found).toHaveLength(1);
+    expect(found[0]?.peakDb).toBe(-12);
+    expect((found[0]?.end ?? 0) - (found[0]?.start ?? 0)).toBeGreaterThanOrEqual(200);
+    expect((found[0]?.end ?? 0) - (found[0]?.start ?? 0)).toBeLessThanOrEqual(900);
+
+    const flat = new VocalDetector({ noiseFloorDb: -60, longHaThresholdMs: 2000 });
+    flat.arm();
+    const held: LevelFrame[] = [];
+    for (let t = 0; t <= 2200; t += 20) held.push({ t, db: -20, crest: 3 });
+    const flatEvents = feed(flat, held);
+    expect(flatEvents.filter((event) => event.type === 'longSound')).toHaveLength(1);
+    expect(bursts(flatEvents)).toEqual([]);
+
+    const dull = new VocalDetector({ noiseFloorDb: -60 });
+    dull.arm();
+    bed(dull);
+    const dullRise = rise.map((frame) => ({ ...frame, crest: frame.db < -20 ? 2 : 2.1 }));
+    expect(bursts(feed(dull, dullRise))).toEqual([]);
+
+    const rough = new VocalDetector({ noiseFloorDb: -60 });
+    rough.arm();
+    bed(rough);
+    const wiggle: LevelFrame[] = [];
+    for (let t = 1620; t <= 2100; t += 20) wiggle.push({ t, db: ((t / 20) % 2 === 0 ? -12 : -24), crest: 3 });
+    for (let t = 2120; t <= 2400; t += 20) wiggle.push({ t, db: -26, crest: 2 });
+    expect(bursts(feed(rough, wiggle))).toEqual([]);
+  });
+
   it('stays quiet while disarmed', () => {
     const detector = new VocalDetector({ noiseFloorDb: -60 });
     const events = [...push(detector, 0, 400, -20), ...push(detector, 420, 700, -80)];

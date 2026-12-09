@@ -52,7 +52,7 @@ Four screenshots from the live prototype: category, item, read-back/confirm, res
 
 **Safety layers:**
 - **Sound:** the meter moves.
-- **Possible response:** a burst of 150–1500 ms.
+- **Possible response:** a burst of 120–1500 ms. On a continuous loud bed, a smooth 200–900 ms rise of at least 7 dB can also be a burst. Those TV-bed numbers were fit on one bedroom on 9 Dec 2026 and are frozen for the unseen multi-speaker eval.
 - **Selection:** **हे?**, then read-back.
 - **Confirmed:** only after the caregiver's **हो**. A second sound is counted and ignored. An 800 ms touch hold on **तातडीचं** rings the call bell. A long **हा** rings it only if the quiet-room voice hold is turned on. That switch defaults to off.
 
@@ -66,12 +66,12 @@ Four screenshots from the live prototype: category, item, read-back/confirm, res
 | 40 Marathi clips in this working tree; never an English voice | `verify-marathi-clips`: `files=40`. LIMMITS `mr_lim_M` consent is still open |
 | Time-of-day ordering from confirmed choices | Ranking unit tests |
 | Stop, reject, something else, keyboard | Browser tests |
-| `docker compose up` with no keys and no `.env` | The compose file is in the tree. NOT VERIFIED (daemon stopped) on 8 Dec 2026. A clone of `origin/main` is `3bae6be`, not the uncommitted Sprint 1–2 files |
+| `docker compose up` with no keys and no `.env` | The compose file is in the tree. NOT VERIFIED (daemon stopped) on 8 Dec 2026. A clone of `origin/main` is `3bae6be`, which is not this working tree |
 
-**Counts on this working tree (8 Dec 2026):**
-- Unit tests: 248 passed (59 files).
+**Counts on this working tree (9 Dec 2026):**
+- Unit tests: 249 passed (59 files). The 8 Dec run on the previous tree was 248.
 - Playwright projects are listed in `playwright.config.ts`. `npx playwright test --list` reports 120 rows: 70 on the non-Docker projects and 50 on `docker` (the preview UI specs run again against the container). The earlier "66" was a full run on an older tree. The "67.0" in `docs/AUDIT_REPORT.md` is a weighted score out of 100 for commit `e775078`, not a test total. This is not a human-accuracy rate.
-- Meaningful lines: 13,862 (`node scripts/count-lines.mjs`, tests excluded). The 29 Nov figure of 5,798 describes that earlier tree. It is not this count.
+- Meaningful lines: 13,995 (`node scripts/count-lines.mjs`, tests excluded). The 29 Nov figure of 5,798, and the 8 Dec figure of 13,862, describe those earlier trees. They are not this count.
 
 An on-device YAMNet model runs in the browser from local files. No API key is used. No audio is sent to a server. Online `webkitSpeechRecognition` is not in this build. The 8 Dec 2026 single-household offline WAV benchmark is `docs/eval/real-room-20261208.md` (n = 1). It is not clinical validation.
 
@@ -99,7 +99,7 @@ An on-device YAMNet model runs in the browser from local files. No API key is us
 
 | Piece | What it does | Where it runs | Cost |
 |---|---|---|---|
-| Web Audio level gate, then YAMNet | A burst of 150–1500 ms, then an on-device class check. Not speech recognition. Top class in cough, throat clearing, sneeze, clapping, television, or music is dropped. If the model file fails, voice selection closes and a Marathi line tells the caregiver to use touch | On the phone, from `/models/yamnet/`. The download URL is used only by `scripts/setup-yamnet-assets.mjs` | ₹0 billed |
+| Web Audio level gate, then YAMNet | A burst of 120–1500 ms, or a 200–900 ms rise of at least 7 dB out of a sustained bed, then an on-device class check. Not speech recognition. Top class in cough, throat clearing, sneeze, snort, clapping, knock, tap, door, alarm, crowd, chatter, television, or music is dropped. Music is kept for a steady voiced tone, or when Singing or another vocal class is competitive (score at least 0.12 and at least 0.35× Music). Singing as the top class is kept. If the model file fails, voice selection closes and a Marathi line tells the caregiver to use touch | On the phone, from `/models/yamnet/`. The download URL is used only by `scripts/setup-yamnet-assets.mjs` | ₹0 billed |
 | Personal MFCC | Optional check after five saved हा takes. On in settings, inert before that. Embeddings only | On the phone | ₹0 billed |
 | Indic Tiny TTS Marathi, male `mr_lim_M` | 40 clips in this working tree, including four answer-backs. All six live category names have a bundled male clip. Weights CC BY 4.0. Code and Vocos MIT. LIMMITS speaker-release consent is not resolved and stays open until human-recorded native Marathi clips replace this voice. Native replacements are not installed. The lines added on 8 Dec 2026 were not part of the 30 Nov listen | Offline generator; the TTS model is not shipped | ₹0 billed |
 | MediaRecorder | The family records each item's name, and four answer-backs, in their own voice | On the phone | ₹0 billed |
@@ -200,7 +200,7 @@ See the claims table below. Every URL also appears on slide 12.
 | Claim | Source | Estimate? |
 |---|---|---|
 | Default mode `voice-caregiver-confirm`; listen time 3.5 s | `src/storage/settings.ts` | N |
-| Bursts over 1500 ms are noise; 400 ms tail guard | `src/audio/input/detector.ts` | N |
+| Bursts over 1500 ms are noise; a हा on a TV bed is a 200–900 ms onset at least 7 dB above that bed; 400 ms tail guard | `src/audio/input/detector.ts` | N |
 | 102 unit tests, 68 browser tests, 0 serious/critical axe on the screens checked that day | Release run, 29 Nov 2026 ~17:30 IST. An earlier tree. Not the current counts | N for that date |
 | 5,798 meaningful lines | `node scripts/count-lines.mjs`, 29 Nov 2026. Not the current line count | N for that date |
 | Current unit tests, browser projects, meaningful lines, axe on History / Enrollment / Lab | README "Checks on this working tree", 8 Dec 2026 | N for that run. Not human accuracy |

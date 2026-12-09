@@ -22,11 +22,13 @@ export class MicStreamError extends Error {
 
 export type MicAcquireOptions = {
   noiseSuppression: boolean;
+  /** Default on. Browser tests turn it off so a fake file is not warped into the keep band. */
+  echoCancellation?: boolean;
 };
 
-export function micConstraints(noiseSuppression: boolean): MediaTrackConstraints {
+export function micConstraints(noiseSuppression: boolean, echoCancellation = true): MediaTrackConstraints {
   return {
-    echoCancellation: true,
+    echoCancellation,
     noiseSuppression,
     autoGainControl: false,
     channelCount: 1,
@@ -58,7 +60,9 @@ export async function acquireMic(options: MicAcquireOptions): Promise<MediaStrea
     throw new MicStreamError('NotFound', 'missing', mr['err.mic-missing']);
   }
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: micConstraints(options.noiseSuppression) });
+    return await navigator.mediaDevices.getUserMedia({
+      audio: micConstraints(options.noiseSuppression, options.echoCancellation !== false),
+    });
   } catch (error) {
     throw mapMicError(error);
   }
@@ -75,9 +79,9 @@ export function isVoiceMode(mode: ResponseMode): boolean {
 let primed: Promise<MediaStream> | null = null;
 
 /** Call inside the Start press, before any await, so the browser treats it as a gesture. */
-export function primeMic(noiseSuppression: boolean): void {
+export function primeMic(noiseSuppression: boolean, echoCancellation = true): void {
   if (primed) return;
-  const request = acquireMic({ noiseSuppression });
+  const request = acquireMic({ noiseSuppression, echoCancellation });
   primed = request;
   request.catch(() => undefined);
 }

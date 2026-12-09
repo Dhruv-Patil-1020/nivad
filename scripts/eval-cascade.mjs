@@ -551,6 +551,7 @@ async function runPass(page, payload) {
     const samples = Float32Array.from(job.samples);
     const started = performance.now();
     const framer = new framerMod.LevelFramer();
+    // TV-bed हा bursts come from VocalDetector's sustained onset, not a second gate.
     const detector = new detectorMod.VocalDetector({ noiseFloorDb: -60, marginDb: 15 });
     detector.arm();
     const ring = new pcmMod.ContiguousRing(pcmMod.RING_SAMPLES);

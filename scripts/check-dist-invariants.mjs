@@ -49,6 +49,7 @@ const swText = await readFile(swPath, 'utf8').catch(() => '');
 const manifestText = await readFile(manifestPath, 'utf8').catch(() => '');
 const precacheUrls = [...swText.matchAll(/\{url:"([^"]+)"/g)].map((match) => match[1]);
 const uniqueUrls = [...new Set(precacheUrls)];
+const duplicateUrls = precacheUrls.length - uniqueUrls.length;
 
 async function bytesFor(url) {
   const relative = url.replace(/^\//, '');
@@ -75,6 +76,7 @@ if (!manifestText) problems.push('dist/manifest.webmanifest is missing');
 if (missingPrecache.length) problems.push(`precache missing: ${missingPrecache.join(', ')}`);
 if (precachePortraits.length) problems.push(`precache portraits: ${precachePortraits.join(', ')}`);
 if (mp3s.length < 40) problems.push(`precache mp3s: ${mp3s.length} (expected at least 40)`);
+if (duplicateUrls > 0) problems.push(`precache duplicate urls: ${duplicateUrls}`);
 
 if (problems.length) {
   console.error(`check-dist: FAIL\n${problems.join('\n')}`);
@@ -87,6 +89,8 @@ console.log(
     'check-dist: ok',
     `dist_bytes=${distBytes}`,
     `precache_files=${uniqueUrls.length}`,
+    `precache_entries=${precacheUrls.length}`,
+    `precache_duplicate_urls=${duplicateUrls}`,
     `precache_bytes=${precacheBytes}`,
     `precache_mp3s=${mp3s.length}`,
     'portraits=0',

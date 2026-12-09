@@ -85,7 +85,28 @@ export default defineConfig(({ command }) => {
           navigateFallbackDenylist: [/^\/models\//, /^\/audio\//],
           ignoreURLParametersMatching: [/.*/],
           globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico,webp,woff,woff2,webmanifest,json,mp3,wasm,tflite}'],
-          globIgnores: ['**/node_modules/**/*', '**/son.jpg', '**/daughter-in-law.jpg', '**/grandson.jpg'],
+          globIgnores: [
+            '**/node_modules/**/*',
+            '**/son.jpg',
+            '**/daughter-in-law.jpg',
+            '**/grandson.jpg',
+            // includeAssets and the manifest entry already precache these.
+            // The dist glob would list each one a second time.
+            '**/logo.svg',
+            '**/logo.png',
+            '**/manifest.webmanifest',
+          ],
+          manifestTransforms: [
+            (entries) => {
+              const seen = new Set<string>();
+              const manifest = entries.filter((entry) => {
+                if (seen.has(entry.url)) return false;
+                seen.add(entry.url);
+                return true;
+              });
+              return { manifest, warnings: [] };
+            },
+          ],
         },
         devOptions: { enabled: false },
       }),

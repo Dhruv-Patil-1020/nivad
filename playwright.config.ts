@@ -3,16 +3,19 @@ import path from 'node:path';
 
 const audioDir = path.resolve('tests/fixtures/audio');
 
-function fakeAudio(name: string): string[] {
+function fakeAudio(name: string, loop = false): string[] {
+  // Default is one pass. A loop is only for the short हा train, whose next
+  // pulse has to land inside whatever armed window the workers actually reach.
+  const suffix = loop ? '' : '%noloop';
   return [
     '--use-fake-ui-for-media-stream',
     '--use-fake-device-for-media-stream',
-    `--use-file-for-fake-audio-capture=${path.join(audioDir, name)}%noloop`,
+    `--use-file-for-fake-audio-capture=${path.join(audioDir, name)}${suffix}`,
     '--autoplay-policy=no-user-gesture-required',
   ];
 }
 
-function micProject(name: string, file: string, wav: string, grep?: RegExp): Project {
+function micProject(name: string, file: string, wav: string, grep?: RegExp, loop = false): Project {
   return {
     name,
     testMatch: new RegExp(`${file}\\.spec\\.ts`),
@@ -21,7 +24,7 @@ function micProject(name: string, file: string, wav: string, grep?: RegExp): Pro
       baseURL: 'http://localhost:4173',
       permissions: ['microphone'],
       serviceWorkers: 'block',
-      launchOptions: { args: fakeAudio(wav) },
+      launchOptions: { args: fakeAudio(wav, loop) },
     },
   };
 }
@@ -76,9 +79,9 @@ export default defineConfig({
       },
     },
     micProject('mic-spike', 'mic-debug', 'ha-burst.wav'),
-    micProject('mic-ha', 'mic-ha', 'ha-burst.wav'),
+    micProject('mic-ha', 'mic-ha', 'ha-repeat.wav', undefined, true),
     micProject('mic-ha-off', 'mic-ha-off', 'ha-repeat.wav'),
-    micProject('mic-haha', 'mic-haha', 'ha-ha.wav'),
+    micProject('mic-haha', 'mic-haha', 'ha-repeat.wav', undefined, true),
     micProject('mic-silence', 'mic-silence', 'silence.wav'),
     micProject('mic-tv', 'mic-tv', 'tv-babble.wav'),
     micProject('mic-yamnet', 'mic-yamnet', 'heldout-ha.wav', /@yamnet-accept/),

@@ -25,6 +25,7 @@ describe('mic stream errors', () => {
       channelCount: 1,
     });
     expect(micConstraints(false).noiseSuppression).toBe(false);
+    expect(micConstraints(true, false).echoCancellation).toBe(false);
   });
 });
 

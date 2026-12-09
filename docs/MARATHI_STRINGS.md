@@ -189,6 +189,7 @@ On 8 Dec 2026 the shipped strings in `src/domain/strings.mr.ts` are ahead of som
 | today.privacy | निवड लिहिलेला मजकूर या फोनवरच साठवते. Wispr Flow किंवा दुसरं आवाज-कीबोर्ड स्वतःच्या गोपनीयता आणि नेटवर्क धोरणाने चालतं. तो आवाज फोनवरच राहतो, असं निवड सांगत नाही. | Nivad stores typed text on this phone only. Wispr Flow or another voice keyboard follows its own privacy and network policy. Nivad does not claim that this audio stays on the phone. | Today drawer. `data-dictation="wispr"` stays on the field. Saved card text is local. The keyboard is not. | no | pending family review |
 | settings.backup.heading | बॅकअप | Backup | Settings | no | pending family review |
 | settings.backup.hint | ही फाईल या फोनवर राहते. ती कुठे पाठवली जात नाही. | This file stays on this phone. It is not sent anywhere. | Settings, under the backup heading | no | pending family review |
+| settings.backup.privacy | JSON बॅकअप एन्क्रिप्ट केलेला नाही. त्यात स्थानिक रेकॉर्डिंग आणि फोटो आहेत. काळजीवाहकाने तो खाजगी ठेवावा. | The JSON backup is not encrypted. It contains local recordings and photos. The caregiver should keep it private. | Settings, above the backup export button | no | pending family review |
 | settings.backup.export | बॅकअप जतन करा | Save a backup | Settings | no | pending family review |
 | settings.backup.import | बॅकअप परत आणा | Bring a backup back | Settings. The file input is not a second named control. | no | pending family review |
 | settings.backup.saved | बॅकअप जतन झाला. | The backup was saved. | Settings status | no | pending family review |

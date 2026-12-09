@@ -11,6 +11,7 @@ describe('LevelFramer', () => {
     expect(first).toHaveLength(1);
     expect(first[0]?.t).toBe(1000);
     expect(first[0]?.db).toBeCloseTo(rmsToDb(loud), 5);
+    expect(first[0]?.crest).toBeCloseTo(1, 5);
     expect(second[0]?.t).toBe(1020);
     expect(framer.push(new Float32Array(FRAME_SAMPLES - 1), 1000)).toHaveLength(0);
   });

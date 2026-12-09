@@ -1,5 +1,5 @@
 import type { LevelFrame } from './detector';
-import { rmsToDb } from './levelMeter';
+import { frameLevel } from './levelMeter';
 
 /** 20 ms at 16 kHz. Matches the analyser poll the switch used before PCM framing. */
 export const FRAME_SAMPLES = 320;
@@ -24,7 +24,8 @@ export class LevelFramer {
       if (this.origin === null) this.origin = now;
       const t = this.origin + (this.emitted / 16_000) * 1000;
       this.emitted += FRAME_SAMPLES;
-      frames.push({ t, db: rmsToDb(block) });
+      const level = frameLevel(block);
+      frames.push({ t, db: level.db, crest: level.crest });
     }
     return frames;
   }

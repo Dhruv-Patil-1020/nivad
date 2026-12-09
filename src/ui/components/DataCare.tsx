@@ -65,6 +65,7 @@ export function DataCare() {
       <section className="support-card flex min-w-0 flex-col gap-3">
         <h3 className="text-body-lg font-[700]">{mr['settings.backup.heading']}</h3>
         <p className="text-caption text-ink-muted">{mr['settings.backup.hint']}</p>
+        <p className="text-caption text-ink-muted">{mr['settings.backup.privacy']}</p>
         {error ? <ErrorBanner message={error} nextStep={mr['settings.backup.retry']} /> : null}
         {notice ? (
           <p role="status" className="text-body">

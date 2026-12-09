@@ -69,6 +69,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     suspended: todayOpen,
     micEpoch,
     noiseSuppression: settings.noiseSuppression,
+    echoCancellation: !override.testTiming,
     cascade: cascadeOn,
     onSound: () => dispatchRef.current({ type: 'SOUND' }),
     onSustained: () => dispatchRef.current({ type: 'SUSTAINED_NOISE' }),

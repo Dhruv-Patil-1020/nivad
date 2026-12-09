@@ -267,14 +267,19 @@ Detector parameters (pure class; input is frames plus armed/disarmed; output is 
 | `noiseFloorDb` | from calibration, else rolling 20th percentile of the last 2 s of armed, below-threshold frames | Adapts if the TV is turned on |
 | `marginDb` | 15 | Threshold = max(floor + margin, `absMinDb`) |
 | `absMinDb` | −55 dBFS | Ignore near-silence |
-| `minBurstMs` | 150 | Shorter is a click or tap |
+| `minBurstMs` | 120 | Shorter is a click or tap. A short Lekha हा is about 160 ms at the gate |
 | `maxBurstMs` | 1500 | Longer is talking or TV, so emit `sustained`, not `burst` |
 | `gapToleranceMs` | 60 | Brief dips inside one word |
 | `releaseMs` | 120 | Below threshold this long ends the burst |
-| `cooldownMs` | 800 | After a burst, ignore input |
+| `vowelMarginDb` / `vowelPeakDb` | 6 / 12 | After a vowel has risen 12 dB above the gate, frames in the bottom 6 dB can close it |
+| `quietGapDb` | −36 dBFS | That vowel split runs only when the gate is still at or below this. A louder bed does not split |
+| `attackRearmDb` | 8 | A new हा this far above the dip cancels the cooldown |
+| `softReleaseMs` | 80 | How long the gap band must last before that vowel closes |
+| `cooldownMs` | 800 | After a burst, ignore input, unless `attackRearmDb` fires |
 | `tailGuardMs` | 400 | After any playback ends, stay disarmed |
 | `quietAfterSustainedMs` | 500 | Re-arm only after quiet |
 | `warmupMs` | 300 | Only when no calibrated floor exists: the first 300 ms of the first armed window seed the floor and can never trigger |
+| TV-bed onset | rise 7 dB, 200–900 ms, roughness ≤ 1.55 dB/frame, crest 2.55–6, peak ≥ −18 dBFS | While `sustained`, the bed is the 40th percentile of the previous 1.48 s, lagged 120 ms. A smooth crested हा that rises at least 7 dB out of that bed and falls back is a `burst`. A flat hold and a rough or low-crest wiggle are not. These numbers were fit on one bedroom on 9 Dec 2026 and are frozen for the unseen multi-speaker eval. The long-hold clock is not restarted |
 
 Calibration:
 
@@ -289,19 +294,19 @@ Layers (separate in code and in the UI):
 | Layer | Definition | UI |
 |---|---|---|
 | Sound | Any frame above threshold | Meter moves |
-| Possible response | A `burst` (150–1500 ms) while armed | "ऐकलं" flash on the option |
+| Possible response | A `burst` (120–1500 ms, or a 200–900 ms TV-bed onset) while armed | "ऐकलं" flash on the option |
 | Selection | A possible response, or a touch, during an item's window → `possible` | Outline + "हे?" |
 | Confirmed communication | Caregiver **हो** only (`CONFIRM_YES` with `source === 'caregiver'`). A second burst is counted and ignored. An 800 ms touch hold on **तातडीचं** rings the call bell without a second sound | `result`, or the call bell; history entry `confirmed` or `call-bell` |
 
 Half-duplex: the detector is disarmed on clip playback and on browser speech, and re-armed only `tailGuardMs` (400 ms) after `ended`, including when speech is cancelled. `echoCancellation: true` is a second line of defence. The family recorder takes the microphone with `claimExclusive` before `getUserMedia`. Online speech recognition is not in this build, so it never runs beside the switch.
 
-On-device gate, after the level burst (150–1500 ms):
+On-device gate, after the level burst (120–1500 ms, including a TV-bed onset):
 
 | Layer | When it runs | Rejects |
 |---|---|---|
-| YAMNet | Default on. Local `.tflite` plus the MediaPipe Wasm copied by `npm run setup:yamnet` | Top class in cough, throat clearing, sneeze, clapping, television, music |
+| YAMNet | Default on. Local `.tflite` plus the MediaPipe Wasm copied by `npm run setup:yamnet` | Top class in cough, throat clearing, sneeze, snort, clapping, knock, tap, door, alarm, alarm clock, crowd, chatter, television, or music. Music is kept when the slice is one steady voiced tone, or when a vocal class (Speech, Singing, Humming, Vocal music, and the other names in `cascadeGate.ts`) scores at least 0.12 and at least 0.35× the Music score. Singing as the top class is not in the reject list |
 | Degraded filter | The model file fails or is still loading | The burst is not a selection. The screen shows **आजूबाजूचा गोंगाट गाळता येत नाही. स्पर्शाने निवडा.** |
-| Personal MFCC | `personalCheckEnabled` and at least five enrollment takes. Stored embeddings only, not the waveform | Score under the leave-one-out threshold (plus `personalThresholdOffset`) |
+| Personal MFCC | `personalCheckEnabled` and at least five enrollment takes. Stored embeddings only, not the waveform | Score more than 0.03 under the leave-one-out threshold (plus `personalThresholdOffset`). A score inside that 0.03 band is kept |
 | Level only | Caregiver turns YAMNet off | No class reject. The 8 Dec 2026 single-household WAV replay is why the default stays YAMNet-on. That replay is n = 1 bedroom, not a clinical result |
 
 Call bell: a short **हा** on **तातडीचं** goes to read-back and still needs **हो**. An 800 ms touch hold rings immediately. A continuous hold of about 2 s (`longSound`) rings only when `callBellVoiceHoldEnabled` is true. The default is false, including for an old row whose `callBellLongPressOnly` was false. The hint on the switch says to leave it off when the television is on.

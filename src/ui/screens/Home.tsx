@@ -72,7 +72,7 @@ export function Home({ onNavigate, onStartCategory }: HomeProps) {
 
   function begin(categoryId?: CategoryId) {
     unlockAudio();
-    if (isVoiceMode(activeMode)) primeMic(settings.noiseSuppression);
+    if (isVoiceMode(activeMode)) primeMic(settings.noiseSuppression, !override.testTiming);
     if (categoryId && onStartCategory) onStartCategory(categoryId);
     else onNavigate('communicate');
   }

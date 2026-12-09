@@ -57,7 +57,7 @@ export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
                 unlockAudio();
                 const override = readRunOverride(window.location.search);
                 const mode = resolveResponseMode(override.mode, settings.responseMode);
-                if (isVoiceMode(mode)) primeMic(settings.noiseSuppression);
+                if (isVoiceMode(mode)) primeMic(settings.noiseSuppression, !override.testTiming);
                 onGuess(item.id);
               }}
             />

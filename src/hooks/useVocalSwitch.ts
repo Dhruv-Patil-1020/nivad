@@ -58,6 +58,8 @@ const idleJudge: JudgeReading = {
 type VocalSwitchOptions = {
   enabled: boolean;
   noiseSuppression: boolean;
+  /** Browser tests pass false. A bedside run leaves echo cancellation on. */
+  echoCancellation?: boolean;
   /** Drawer recording owns the mic. The switch stays mounted and reacquires on close. */
   suspended?: boolean;
   /** Bumps when the drawer closes so a released mic is opened again. */
@@ -322,7 +324,12 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
         };
 
         const primed = takePrimedMic();
-        const stream = primed ? await primed : await acquireMic({ noiseSuppression: stored.noiseSuppression !== false });
+        const stream = primed
+          ? await primed
+          : await acquireMic({
+              noiseSuppression: stored.noiseSuppression !== false,
+              echoCancellation: options.echoCancellation !== false,
+            });
         if (session.cancelled) {
           releaseStream(stream);
           return;
@@ -371,7 +378,7 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
       const leftover = takePrimedMic();
       if (leftover) void leftover.then((live) => releaseStream(live)).catch(() => undefined);
     };
-  }, [options.cascade, options.enabled, options.micEpoch, options.noiseSuppression, options.suspended]);
+  }, [options.cascade, options.echoCancellation, options.enabled, options.micEpoch, options.noiseSuppression, options.suspended]);
 
   return { mic, meter, heard, events, judge, calibrateRoom, readLevel };
 }
