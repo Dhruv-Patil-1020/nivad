@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { categories } from './categories';
 import { buildFlowContext } from './flow/options';
+import { buildSeedItems } from './seed';
 import { bucketOf, paginate, rankCategories, rankItems, scoreItem, whyFirst } from './ranking';
 import type { Item, Selection } from './types';
 
@@ -118,5 +119,35 @@ describe('ranking', () => {
     const needs = ctx.categories.find((category) => category.option.id === 'needs');
     expect(needs?.pages[0]?.[0]?.labelMr).toBe('चहा');
     expect(whyFirst(tea, selections, morning)).toBe('सकाळी 3 वेळा निवडलं · एकूण 3');
+  });
+
+  it('leads each category with the illustrated phrases and hides the one-word duplicates', () => {
+    const ctx = buildFlowContext({
+      items: buildSeedItems(0),
+      responseMode: 'partner',
+      cycles: 1,
+      itemsPerPage: 4,
+      listenMs: 2500,
+    });
+    const labels = (id: string) =>
+      ctx.categories
+        .find((category) => category.option.id === id)
+        ?.pages.flat()
+        .filter((option) => option.kind === 'item')
+        .map((option) => option.labelMr);
+    expect(labels('person')?.slice(0, 5)).toEqual([
+      'मला माझ्या मुलाशी बोलायचंय.',
+      'मला माझ्या मुलीशी बोलायचंय.',
+      'सून',
+      'थोडं माझ्याजवळ बसा',
+      'मला नातवाशी बोलायचंय.',
+    ]);
+    expect(labels('person')).not.toContain('मुलगा');
+    expect(labels('person')).not.toContain('नातू');
+    expect(labels('activities')?.slice(0, 4)).toEqual(['अंगणात बसायचंय', 'रेडिओ', 'बातम्या वाचून दाखवा', 'झोपायचंय']);
+    expect(labels('today')?.slice(0, 5)).toEqual(['पंखा', 'दिवा', 'हीटर', 'आवाज कमी करा', 'संध्याकाळचा चहा-खाऊ']);
+    expect(labels('needs')?.slice(0, 8)).toEqual(['काठी', 'चष्मा', 'रुमाल', 'शाल', 'औषध', 'पाणी', 'चहा', 'जेवण']);
+    expect(labels('body')?.slice(0, 5)).toEqual(['अस्वस्थ वाटतंय', 'डोकं दुखतंय', 'थंडी वाजते', 'गरम होतंय', 'दुखतंय']);
+    expect(ctx.rootOptions.map((option) => option.labelMr)).not.toContain('तातडीचं');
   });
 });

@@ -3,7 +3,7 @@ import { expectNoMicrophone, openOffered, startTouch } from './touch';
 
 test('touch flow reaches a confirmed result without the microphone', async ({ page }) => {
   await startTouch(page);
-  await expect(page.getByRole('button', { name: 'तातडीचं', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'माझी माणसं', exact: true })).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/stage3-scanning.png' });
   await openOffered(page, 'माझ्या गरजा');
   await expect(page.getByRole('button', { name: 'काठी' })).toBeVisible();

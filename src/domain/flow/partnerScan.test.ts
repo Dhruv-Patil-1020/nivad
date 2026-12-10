@@ -54,7 +54,7 @@ describe('partner-assisted scan', () => {
   it('registers only the option on screen and ignores a stale id', () => {
     const ctx = partnerContext();
     const listening = reduce(scan(ctx), { type: 'CLIP_ENDED' }, ctx);
-    expect(currentOption(listening, ctx)?.id).toBe('urgent');
+    expect(currentOption(listening, ctx)?.id).toBe('person');
     expect(reduce(listening, { type: 'PARTNER_REGISTER', optionId: 'needs' }, ctx)).toBe(listening);
     const opened = reduce(
       reduce(initialState, { type: 'START' }, ctx),
@@ -74,6 +74,42 @@ describe('partner-assisted scan', () => {
     expect(confirmed.kind).toBe('result');
     if (confirmed.kind === 'result') expect(confirmed.pendingLog?.method).toBe('partner');
     expect(reduce(opened, { type: 'STOP' }, ctx).kind).toBe('stopped');
+  });
+
+  it('steps through every item before wrapping, without a four-item page', () => {
+    const items = [0, 1, 2, 3, 4, 5].map((order) => ({
+      id: `n${order}`,
+      categoryId: 'needs' as const,
+      labelMr: `वस्तू ${order}`,
+      defaultOrder: order,
+      archived: false as const,
+      createdAt: 0,
+      updatedAt: 0,
+      seedClipKey: 'seed.use.stick',
+    }));
+    const ctx = buildFlowContext({
+      items,
+      responseMode: 'partner',
+      cycles: 2,
+      itemsPerPage: 4,
+      listenMs: 2500,
+    });
+    const needs = ctx.categories.find((category) => category.option.id === 'needs');
+    expect(needs?.pages).toHaveLength(1);
+    expect(needs?.pages[0]?.filter((option) => option.kind === 'item')).toHaveLength(6);
+    let state = reduce(
+      reduce(initialState, { type: 'START' }, ctx),
+      { type: 'OPEN_CATEGORY', categoryId: 'needs' },
+      ctx,
+    );
+    const seen: string[] = [];
+    for (let step = 0; step < 6; step += 1) {
+      seen.push(currentOption(state, ctx)?.labelMr ?? '');
+      const id = currentOption(state, ctx)?.id ?? '';
+      state = reduce(state, { type: 'PARTNER_NEXT', optionId: id }, ctx);
+    }
+    expect(seen).toEqual(['वस्तू 0', 'वस्तू 1', 'वस्तू 2', 'वस्तू 3', 'वस्तू 4', 'वस्तू 5']);
+    expect(currentOption(state, ctx)?.kind).toBe('back');
   });
 
   it('does not confirm none, rejection, or uncertainty for the daily decision', () => {

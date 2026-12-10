@@ -142,6 +142,15 @@ function tagFor(
 async function listening(mono: { value: number }, candidate = { current: false }, epoch = { current: 1 }) {
   const result = harness({ mono, candidate, epoch }).result;
   await until(result, (state) => state.kind === 'scan' && state.phase === 'listening');
+  const offered = result.current.state.kind === 'scan' && result.current.ctx
+    ? currentOption(result.current.state, result.current.ctx)
+    : null;
+  if (offered && offered.kind !== 'item' && offered.kind !== 'call-bell') {
+    act(() => {
+      result.current.select('needs');
+    });
+    await until(result, (state) => state.kind === 'scan' && state.level === 'item' && state.phase === 'listening');
+  }
   mono.value = 10_000;
   return result;
 }

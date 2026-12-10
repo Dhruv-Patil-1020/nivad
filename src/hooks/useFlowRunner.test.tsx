@@ -8,8 +8,13 @@ import { defaultSettings, getSettings, updateSettings } from '../storage/setting
 import { db } from '../storage/db';
 import type { Item, Settings } from '../domain/types';
 import { shouldForwardLongHa, useFlowRunner, type AudioPort, type Clock, type MicPort, type SpeechPort } from './useFlowRunner';
-import { buildFlowContext } from '../domain/flow/options';
+import type { FlowContext } from '../domain/flow/events';
+import { buildFlowContext, callBellOption } from '../domain/flow/options';
 import { initialState, reduce } from '../domain/flow/machine';
+
+function offerBell(ctx: FlowContext): FlowContext {
+  return { ...ctx, rootOptions: [callBellOption(), ...ctx.rootOptions.filter((option) => option.kind !== 'call-bell')] };
+}
 
 const manifest: ClipManifest = { urlFor: () => null };
 
@@ -53,7 +58,7 @@ function hangingAudio(): AudioPort {
 
 describe('long हा forwarding', () => {
   it('forwards only while तातडीचं is the offered option', () => {
-    const ctx = buildFlowContext({
+    const ctx = offerBell(buildFlowContext({
       items: [
         {
           id: 'stick',
@@ -69,7 +74,7 @@ describe('long हा forwarding', () => {
       cycles: 1,
       itemsPerPage: 4,
       listenMs: 2500,
-    });
+    }));
     const urgent = reduce(reduce(initialState, { type: 'START' }, ctx), { type: 'CLIP_ENDED' }, ctx);
     expect(shouldForwardLongHa(urgent, ctx, true)).toBe(true);
     expect(shouldForwardLongHa(urgent, ctx, false)).toBe(false);
@@ -83,13 +88,13 @@ describe('long हा forwarding', () => {
     const legacy: Partial<Settings> = { ...defaultSettings, callBellLongPressOnly: false };
     delete legacy.callBellVoiceHoldEnabled;
     await db.settings.put(legacy as Settings);
-    const ctx = buildFlowContext({
+    const ctx = offerBell(buildFlowContext({
       items: [],
       responseMode: 'voice-caregiver-confirm',
       cycles: 1,
       itemsPerPage: 4,
       listenMs: 2500,
-    });
+    }));
     const speaking = reduce(reduce(initialState, { type: 'START' }, ctx), { type: 'CLIP_ENDED' }, ctx);
     const urgent = reduce(speaking, { type: 'CLIP_ENDED' }, ctx);
     const blocked = await getSettings();

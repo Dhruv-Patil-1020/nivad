@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Button } from 'react-aria-components';
 import { clipUrlFor } from '../../audio/clips';
 import { orderedDomainCategories } from '../../domain/categories';
-import { displayCategory } from '../../domain/domains';
+import { displayCategory, displayOrder, isListedItem } from '../../domain/domains';
 import { mr } from '../../domain/strings.mr';
 import type { Item } from '../../domain/types';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
@@ -49,7 +49,9 @@ export function Inventory({ onBack, onAdd, onEdit }: InventoryProps) {
   const grouped = orderedDomainCategories(settings.priorityLayout)
     .map((category) => ({
       category,
-      rows: (items ?? []).filter((item) => displayCategory(item) === category.id),
+      rows: (items ?? [])
+        .filter((item) => isListedItem(item) && displayCategory(item) === category.id)
+        .sort((a, b) => displayOrder(a) - displayOrder(b) || a.labelMr.localeCompare(b.labelMr, 'mr')),
     }))
     .filter((group) => group.rows.length > 0);
 

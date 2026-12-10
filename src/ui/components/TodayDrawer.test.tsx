@@ -93,8 +93,9 @@ describe('TodayDrawer privacy', () => {
     expect(mr['today.privacy']).toContain('Wispr Flow');
     expect(mr['today.privacy']).toContain('सांगत नाही');
     expect(mr['today.privacy']).not.toContain('या फोनवरील टायपिंग');
-    expect(mr['ui.wispr']).not.toContain('Ready');
-    expect(screen.getByText(mr['ui.wispr'])).toBeVisible();
+    expect(screen.getByRole('button', { name: mr['today.record'] })).toBeVisible();
+    expect(screen.queryByRole('tab', { name: mr['heard.tab'] })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: mr['today.tab'] })).not.toBeInTheDocument();
   });
 });
 

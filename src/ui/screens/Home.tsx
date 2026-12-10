@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Bell, ChevronRight, Hand, History, ListChecks, Mic, NotebookPen, Settings, Users } from 'lucide-react';
+import { ChevronRight, Hand, History, ListChecks, Mic, NotebookPen, Settings, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ensureYamnet } from '../../audio/input/yamnetClassifier';
 import { isVoiceMode, primeMic } from '../../audio/input/micStream';
 import { unlockAudio } from '../../audio/output/player';
 import { orderedDomainCategories } from '../../domain/categories';
+import { isListedItem } from '../../domain/domains';
 import { readRunOverride } from '../../domain/flow/testOverride';
 import { mr } from '../../domain/strings.mr';
 import type { CategoryId, ResponseMode } from '../../domain/types';
@@ -33,7 +34,18 @@ const modeCopy: Record<ResponseMode, string> = {
   partner: mr['mode.partner'],
 };
 
-const modeChoices: ResponseMode[] = ['partner', 'touch', 'voice-caregiver-confirm'];
+const homeModes: { mode: ResponseMode; label: string; hint: string }[] = [
+  {
+    mode: 'partner',
+    label: 'मदतीने',
+    hint: 'फोन पर्याय वाचतो; खूण केल्यावर तुम्ही टॅप करा.',
+  },
+  {
+    mode: 'voice-caregiver-confirm',
+    label: "आवाजाने ('हा')",
+    hint: "शांत खोलीत फोन स्वतः 'हा' ओळखतो; शेवटी तुम्ही खात्री करा.",
+  },
+];
 
 export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps) {
   const { settings, loaded } = useSettingsState();
@@ -45,7 +57,7 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
   const layout = settings.priorityLayout ?? 'preferences';
   const domains = orderedDomainCategories(layout);
   const favorites = (settings.favoriteIds ?? [])
-    .map((id) => items.find((item) => item.id === id && !item.archived))
+    .map((id) => items.find((item) => item.id === id && !item.archived && isListedItem(item)))
     .filter((item): item is NonNullable<typeof item> => Boolean(item))
     .slice(0, 4);
   const decision = settings.dailyDecision;
@@ -83,8 +95,8 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
       data-yamnet={!loaded || !voice ? undefined : settings.yamnetEnabled === false ? 'disabled' : yamnetWarmup}>
       <header className="welcome-head">
         <h1><Logo size={34} />{mr.wordmark}</h1>
-        <button onClick={() => onNavigate('settings')}>
-          <Settings size={19} aria-hidden />{settings.personName} · {mr['nav.settings']}
+        <button className="settings-gear" aria-label={mr['nav.settings']} onClick={() => onNavigate('settings')}>
+          <Settings size={22} aria-hidden />
         </button>
       </header>
       <main>
@@ -93,25 +105,25 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
           <p>{mr['home.ask']}</p>
         </div>
         <div className="mode-picker" role="group" aria-label={mr['home.mode.change']}>
-          {modeChoices.map((mode, i) => {
-            const selected = mode === activeMode || (mode === 'voice-caregiver-confirm' && voice);
-            const Icon = [Users, Hand, Mic][i]!;
+          {homeModes.map((choice) => {
+            const selected = choice.mode === activeMode || (choice.mode === 'voice-caregiver-confirm' && voice);
+            const Icon = choice.mode === 'partner' ? Users : Mic;
             return (
-              <button key={mode} aria-pressed={selected} aria-label={modeCopy[mode]}
+              <button key={choice.mode} aria-pressed={selected} aria-label={modeCopy[choice.mode]}
                 onClick={() => {
                   setSessionTouch(false);
                   setTouchThisSession(false);
-                  void updateSettings({ responseMode: mode });
+                  void updateSettings({ responseMode: choice.mode });
                 }}>
-                {selected && <Icon size={19} aria-hidden />}{['मदतीने', 'स्पर्श', 'आवाज'][i]}
+                {selected && <Icon size={19} aria-hidden />}{choice.label}
               </button>
             );
           })}
         </div>
+        <p className="mode-hint">{voice ? homeModes[1]!.hint : touch ? mr['mode.explain.touch'] : homeModes[0]!.hint}</p>
         <span className="home-mode sr-only" data-mode-line={loaded ? 'loaded' : 'loading'} data-access={activeMode}>
           {modeCopy[activeMode]}
         </span>
-        {voice && <p className="mode-info">प्रायोगिक · संवाद सुरू केल्यावर मायक्रोफोन वापरला जाईल.</p>}
         {settings.badDayMode && <p role="status">{mr['ui.badDayActive']}</p>}
         <button className="start-session" onClick={() => begin()} disabled={!loaded}>
           <StartIcon size={24} aria-hidden />{startLabel} {mr['prompt.start']}
@@ -148,7 +160,6 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
           </button>
         )}
         <section className="house-tools">
-          <p id="bell-note">{mr['home.bell.note']}</p>
           <div className="quick-picks">
             <button aria-pressed={settings.badDayMode} onClick={() => void updateSettings({ badDayMode: !settings.badDayMode })}>
               {mr['badDay.toggle']}
@@ -166,7 +177,6 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
         <button onClick={() => setTodayOpen(true)}><NotebookPen aria-hidden />{mr['today.drawer']}</button>
         <button onClick={() => onNavigate('directGuess')}><ListChecks aria-hidden />{mr['nav.guess']}</button>
         <button onClick={() => onNavigate('history')}><History aria-hidden />{mr['nav.history']}</button>
-        <button aria-describedby="bell-note" onClick={() => begin('urgent')}><Bell aria-hidden />{mr['home.bell']}</button>
       </nav>
       {todayOpen && <TodayDrawer open onClose={() => setTodayOpen(false)} />}
     </div>

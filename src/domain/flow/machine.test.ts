@@ -3,7 +3,7 @@ import { mr } from '../strings.mr';
 import type { CategoryId, Item, ResponseMode } from '../types';
 import type { Event, FlowContext, FlowState } from './events';
 import { effectsFor, initialState, reduce, timerKey } from './machine';
-import { allPages, buildFlowContext, pageOptions } from './options';
+import { allPages, buildFlowContext, callBellOption, pageOptions } from './options';
 import { announcementFor, controlsFor, currentOption, keyAction, progress, readbackLine } from './selectors';
 import { readRunOverride } from './testOverride';
 import { listenWindowId } from './vocalGate';
@@ -41,6 +41,10 @@ function ctxFor(mode: ResponseMode = 'touch', cycles = 2, itemsPerPage = 2): Flo
 const touch = ctxFor('touch');
 const voice = ctxFor('voice');
 const caregiverConfirm = ctxFor('voice-caregiver-confirm');
+
+function offerBell(ctx: FlowContext): FlowContext {
+  return { ...ctx, rootOptions: [callBellOption(), ...ctx.rootOptions.filter((option) => option.kind !== 'call-bell')] };
+}
 
 function step(state: FlowState, event: Event, ctx: FlowContext = touch): FlowState {
   return reduce(state, event, ctx);
@@ -84,7 +88,7 @@ describe('flow reducer rules 1–21', () => {
       cycle: 1,
       phase: 'speaking',
     });
-    expect(currentOption(next, touch)?.id).toBe('urgent');
+    expect(currentOption(next, touch)?.id).toBe('person');
   });
 
   it('rule 3: scan speaking + CLIP_ENDED → listening, and the mic stays disarmed while speaking', () => {
@@ -274,12 +278,17 @@ describe('flow reducer rules 1–21', () => {
     expect(step(itemSpeaking(), { type: 'SUSTAINED_NOISE' })).toEqual(itemSpeaking());
   });
 
-  it('rule 15: दुसरं काही at item level opens the next page, then the panel', () => {
-    const nextPage = step(itemSpeaking(), { type: 'TOUCH_SELECT', optionId: 'else' });
+  it('rule 15: voice pages with दुसरं काही, and touch opens the panel once every item is on screen', () => {
+    const paged = ctxFor('voice', 2, 2);
+    const nextPage = step(itemSpeaking(paged), { type: 'TOUCH_SELECT', optionId: 'else' }, paged);
     expect(nextPage).toMatchObject({ kind: 'scan', level: 'item', page: 1, index: 0, phase: 'speaking' });
-    expect(currentOption(nextPage, touch)?.labelMr).toBe('रेडिओ');
-    const panel = step(nextPage, { type: 'SOMETHING_ELSE' });
+    expect(currentOption(nextPage, paged)?.labelMr).toBe('रेडिओ');
+    const panel = step(nextPage, { type: 'SOMETHING_ELSE' }, paged);
     expect(panel).toEqual({ kind: 'somethingElse', categoryId: 'needs' });
+    expect(step(itemSpeaking(), { type: 'TOUCH_SELECT', optionId: 'else' })).toEqual({
+      kind: 'somethingElse',
+      categoryId: 'needs',
+    });
   });
 
   it('rule 16: दुसरं काही at category level opens the something-else panel', () => {
@@ -406,7 +415,7 @@ describe('read-back, silence, bad day, and the call bell', () => {
       badDayMode: true,
     });
     expect(quiet.listenMs).toBe(4500);
-    expect(quiet.rootOptions.map((option) => option.labelMr)).toEqual(['तातडीचं', 'पाणी', 'बाथरूम']);
+    expect(quiet.rootOptions.map((option) => option.labelMr)).toEqual(['पाणी', 'बाथरूम']);
     expect(quiet.unvoiced?.map((option) => option.labelMr)).toEqual(['घरच्यांना बोलवा']);
     expect(quiet.unvoiced?.[0]?.clip).toEqual({});
     const listening = categoryListening(quiet);
@@ -449,47 +458,49 @@ describe('read-back, silence, bad day, and the call bell', () => {
   });
 
   it('a short हा or tap on तातडीचं reaches confirm, and only caregiver हो rings it', () => {
-    const offered = categoryListening(voice);
-    expect(currentOption(offered, voice)?.kind).toBe('call-bell');
-    const voiced = step(offered, { type: 'SOUND' }, voice);
+    const offeredCtx = offerBell(voice);
+    const offered = categoryListening(offeredCtx);
+    expect(currentOption(offered, offeredCtx)?.kind).toBe('call-bell');
+    const voiced = step(offered, { type: 'SOUND' }, offeredCtx);
     expect(voiced).toMatchObject({ kind: 'possible', source: 'voice', option: { kind: 'call-bell', id: 'urgent' } });
     expect(voiced.kind).not.toBe('callBell');
-    const tapped = step(offered, { type: 'TOUCH_SELECT', optionId: 'urgent' }, voice);
+    const tapped = step(offered, { type: 'TOUCH_SELECT', optionId: 'urgent' }, offeredCtx);
     expect(tapped).toMatchObject({ kind: 'possible', source: 'touch', option: { id: 'urgent' } });
-    const readback = step(step(tapped, { type: 'CLIP_ENDED' }, voice), { type: 'CLIP_ENDED' }, voice);
+    const readback = step(step(tapped, { type: 'CLIP_ENDED' }, offeredCtx), { type: 'CLIP_ENDED' }, offeredCtx);
     expect(readback.kind).toBe('confirm');
-    const heard = step(readback, { type: 'SOUND' }, voice);
-    const again = step(heard, { type: 'SOUND' }, voice);
+    const heard = step(readback, { type: 'SOUND' }, offeredCtx);
+    const again = step(heard, { type: 'SOUND' }, offeredCtx);
     expect(again).toMatchObject({ kind: 'confirm', heardHa: true, ignoredConfirmSounds: 2 });
-    expect(step(again, { type: 'CONFIRM_YES', source: 'voice' }, voice)).toBe(again);
-    expect(step(again, { type: 'CONFIRM_YES', source: 'touch' }, voice)).toBe(again);
-    const bell = step(again, { type: 'CONFIRM_YES', source: 'caregiver' }, voice);
+    expect(step(again, { type: 'CONFIRM_YES', source: 'voice' }, offeredCtx)).toBe(again);
+    expect(step(again, { type: 'CONFIRM_YES', source: 'touch' }, offeredCtx)).toBe(again);
+    const bell = step(again, { type: 'CONFIRM_YES', source: 'caregiver' }, offeredCtx);
     expect(bell).toMatchObject({
       kind: 'callBell',
       method: 'caregiver',
       pendingLog: { outcome: 'call-bell', method: 'caregiver', itemId: 'urgent', categoryId: 'urgent' },
     });
     expect(bell.kind).not.toBe('result');
-    expect(logOf(bell, voice)).toMatchObject({ selection: { outcome: 'call-bell', method: 'caregiver' } });
+    expect(logOf(bell, offeredCtx)).toMatchObject({ selection: { outcome: 'call-bell', method: 'caregiver' } });
   });
 
   it('rings तातडीचं only while it is offered, and never confirms a request', () => {
-    const offered = categoryListening(voice);
-    expect(currentOption(offered, voice)?.kind).toBe('call-bell');
-    const bell = step(offered, { type: 'CALL_BELL', method: 'voice' }, voice);
+    const offeredCtx = offerBell(voice);
+    const offered = categoryListening(offeredCtx);
+    expect(currentOption(offered, offeredCtx)?.kind).toBe('call-bell');
+    const bell = step(offered, { type: 'CALL_BELL', method: 'voice' }, offeredCtx);
     expect(bell).toMatchObject({
       kind: 'callBell',
       noiseNotice: false,
       pendingLog: { outcome: 'call-bell', method: 'voice', itemId: 'urgent', categoryId: 'urgent' },
     });
-    const noisy = step(offered, { type: 'SUSTAINED_NOISE' }, voice);
-    expect(step(noisy, { type: 'CALL_BELL', method: 'voice' }, voice)).toMatchObject({
+    const noisy = step(offered, { type: 'SUSTAINED_NOISE' }, offeredCtx);
+    expect(step(noisy, { type: 'CALL_BELL', method: 'voice' }, offeredCtx)).toMatchObject({
       kind: 'callBell',
       noiseNotice: true,
     });
     expect(bell.kind).not.toBe('result');
-    expect(logOf(bell, voice)).toMatchObject({ selection: { outcome: 'call-bell' } });
-    const resumed = step(bell, { type: 'CALL_BELL_STOP' }, voice);
+    expect(logOf(bell, offeredCtx)).toMatchObject({ selection: { outcome: 'call-bell' } });
+    const resumed = step(bell, { type: 'CALL_BELL_STOP' }, offeredCtx);
     expect(resumed).toMatchObject({ kind: 'scan', phase: 'listening' });
     expect(resumed.kind).not.toBe('result');
 
@@ -508,7 +519,6 @@ describe('read-back, silence, bad day, and the call bell', () => {
       listenMs: 2500,
     });
     expect(empty.rootOptions.map((option) => option.labelMr)).toEqual([
-      mr['cat.urgent'],
       mr['domain.people'],
       mr['domain.activities'],
       mr['domain.feelings'],
@@ -687,7 +697,7 @@ describe('flow rules', () => {
 
 describe('pending listen window', () => {
   it('holds the originating option, then expires without selecting the next one', () => {
-    const listening = categoryListening(voice);
+    const listening = step(itemSpeaking(voice), { type: 'CLIP_ENDED' }, voice);
     if (listening.kind !== 'scan') throw new Error('expected scan');
     const held = step(listening, { type: 'HOLD_PENDING', at: 1_000 }, voice);
     expect(held).toMatchObject({

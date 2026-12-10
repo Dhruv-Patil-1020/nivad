@@ -330,6 +330,30 @@ function partnerMode(ctx: FlowContext): boolean {
 }
 
 function advancePartner(state: ScanState, ctx: FlowContext, direction: 1 | -1): FlowState {
+  const pages = state.level === 'item' ? (ctx.categories[state.categoryIndex]?.pages ?? []) : [];
+  const slots: { page: number; index: number }[] = [];
+  if (state.level === 'item' && pages.length > 1) {
+    pages.forEach((options, page) => {
+      options.forEach((_, index) => {
+        slots.push({ page, index });
+      });
+    });
+  }
+  if (slots.length > 1) {
+    const at = slots.findIndex((slot) => slot.page === state.page && slot.index === state.index);
+    const wrapped = at < 0
+      ? direction === 1 ? 0 : slots.length - 1
+      : (() => {
+          const next = at + direction;
+          return next >= slots.length ? 0 : next < 0 ? slots.length - 1 : next;
+        })();
+    const slot = slots[wrapped]!;
+    return speakingAt(state, {
+      page: slot.page,
+      index: slot.index,
+      cycle: at >= 0 && wrapped === 0 && direction === 1 ? state.cycle + 1 : state.cycle,
+    });
+  }
   const options = pageOptions(ctx, state.level, state.categoryIndex, state.page);
   if (options.length === 0) return state;
   const next = state.index + direction;
@@ -560,10 +584,12 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
 
   if (event.type === 'TOUCH_SELECT') {
     if (state.kind !== 'scan') return state;
+    const visible = pageOptions(ctx, state.level, state.categoryIndex, state.page);
+    const inCategory = state.level === 'item' ? (ctx.categories[state.categoryIndex]?.pages.flat() ?? []) : [];
     const option =
-      pageOptions(ctx, state.level, state.categoryIndex, state.page).find(
-        (candidate) => candidate.id === event.optionId,
-      ) ?? ctx.unvoiced?.find((candidate) => candidate.id === event.optionId);
+      visible.find((candidate) => candidate.id === event.optionId) ??
+      inCategory.find((candidate) => candidate.id === event.optionId) ??
+      ctx.unvoiced?.find((candidate) => candidate.id === event.optionId);
     if (!option) return state;
     return choose(state, option, 'touch', ctx);
   }
@@ -664,8 +690,13 @@ export function effectsFor(state: FlowState, ctx: FlowContext): Effect[] {
     );
   }
 
-  // A category opened by touch offers a stable page. Readback and confirmation still use the normal path.
-  if (ctx.directTouch && ctx.responseMode === 'touch' && state.kind === 'scan') {
+  // Touch lists stay put: partner and voice still advance. A direct open and any touch item page show the whole category.
+  const touchList =
+    ctx.responseMode === 'touch' &&
+    ctx.badDayMode !== true &&
+    state.kind === 'scan' &&
+    (ctx.directTouch === true || state.level === 'item');
+  if (touchList) {
     return effects.filter((effect) => effect.type !== 'timer').concat(
       state.pendingLog ? [{ type: 'log', selection: state.pendingLog }] : [],
     );

@@ -87,15 +87,15 @@ test('a failed noise model tells the caregiver and keeps voice from confirming',
   expect(confirmed[0]?.method).toBe('caregiver');
 });
 
-test('faulted babble does not ring the call bell, and an 800 ms touch hold still does', async ({ page }) => {
+test('faulted babble does not ring a call bell when तातडीचं is not offered', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/?testTiming=1&mode=voice&cascade=1');
   await seedQuietFloor(page);
   await page.reload();
   await page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' }).click();
   await expect(page.locator('[data-filter="shown"]')).toBeVisible({ timeout: 15_000 });
-  const bell = page.getByRole('button', { name: 'तातडीचं', exact: true });
-  await expect(bell).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'माझी माणसं', exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'तातडीचं', exact: true })).toHaveCount(0);
   await expect(page.locator('[data-flow-state="scan.listening"]')).toBeVisible({ timeout: 10_000 });
   const started = Date.now();
   while (Date.now() - started < 2_200) {
@@ -103,21 +103,6 @@ test('faulted babble does not ring the call bell, and an 800 ms touch hold still
     await page.waitForTimeout(200);
   }
   expect((await selectionRows(page)).filter((row) => row.outcome === 'call-bell')).toHaveLength(0);
-  expect((await selectionRows(page)).filter((row) => row.outcome === 'confirmed')).toHaveLength(0);
-
-  await page.goto('/?testTiming=1&mode=voice&cascade=1');
-  await page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' }).click();
-  await expect(bell).toBeVisible({ timeout: 15_000 });
-  const box = await bell.boundingBox();
-  if (!box) throw new Error('call bell has no box');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(1_000);
-  await page.mouse.up();
-  await expect(page.locator('[data-call-bell="active"]')).toBeVisible({ timeout: 5_000 });
-  const bells = (await selectionRows(page)).filter((row) => row.outcome === 'call-bell');
-  expect(bells).toHaveLength(1);
-  expect(bells[0]?.method).toBe('touch');
   expect((await selectionRows(page)).filter((row) => row.outcome === 'confirmed')).toHaveLength(0);
 });
 

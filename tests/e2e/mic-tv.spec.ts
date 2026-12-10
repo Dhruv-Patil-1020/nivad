@@ -70,7 +70,8 @@ test('continuous babble does not ring the voice call bell @tv', async ({ page })
   await seedQuietFloor(page);
   await page.reload();
   await page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' }).click();
-  await expect(page.getByRole('button', { name: 'तातडीचं', exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'माझी माणसं', exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'तातडीचं', exact: true })).toHaveCount(0);
   const started = Date.now();
   while (Date.now() - started < 6_000) {
     await expect(page.locator('[data-call-bell="active"]')).toHaveCount(0);

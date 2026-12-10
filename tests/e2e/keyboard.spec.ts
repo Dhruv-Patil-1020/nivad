@@ -34,7 +34,7 @@ test('keyboard selects and confirms the touch flow', async ({ page }) => {
 
 test('escape stops a run and returns home', async ({ page }) => {
   await startTouch(page);
-  await expect(page.getByRole('button', { name: 'तातडीचं', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'माझी माणसं', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'स्पर्शाने सगळं विचारा — सुरू करा' })).toBeVisible();
   await expect(page.locator('[data-audio-state="playing"]')).toHaveCount(0);

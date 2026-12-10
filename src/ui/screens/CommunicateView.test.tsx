@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { FlowState } from '../../domain/flow/events';
 import { initialState, reduce } from '../../domain/flow/machine';
-import { buildFlowContext } from '../../domain/flow/options';
+import { buildFlowContext, callBellOption } from '../../domain/flow/options';
 import { flowStateName } from '../../domain/flow/selectors';
 import { readRunOverride } from '../../domain/flow/testOverride';
 import { mr } from '../../domain/strings.mr';
@@ -103,10 +103,8 @@ function states(): FlowState[] {
   ];
 }
 
-function categoryListening(): FlowState {
-  const prompt = reduce(initialState, { type: 'START' }, ctx);
-  const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
-  return reduce(speaking, { type: 'CLIP_ENDED' }, ctx);
+function offerBell(base: typeof ctx) {
+  return { ...base, rootOptions: [callBellOption(), ...base.rootOptions.filter((option) => option.kind !== 'call-bell')] };
 }
 
 describe('Communicate controls', () => {
@@ -195,7 +193,22 @@ describe('Communicate controls', () => {
   it('rings तातडीचं on an 800 ms hold and a short tap still selects it', async () => {
     const onCallBell = vi.fn();
     const onSelect = vi.fn();
-    renderState(categoryListening(), { onCallBell, onSelect });
+    const bellCtx = offerBell(ctx);
+    const listening = reduce(
+      reduce(reduce(initialState, { type: 'START' }, bellCtx), { type: 'CLIP_ENDED' }, bellCtx),
+      { type: 'CLIP_ENDED' },
+      bellCtx,
+    );
+    render(
+      <CommunicateView
+        state={listening}
+        ctx={bellCtx}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        {...actions({ onCallBell, onSelect })}
+      />,
+    );
     const bell = screen.getByRole('button', { name: mr['cat.urgent'] });
     const user = userEvent.setup();
     await user.click(bell);
@@ -455,8 +468,8 @@ describe('Communicate controls', () => {
       />,
     );
     expect(screen.getAllByText('स्पर्श करून निवडा').length).toBeGreaterThan(0);
-    expect(screen.getByText('चष्मा', { selector: 'span' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'चष्मा' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'काठी' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'चष्मा' })).toBeInTheDocument();
     view.unmount();
 
     const confirm = reduce(
@@ -538,8 +551,8 @@ describe('yamnet loading line', () => {
     const line = screen.getByRole('status');
     expect(line).toHaveTextContent(yamnetLoadingLine);
     expect(line).toHaveAttribute('aria-live', 'polite');
-    await user.click(screen.getByRole('button', { name: mr['cat.urgent'] }));
-    expect(onSelect).toHaveBeenCalledWith('urgent');
+    await user.click(screen.getByRole('button', { name: mr['domain.people'] }));
+    expect(onSelect).toHaveBeenCalledWith('person');
 
     rerender(view(false, 'voice-caregiver-confirm'));
     expect(screen.queryByText(yamnetLoadingLine)).not.toBeInTheDocument();
@@ -644,7 +657,7 @@ describe('audio failure and stalled microphone controls', () => {
     expect(screen.getAllByText(mr['mic.stale']).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: mr['err.audio.touch'] })).toBeEnabled();
     expect(screen.getByRole('button', { name: mr.stop })).toBeEnabled();
-    expect(screen.getByRole('button', { name: mr['cat.urgent'] })).toBeEnabled();
+    expect(screen.getByRole('button', { name: mr['domain.people'] })).toBeEnabled();
   });
 });
 

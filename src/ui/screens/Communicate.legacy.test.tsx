@@ -1,5 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mr } from '../../domain/strings.mr';
 import type { Settings } from '../../domain/types';
@@ -76,39 +75,20 @@ beforeEach(async () => {
   await db.settings.put(legacyRow());
 });
 
-async function offerCallBell(): Promise<HTMLElement> {
-  render(<Communicate onHome={() => undefined} onAddItem={() => undefined} />);
-  return screen.findByRole('button', { name: mr['cat.urgent'] }, { timeout: 8_000 });
-}
-
 describe('upgraded call bell', () => {
-  it('does not ring a voice hold from a legacy long-press-off row, and a short हा still reaches confirm', async () => {
-    const user = userEvent.setup();
-    await offerCallBell();
-    await act(async () => {
-      vocal.onLongSound?.();
-    });
-    expect(screen.queryByRole('heading', { name: mr['ui.callBell'] })).not.toBeInTheDocument();
-    expect(document.querySelector('[data-call-bell="active"]')).toBeNull();
-
-    vocal.onSound?.();
-    expect(await screen.findByRole('button', { name: mr['confirm.yes'] }, { timeout: 8_000 })).toBeInTheDocument();
-    expect(document.querySelector('[data-call-bell="active"]')).toBeNull();
-    await user.click(screen.getByRole('button', { name: mr['confirm.yes'] }));
-    expect(await screen.findByRole('heading', { name: mr['ui.callBell'] })).toBeInTheDocument();
-  }, 15_000);
-
-  it('forwards a voice hold only after the caregiver opts in', async () => {
-    await db.settings.put({ ...defaultSettings, callBellLongPressOnly: true, seededAt: 1 });
-    await offerCallBell();
+  it('does not ring a voice hold when तातडीचं is not in the scan', async () => {
+    render(<Communicate onHome={() => undefined} onAddItem={() => undefined} />);
+    expect(await screen.findByRole('button', { name: mr['domain.people'] }, { timeout: 8_000 })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: mr['cat.urgent'] })).not.toBeInTheDocument();
     await act(async () => {
       vocal.onLongSound?.();
     });
     expect(document.querySelector('[data-call-bell="active"]')).toBeNull();
     await updateSettings({ callBellVoiceHoldEnabled: true });
-    await waitFor(() => {
+    await act(async () => {
       vocal.onLongSound?.();
-      expect(document.querySelector('[data-call-bell="active"]')).not.toBeNull();
     });
-  });
+    expect(document.querySelector('[data-call-bell="active"]')).toBeNull();
+    expect(screen.queryByRole('heading', { name: mr['ui.callBell'] })).not.toBeInTheDocument();
+  }, 15_000);
 });

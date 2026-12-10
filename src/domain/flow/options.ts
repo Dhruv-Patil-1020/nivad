@@ -1,6 +1,6 @@
 import { categoryById, orderedDomainCategories } from '../categories';
 import { clampCycles } from '../cycles';
-import { displayCategory, displayOrder } from '../domains';
+import { displayCategory, displayOrder, isListedItem } from '../domains';
 import { blobWithMime, recordingIsCurrent } from '../recordingBind';
 import { paginate, rankItems } from '../ranking';
 import { mr, type MarathiKey } from '../strings.mr';
@@ -146,12 +146,6 @@ function emptyCategoryPage(categoryId: CategoryId): Option[][] {
   ]];
 }
 
-function pagesForCards(cards: readonly FlowCard[], categoryId: CategoryId, resultClipKey: MarathiKey, icon: string): Option[][] {
-  if (cards.length === 0) return emptyCategoryPage(categoryId);
-  const per = cards.map((card) => cardOption(card, categoryId, resultClipKey, icon));
-  return [per.concat([backOption(categoryId), elseOption()])];
-}
-
 function heardCards(cards: readonly FlowCard[]): FlowCard[] {
   return cards.filter((card) => card.bucket === 'heard').slice().sort((a, b) => a.order - b.order);
 }
@@ -198,7 +192,6 @@ export function badDayFamilyOption(): Option {
 
 function badDayOptions(items: readonly Item[]): Option[] {
   return [
-    callBellOption(),
     essentialOption(items, 'seed.food.water', mr['seed.food.water'], 'needs', 'GlassWater', 'clip.want', 'bad-day.water'),
     essentialOption(items, 'seed.body.bathroom', mr['seed.body.bathroom'], 'body', 'Bath', 'clip.say', 'bad-day.bathroom'),
   ];
@@ -208,7 +201,7 @@ const TALK_GRANDSON = 'seed.person.talk-grandson';
 
 function rowsFor(categoryId: CategoryId, items: readonly Item[], retired: readonly string[]): Item[] {
   const rows = items
-    .filter((item) => displayCategory(item) === categoryId)
+    .filter((item) => isListedItem(item) && displayCategory(item) === categoryId)
     .map((item) => ({ ...item, defaultOrder: displayOrder(item) }));
   if (categoryId === 'person' && !retired.includes(TALK_GRANDSON) && !rows.some((item) => item.id === TALK_GRANDSON)) {
     rows.push({
@@ -268,6 +261,7 @@ export function buildFlowContext(input: {
   retiredSeedIds?: readonly string[];
 }): FlowContext {
   const perPage = Math.max(1, input.itemsPerPage);
+  const onePage = input.responseMode !== 'voice' && input.responseMode !== 'voice-caregiver-confirm';
   const selections = input.selections ?? [];
   const now = input.now ?? new Date();
   const cards = input.todayCards ?? [];
@@ -277,19 +271,22 @@ export function buildFlowContext(input: {
   for (const category of orderedDomainCategories(input.priorityLayout)) {
     let pages: Option[][];
     if (category.id === 'today') {
-      const household = [
+      const stories = [
         ...cards.filter((card) => card.bucket === 'today').slice().sort((a, b) => a.order - b.order),
         ...heardCards(cards),
       ];
       const builtIns = rankItems(rowsFor('today', input.items, retired), selections, now)
         .map((item) => itemOption(item, category.resultClipKey));
-      pages = pagesForCards(household, 'today', category.resultClipKey, category.icon);
-      if (builtIns.length) pages[0]!.splice(household.length, 0, ...builtIns);
+      const storyOptions = stories.map((card) => cardOption(card, 'today', category.resultClipKey, category.icon));
+      pages = builtIns.length === 0 && storyOptions.length === 0
+        ? emptyCategoryPage('today')
+        : [[...builtIns, ...storyOptions, backOption('today'), elseOption()]];
     } else {
       const rows = rankItems(rowsFor(category.id, input.items, retired), selections, now);
+      const size = onePage ? Math.max(rows.length, 1) : perPage;
       pages = rows.length === 0
         ? emptyCategoryPage(category.id)
-        : paginate(rows, perPage).map((slots) =>
+        : paginate(rows, size).map((slots) =>
             slots.map((slot) => {
               if (slot.kind === 'item') return itemOption(slot.item, category.resultClipKey);
               if (slot.kind === 'back') return backOption(category.id);
@@ -308,7 +305,7 @@ export function buildFlowContext(input: {
     : { seedClipKey: 'prompt.what' };
   const rootOptions = badDayMode
     ? badDayOptions(input.items)
-    : [callBellOption(), ...domainCategories.map((category) => category.option), elseOption()];
+    : [...domainCategories.map((category) => category.option), elseOption()];
   return {
     responseMode: input.responseMode,
     cycles: clampCycles(input.cycles),

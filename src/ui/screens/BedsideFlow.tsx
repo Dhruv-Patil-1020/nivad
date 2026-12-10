@@ -234,7 +234,13 @@ export function BedsideFlow({
       (micGate.captureFailed || !micGate.fresh || !micGate.trackLive || !micGate.owned),
   );
   const showMicAssist = voiceMode && listening && micStale && !audioFailed;
-  const direct = Boolean(ctx.directTouch && ctx.responseMode === 'touch' && state.kind === 'scan');
+  const direct = Boolean(
+    ctx.responseMode === 'touch' &&
+    !badDayMode &&
+    !ctx.badDayMode &&
+    state.kind === 'scan' &&
+    (ctx.directTouch || state.level === 'item'),
+  );
   const ModeIcon = partnerMode ? Users : voiceMode ? Mic : Hand;
   const modeLabel = partnerMode ? mr['mode.partner'] : voiceMode ? 'आवाज · प्रायोगिक' :
     ctx.responseMode === 'caregiver' ? mr['mode.caregiver'] : mr['mode.touch'];
@@ -453,7 +459,10 @@ export function BedsideFlow({
           ) : null}
           {direct && <div className="touch-page">
             <h1>स्पर्श करून निवडा</h1>
-            {page.filter((entry) => entry.id !== 'else').map((entry) => (
+            {(state.kind === 'scan' && state.level === 'item'
+              ? (ctx.categories[state.categoryIndex]?.pages.flat() ?? page)
+              : page
+            ).filter((entry) => entry.kind !== 'else' && entry.kind !== 'call-bell').map((entry) => (
               <button key={entry.id} onClick={() => onSelect(entry.id)}>
                 <OptionVisual option={entry} alt="" iconSize={28} showPhotos={pictures} photoSize={size} />
                 {entry.labelMr}
@@ -506,15 +515,17 @@ export function BedsideFlow({
                     <BigButton icon={Check} className="partner-register" onPress={() => onPartnerRegister?.(option.id)}>
                       {mr['partner.register']}
                     </BigButton>
-                    <BigButton variant="secondary" icon={ArrowLeft} onPress={() => onPartnerPrev?.(option.id)}>
-                      {mr['nav.back']}
-                    </BigButton>
-                    <BigButton variant="secondary" icon={RotateCcw} onPress={() => onPartnerReplay?.(option.id)}>
-                      {mr['partner.replay']}
-                    </BigButton>
-                    <BigButton variant="secondary" icon={ArrowRight} className="nav-next" ariaLabel={mr['partner.next']} onPress={() => onPartnerNext?.(option.id)}>
-                      पुढचा
-                    </BigButton>
+                    <div className="partner-nav">
+                      <BigButton variant="secondary" icon={ArrowLeft} onPress={() => onPartnerPrev?.(option.id)}>
+                        {mr['nav.back']}
+                      </BigButton>
+                      <BigButton variant="secondary" icon={RotateCcw} onPress={() => onPartnerReplay?.(option.id)}>
+                        {mr['partner.replay']}
+                      </BigButton>
+                      <BigButton variant="secondary" icon={ArrowRight} className="nav-next" ariaLabel={mr['partner.next']} onPress={() => onPartnerNext?.(option.id)}>
+                        पुढचा
+                      </BigButton>
+                    </div>
                     {controls.somethingElse && <BigButton variant="sand" className="partner-else" onPress={onSomethingElse}>
                       {mr['cat.else']}
                     </BigButton>}

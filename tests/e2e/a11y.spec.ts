@@ -19,7 +19,7 @@ test('home has no serious axe violations', async ({ page }) => {
 
 test('communicate scanning has no serious axe violations', async ({ page }) => {
   await startTouch(page);
-  await expect(page.getByRole('button', { name: 'तातडीचं', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'माझी माणसं', exact: true })).toBeVisible();
   await expect(page.locator('[data-flow-state="scan.speaking"], [data-flow-state="scan.listening"]')).toBeVisible();
   await expectNoSeriousAxe(page);
   await expectNoAxeRules(page, runLandmarks);

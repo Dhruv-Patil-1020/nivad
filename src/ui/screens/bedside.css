@@ -129,7 +129,9 @@ html:has(.run) { scroll-padding-block: calc(5rem + env(safe-area-inset-top)) 1re
 .run .run-controls .big-button[data-variant=sand] { background: var(--color-surface); }
 .run .run-controls .big-button:is(.partner-register,.run-yes) { font-size: 1.3rem; min-height: clamp(56px,7.8dvh,68px); }
 .partner-bar, .confirm-row { grid-template-columns: repeat(3,minmax(0,1fr)); }
-.partner-register, .partner-else, .run-no { grid-column: 1/-1; }
+.partner-register, .partner-else, .partner-nav, .run-no { grid-column: 1/-1; }
+.run .run-controls .partner-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.partner-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; min-width: 0; }
 .partner-bar .nav-next { flex-direction: row-reverse; }
 .answer-back, .bed-quiet { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .answer-cell { display: grid; align-content: start; }
@@ -168,7 +170,10 @@ html:has(.run) { scroll-padding-block: calc(5rem + env(safe-area-inset-top)) 1re
 @media(max-width: 19em) {
   .bed-brand { font-size: 0; }
   .run .bed-stop.big-button { padding-inline: 8px; }
-  .partner-bar, .confirm-row, .answer-back, .bed-quiet { grid-template-columns: 1fr; }
+  .confirm-row, .answer-back, .bed-quiet { grid-template-columns: 1fr; }
+}
+@media (max-width: 12em) {
+  .partner-nav { grid-template-columns: minmax(0, 1fr); }
   .bed-frame { --art: 90px; }
 }
 @media(max-height: 710px) {

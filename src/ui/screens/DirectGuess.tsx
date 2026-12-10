@@ -3,6 +3,7 @@ import { Input, Label, TextField } from 'react-aria-components';
 import { ArrowLeft } from 'lucide-react';
 import { isVoiceMode, primeMic } from '../../audio/input/micStream';
 import { unlockAudio } from '../../audio/output/player';
+import { isListedItem } from '../../domain/domains';
 import { photosShown } from '../../domain/photos';
 import { readRunOverride } from '../../domain/flow/testOverride';
 import { mr } from '../../domain/strings.mr';
@@ -31,6 +32,7 @@ export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
   const filtered = useMemo(
     () =>
       items.filter((item) => {
+        if (!isListedItem(item)) return false;
         if (!needle) return true;
         return item.labelMr.includes(needle) || (item.labelEn?.toLowerCase().includes(needle.toLowerCase()) ?? false);
       }),

@@ -12,6 +12,7 @@ import {
   Switch,
   TextField,
 } from 'react-aria-components';
+import { isListedItem } from '../../domain/domains';
 import { secondsLabel } from '../../domain/format';
 import { defaultResultLine, resultLineForRename } from '../../domain/resultLine';
 import { mr } from '../../domain/strings.mr';
@@ -165,7 +166,7 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
           <h3 className="text-heading">{mr['favorites.heading']}</h3>
           <p className="text-caption text-ink-muted">{mr['favorites.hint']}</p>
           <div className="flex flex-col gap-2">
-            {library.filter((item) => !item.archived).map((item) => {
+            {library.filter((item) => !item.archived && isListedItem(item)).map((item) => {
               const pinned = settings.favoriteIds.includes(item.id);
               return (
                 <button

@@ -38,7 +38,7 @@ describe('App navigation', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'आबा · सेटिंग्ज' }));
+    await user.click(screen.getByRole('button', { name: 'सेटिंग्ज' }));
 
     expect(screen.getByRole('heading', { level: 2, name: 'सेटिंग्ज' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'डेमो डेटा पुन्हा भरा' })).toBeInTheDocument();
