@@ -5,7 +5,18 @@ export type RunDiagnostics = {
   mode: ResponseMode;
   filterStatus: FilterStatus;
   cascadeP50Ms?: number;
+  boundaryMisses?: number;
+  expiredPendingDecisions?: number;
+  personalEnabled?: boolean;
+  personalEnrolled?: number;
+  mic?: RunTrace['mic'];
 };
+
+/**
+ * `eligibleListeningMs` and `gatedMs` are not stored.
+ * Counting frames would invent time across STOP, playback, confirm, and mic transfer.
+ * They stay absent until a monotonic interval ledger can attribute those stretches once.
+ */
 
 export type OpenRun = {
   runId: string;
@@ -15,6 +26,11 @@ export type OpenRun = {
   mode: ResponseMode;
   filterStatus: FilterStatus;
   cascadeP50Ms?: number;
+  boundaryMisses?: number;
+  expiredPendingDecisions?: number;
+  personalEnabled?: boolean;
+  personalEnrolled?: number;
+  mic?: RunTrace['mic'];
   countedLogKey: string | null;
   ignoreLogKey: string | null;
 };
@@ -66,6 +82,13 @@ function start(now: number, diagnostics: RunDiagnostics, runId: string): OpenRun
     mode: diagnostics.mode,
     filterStatus: diagnostics.filterStatus,
     ...(cascadeP50Ms !== undefined ? { cascadeP50Ms } : {}),
+    ...(diagnostics.boundaryMisses !== undefined ? { boundaryMisses: diagnostics.boundaryMisses } : {}),
+    ...(diagnostics.expiredPendingDecisions !== undefined
+      ? { expiredPendingDecisions: diagnostics.expiredPendingDecisions }
+      : {}),
+    ...(diagnostics.personalEnabled !== undefined ? { personalEnabled: diagnostics.personalEnabled } : {}),
+    ...(diagnostics.personalEnrolled !== undefined ? { personalEnrolled: diagnostics.personalEnrolled } : {}),
+    ...(diagnostics.mic ? { mic: diagnostics.mic } : {}),
     countedLogKey: null,
     ignoreLogKey: null,
   };
@@ -83,6 +106,13 @@ function touch(open: OpenRun, state: FlowState, diagnostics: RunDiagnostics): Op
         : open.ignoredConfirmSounds,
   };
   if (cascadeP50Ms !== undefined) next.cascadeP50Ms = cascadeP50Ms;
+  if (diagnostics.boundaryMisses !== undefined) next.boundaryMisses = diagnostics.boundaryMisses;
+  if (diagnostics.expiredPendingDecisions !== undefined) {
+    next.expiredPendingDecisions = diagnostics.expiredPendingDecisions;
+  }
+  if (diagnostics.personalEnabled !== undefined) next.personalEnabled = diagnostics.personalEnabled;
+  if (diagnostics.personalEnrolled !== undefined) next.personalEnrolled = diagnostics.personalEnrolled;
+  if (diagnostics.mic) next.mic = diagnostics.mic;
   return next;
 }
 
@@ -100,6 +130,11 @@ function toTrace(open: OpenRun, now: number, outcome: TraceOutcome): RunTrace {
     ignoredConfirmSounds: open.ignoredConfirmSounds,
   };
   if (open.cascadeP50Ms !== undefined) trace.cascadeP50Ms = open.cascadeP50Ms;
+  if (open.boundaryMisses !== undefined) trace.boundaryMisses = open.boundaryMisses;
+  if (open.expiredPendingDecisions !== undefined) trace.expiredPendingDecisions = open.expiredPendingDecisions;
+  if (open.personalEnabled !== undefined) trace.personalEnabled = open.personalEnabled;
+  if (open.personalEnrolled !== undefined) trace.personalEnrolled = open.personalEnrolled;
+  if (open.mic) trace.mic = open.mic;
   return trace;
 }
 

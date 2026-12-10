@@ -22,7 +22,7 @@ export type Option = {
   resultClipKey?: MarathiKey;
 };
 
-export type ConfirmSource = 'voice' | 'touch' | 'caregiver';
+export type ConfirmSource = 'voice' | 'touch' | 'caregiver' | 'switch';
 
 export type MicErrorReason = 'denied' | 'missing' | 'busy';
 
@@ -31,9 +31,17 @@ export type Event =
   | { type: 'OPEN_CATEGORY'; categoryId: CategoryId }
   | { type: 'CLIP_ENDED' }
   | { type: 'LISTEN_TIMEOUT' }
-  | { type: 'SOUND' }
+  | { type: 'SOUND'; windowId?: string; optionId?: string; eventId?: string; at?: number }
+  | { type: 'HOLD_PENDING'; at?: number }
+  | { type: 'PENDING_EXPIRED'; at?: number }
+  | { type: 'RETRY_CLIP' }
+  | { type: 'ASSIST_TOUCH' }
   | { type: 'SUSTAINED_NOISE' }
   | { type: 'TOUCH_SELECT'; optionId: string }
+  | { type: 'PARTNER_NEXT'; optionId: string }
+  | { type: 'PARTNER_PREV'; optionId: string }
+  | { type: 'PARTNER_REPLAY'; optionId: string }
+  | { type: 'PARTNER_REGISTER'; optionId: string }
   | { type: 'CAREGIVER_GUESS'; itemId: string }
   | { type: 'CONFIRM_YES'; source: ConfirmSource }
   | { type: 'CONFIRM_NO'; source: ConfirmSource }
@@ -78,6 +86,17 @@ export type ScanState = RunFlags & {
   cycleSilent: boolean;
   pendingLog?: PendingLog;
   notice?: FlowNotice;
+  /** A candidate began before the listen deadline and the window is waiting for it. */
+  pendingDecision?: boolean;
+  /** Monotonic clock when the pending hold opened. */
+  pendingStartedAt?: number;
+  /** `pendingStartedAt + 500`. Admission uses this, not the queued timer. */
+  pendingDeadlineAt?: number;
+  boundaryMisses?: number;
+  /** Pending holds that passed the 500 ms cap. Not a boundary miss. */
+  expiredPendingDecisions?: number;
+  /** Bumps when the caregiver replays the same option, so the clip starts again. */
+  replay?: number;
 };
 
 type ItemPlace = RunFlags & {
@@ -98,6 +117,7 @@ export type FlowState =
   | (ItemPlace & { kind: 'confirm'; heardHa: boolean; ignoredConfirmSounds: number })
   | {
       kind: 'result';
+      candidateSource?: SelectionMethod;
       option: Option;
       source: SelectionMethod;
       categoryId: CategoryId;
@@ -136,14 +156,17 @@ export type FlowCategory = {
 };
 
 export type FlowContext = {
+  directTouch?: boolean;
   responseMode: ResponseMode;
   cycles: number;
   itemsPerPage: number;
   listenMs: number;
   clipCapMs?: number;
   badDayMode: boolean;
-  /** Category scan, or the four flat essentials when bad-day mode is on. */
+  /** Category scan, or the voiced bad-day essentials. Unvoiced choices are not in this list. */
   rootOptions: Option[];
+  /** Touch targets that must not be spoken. Bad Day family lives here until a matching clip exists. */
+  unvoiced?: readonly Option[];
   categories: FlowCategory[];
   promptClip: ClipRefs;
   promptLabel: string;

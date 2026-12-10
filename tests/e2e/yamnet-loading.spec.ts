@@ -48,7 +48,7 @@ test('a slow noise-model file shows the Marathi loading line without blocking to
   expect(await visibleHeight(stage)).toBeGreaterThanOrEqual(120);
   await expectNoSeriousAxe(page);
 
-  await page.getByRole('button', { name: 'गरजा', exact: true }).click();
+  await page.getByRole('button', { name: 'माझ्या गरजा', exact: true }).click();
   await expect(page.getByRole('button', { name: 'काठी' })).toBeVisible({ timeout: 15_000 });
   await expect(line).toBeVisible();
   await expect(page.locator('[data-flow-state="confirm"]')).toHaveCount(0);
@@ -61,5 +61,6 @@ test('a slow noise-model file shows the Marathi loading line without blocking to
   await expect(page.locator('[data-flow-state="result"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'हो' }).click();
   await expect(page.locator('[data-flow-state="result"]')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.result-line')).toHaveText('आबांनी हे निवडलं');
+  await expect(page.locator('[data-result="choice"]')).toHaveText('निवड नोंदवली');
+  await expect(page.locator('[data-result="affirmed"]')).toHaveText('घरच्यांनी निवडीची खात्री केली');
 });

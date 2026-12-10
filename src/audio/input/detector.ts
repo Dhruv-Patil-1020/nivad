@@ -35,8 +35,8 @@ export const detectorDefaults = {
   /**
    * While a loud bed holds `sustained`, a हा can still rise out of it.
    * The bed is the 40th percentile of the previous 1.48 s, lagged 120 ms,
-   * so the rise itself is not the floor. Fit on one bedroom (9 Dec 2026)
-   * and frozen for the unseen multi-speaker eval.
+   * so the rise itself is not the floor. Fit on one bedroom (9 Dec 2026).
+   * Not a claim about any other room.
    */
   tvBedWindowMs: 1480,
   tvBedLagMs: 120,
@@ -64,6 +64,12 @@ export type DetectorOptions = {
   marginDb?: number;
   /** Continuous above-threshold sound that emits `longSound`. Default 2000 ms. */
   longHaThresholdMs?: number;
+  /** Experiment-only overrides. Omit them and the frozen bedside constants stay. */
+  tvOnsetMinMs?: number;
+  tvOnsetRoughMax?: number;
+  tvOnsetRiseDb?: number;
+  /** Skip roughness and crest. Used only by the matched onset experiment. */
+  tvOnsetSkipShape?: boolean;
 };
 
 type Phase = 'idle' | 'open' | 'cooldown' | 'sustained';
@@ -77,6 +83,10 @@ export class VocalDetector {
   private readonly warmupMs: number;
   private readonly fixedFloor: number | undefined;
   private readonly longHaThresholdMs: number;
+  private readonly tvOnsetMinMs: number;
+  private readonly tvOnsetRoughMax: number;
+  private readonly tvOnsetRiseDb: number;
+  private readonly tvOnsetSkipShape: boolean;
   /** Independent of the burst/sustained clock. Null after a gap longer than 60 ms. */
   private longOrigin: number | null = null;
   private longLastAbove: number | null = null;
@@ -114,6 +124,15 @@ export class VocalDetector {
     this.fixedFloor = options.noiseFloorDb;
     this.warmupMs = options.noiseFloorDb === undefined ? detectorDefaults.warmupMs : 0;
     this.longHaThresholdMs = options.longHaThresholdMs ?? 2000;
+    this.tvOnsetMinMs = options.tvOnsetMinMs ?? detectorDefaults.tvOnsetMinMs;
+    this.tvOnsetRoughMax = options.tvOnsetRoughMax ?? detectorDefaults.tvOnsetRoughMax;
+    this.tvOnsetRiseDb = options.tvOnsetRiseDb ?? detectorDefaults.tvOnsetRiseDb;
+    this.tvOnsetSkipShape = options.tvOnsetSkipShape === true;
+  }
+
+  /** True while a burst or a TV-bed rise is still open. The listen window uses this to hold the current option. */
+  candidateOpen(): boolean {
+    return this.phase === 'open' || this.onset !== null;
   }
 
   arm(): void {
@@ -336,7 +355,7 @@ export class VocalDetector {
     if (frame.t < this.onsetCoolUntil) return;
     const bed = this.tvBedDb(frame.t);
     if (bed == null) return;
-    if (frame.db >= bed + detectorDefaults.tvOnsetRiseDb) {
+    if (frame.db >= bed + this.tvOnsetRiseDb) {
       this.onset = { start: frame.t, lastHigh: frame.t, peak: frame.db, bed, frames: [frame] };
     }
   }
@@ -372,11 +391,15 @@ export class VocalDetector {
     this.onsetCoolUntil = t + detectorDefaults.tvOnsetCooldownMs;
     if (!onset) return;
     const duration = onset.lastHigh - onset.start;
-    if (duration < detectorDefaults.tvOnsetMinMs || duration > detectorDefaults.tvOnsetMaxMs) return;
-    if (onset.peak - onset.bed < detectorDefaults.tvOnsetRiseDb) return;
+    if (duration < this.tvOnsetMinMs || duration > detectorDefaults.tvOnsetMaxMs) return;
+    if (onset.peak - onset.bed < this.tvOnsetRiseDb) return;
     if (onset.peak < detectorDefaults.tvOnsetPeakMinDb) return;
+    if (this.tvOnsetSkipShape) {
+      events.push({ type: 'burst', start: onset.start, end: onset.lastHigh, peakDb: onset.peak });
+      return;
+    }
     const voiced = onset.frames.filter((sample) => sample.t <= onset.lastHigh);
-    if (meanAbsStep(voiced) > detectorDefaults.tvOnsetRoughMax) return;
+    if (meanAbsStep(voiced) > this.tvOnsetRoughMax) return;
     const crest = medianCrest(voiced);
     if (crest == null) return;
     if (crest < detectorDefaults.tvOnsetCrestMin || crest > detectorDefaults.tvOnsetCrestMax) return;

@@ -1,7 +1,7 @@
 import { canonicalCategoryId, type CategoryId, type Item } from '../domain/types';
 import { buildSeedItems } from '../domain/seed';
 import { db, omitUndefined, rememberWrite, type StoredItem } from './db';
-import { defaultSettings } from './settings';
+import { defaultSettings, getSettings, updateSettings } from './settings';
 
 export type ItemInput = {
   categoryId: CategoryId;
@@ -99,7 +99,20 @@ export async function updateItem(id: string, patch: ItemPatch, now = Date.now())
   if (!current) throw new Error('missing item');
   const next: Item = { ...current, updatedAt: now };
   if (patch.categoryId) next.categoryId = patch.categoryId;
-  if (patch.labelMr !== undefined) next.labelMr = trimmedLabel(patch.labelMr);
+  if (patch.labelMr !== undefined) {
+    const labelMr = trimmedLabel(patch.labelMr);
+    if (
+      labelMr !== current.labelMr &&
+      current.recording &&
+      current.recording.size > 0 &&
+      !patch.recording &&
+      !patch.clearRecording
+    ) {
+      next.recordedText = current.recordingReview === 'needs-review' && current.recordedText ? current.recordedText : current.labelMr;
+      next.recordingReview = 'needs-review';
+    }
+    next.labelMr = labelMr;
+  }
   if (patch.labelEn !== undefined) {
     const labelEn = patch.labelEn.trim();
     if (labelEn) next.labelEn = labelEn;
@@ -110,10 +123,17 @@ export async function updateItem(id: string, patch: ItemPatch, now = Date.now())
   if (patch.clearRecording) {
     delete next.recording;
     delete next.recordingMime;
+    delete next.recordingId;
+    delete next.recordedText;
+    delete next.recordingReview;
   } else if (patch.recording) {
-    next.recording = patch.recording;
-    if (patch.recordingMime) next.recordingMime = patch.recordingMime;
-    else delete next.recordingMime;
+    if (patch.recording.size <= 0) throw new Error('empty recording');
+    const mime = (patch.recordingMime || patch.recording.type || 'application/octet-stream').trim();
+    next.recording = patch.recording.type ? patch.recording : new Blob([patch.recording], { type: mime });
+    next.recordingMime = mime;
+    next.recordingId = crypto.randomUUID();
+    next.recordedText = next.labelMr;
+    next.recordingReview = 'current';
   }
   if (patch.icon !== undefined) next.icon = patch.icon;
   if (patch.archived !== undefined) next.archived = patch.archived;
@@ -125,7 +145,28 @@ export async function updateItem(id: string, patch: ItemPatch, now = Date.now())
 
 export async function deleteItem(id: string): Promise<void> {
   await db.items.delete(id);
+  if (isAdditionalSeed(id)) {
+    const settings = await getSettings();
+    const retired = new Set(settings.retiredSeedIds ?? []);
+    retired.add(id);
+    await updateSettings({ retiredSeedIds: [...retired] });
+  }
   rememberWrite();
+}
+
+function isAdditionalSeed(id: string) {
+  return id === 'seed.person.talk-grandson' || id.startsWith('seed.home.');
+}
+
+/** Only insert missing additions. Never replace a household edit or restore a deliberate deletion. */
+async function addMissingSeeds(now: number): Promise<boolean> {
+  const retired = (await db.settings.get('settings'))?.retiredSeedIds ?? [];
+  const seeds = buildSeedItems(now).filter(({ id }) => isAdditionalSeed(id) && !retired.includes(id));
+  const rows = await db.items.bulkGet(seeds.map(({ id }) => id));
+  const missing = seeds.filter((_, i) => !rows[i]);
+  if (!missing.length) return false;
+  await db.items.bulkAdd(missing.map(toStored));
+  return true;
 }
 
 /** Add a demo picture onto a seed row that was saved before that file existed. */
@@ -161,6 +202,7 @@ export async function ensureSeed(now = Date.now()): Promise<void> {
     }
     if (await migrateLegacyCategories()) wrote = true;
     if (await fillMissingSeedPhotos(now)) wrote = true;
+    if (await addMissingSeeds(now)) wrote = true;
   });
   if (wrote) rememberWrite();
 }

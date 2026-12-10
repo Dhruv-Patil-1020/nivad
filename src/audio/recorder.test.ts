@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 describe('pickMimeType', () => {
-  it('uses the first supported type in the blueprint order', () => {
+  it('uses the first supported type in the declared order', () => {
     expect(pickMimeType((mime) => mime === 'audio/mp4')).toBe('audio/mp4');
     expect(pickMimeType(() => false)).toBeUndefined();
     expect(pickMimeType((mime) => mime === 'audio/webm' || mime.startsWith('audio/webm'))).toBe(

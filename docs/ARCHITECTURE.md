@@ -1,14 +1,14 @@
 # Architecture
 
-Project memory from the blueprint stack table, repository layout, data model, state machine, and audio sections (2026-11-28). The behaviour sections below were aligned to the shipped reducer on 2026-12-08. Where an older sentence disagreed with `src/`, the sentence was replaced. Dated decisions in `docs/DECISIONS.md` keep their original dates.
+Stack, layout, data model, state machine, and audio, written 28 Nov 2026. The behaviour sections below were aligned to the shipped reducer on 8 Dec 2026. Where an older sentence disagreed with `src/`, the sentence was replaced. Dated decisions in `docs/DECISIONS.md` keep their original dates.
 
 ## Stack
 
-Versions and licences were checked on npm on 28 Nov 2026 and re-checked in Stage 0 (see `docs/DECISIONS.md`). The UI stack from that day is still the UI stack. The on-device classifier was added later and is listed here.
+Versions and licences were checked on npm on 28 Nov 2026 (see `docs/DECISIONS.md`). The UI stack from that day is still the UI stack. The on-device classifier was added later and is listed here.
 
-| Concern | Choice | Why this, not the alternative |
+| Concern | Choice | Why |
 |---|---|---|
-| Framework | React 19.3.1 + react-dom 19.3.1 (MIT) | Mature, best agent familiarity |
+| Framework | React 19.3.1 + react-dom 19.3.1 (MIT) | Mature, and the one this app is written in |
 | Build | Vite 8.4.0 + @vitejs/plugin-react 6.3.0 (MIT) | Fast dev server, static output. Requires Node ^20.19 or ≥22.12 |
 | Language | TypeScript 5.9.3, pinned (Apache-2.0) | TypeScript 7.0.2 (the native compiler) shipped days ago. Avoid a compiler rewrite at a deadline |
 | Accessible primitives | React Aria Components 1.22.1 (Apache-2.0) | Accessible Dialog, TextField, RadioGroup, ToggleButton, Meter (microphone level), FileTrigger with `defaultCamera="environment"`, and press handling that behaves the same on touch and mouse. One package, no code generator. Alternative considered: shadcn/ui 4.23 (Radix or Base UI), rejected because it generates many files and its value is mostly visual styling we replace |
@@ -22,13 +22,13 @@ Versions and licences were checked on npm on 28 Nov 2026 and re-checked in Stage
 | Family voice | MediaRecorder (`audio/webm;codecs=opus` in Chrome; `audio/mp4` in Safari) | Store MIME type with the Blob |
 | Browser TTS fallback | `speechSynthesis` only for a voice whose `lang` starts with `mr` and whose `localService` is `true` | `en-US` and `hi-IN` are never selected. A remote or non-Marathi voice is not a fallback. No local Marathi voice means a tone and a caption |
 | Microphone switch | `getUserMedia` + a level detector, then on-device YAMNet (`@mediapipe/tasks-audio` 1.3.0), then an optional personal MFCC check after five हा takes | The model file is served from this origin (`/models/yamnet/`). The app does not download it at runtime. If it fails to load, voice selection closes and the Marathi degraded-filter line is shown. Touch still works. Turning YAMNet off in settings returns to the level gate |
-| Caregiver speech recognition | Not in the shipped build | Stage 7 (`webkitSpeechRecognition`, online, `mr-IN`) is still `todo` in `docs/TASKS.md`. `src/` does not call it. The disclosure string exists and is not rendered. Shipping it would send audio to Google, which this build does not do |
+| Caregiver speech recognition | Not in the shipped build | `src/` does not call `webkitSpeechRecognition`. The disclosure string exists and is not rendered. Shipping it would send audio to Google, which this build does not do |
 | Unit/integration tests | Vitest 5.1.2, jsdom 31.0.1, @testing-library/react 16.3.3 + @testing-library/dom 10.4.2 (required peer), @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0 (peers: vitest ≥5 <6, dom ≥10 <11; import `@testing-library/jest-dom/vitest`), fake-indexeddb 6.2.8, @types/node 24.19.4 | Peer ranges checked on npm 28 Nov 2026. Vitest 5 needs Node ^22.12, ^24 or ≥26 |
 | Browser tests | @playwright/test 1.65.1 with installed Google Chrome (`channel: "chrome"`) and fake-microphone WAV fixtures | Chrome's headless shell may not support fake media devices |
 | Accessibility tests | @axe-core/playwright 4.14.1 (MPL-2.0, dev only) | Automated WCAG checks on every screen |
 | Container | Build: `node:24-alpine` (Node 24 LTS). Serve: `nginx:1.30-alpine` (stable) on port 3000 | Static files, no runtime secrets, nginx listens on all interfaces by default |
 | Offline shell | `vite-plugin-pwa` 2.0.0 generates `sw.js` with Workbox (`workbox-build` 7.4.1, MIT, devDependency). `maximumFileSizeToCacheInBytes` is 30 MiB so the 23 MB wasm and the 4 MB `.tflite` are precached with the app shell and the Marathi mp3s. `globIgnores` excludes `son.jpg`, `daughter-in-law.jpg`, and `grandson.jpg`. `src/main.tsx` registers `${import.meta.env.BASE_URL}sw.js` in production. nginx serves `/sw.js` with `Cache-Control: no-cache` | A first visit still needs the network. After the precache, a reload can be served from Cache Storage. Playwright `offline-pwa` is the browser check. A phone airplane-mode matrix is not filled in |
-| Live link (P2) | GitHub Pages. The published Pages commit is `c61e93a`, which deployed `main` `3bae6be`. This working tree is not that deploy | HTTPS, so the microphone works on Android. No account beyond GitHub |
+| Live link | GitHub Pages. The published Pages commit is `c61e93a`, which deployed `main` `3bae6be`. This working tree is not that deploy | HTTPS, so the microphone works on Android. No account beyond GitHub |
 
 Not used, on purpose: backend server, database server, authentication, router library, state-management library, LLMs, cloud speech APIs, `webkitSpeechRecognition`, VAD packages (@ricky0123/vad-web 0.0.31 is pre-1.0 and is not a dependency), in-browser Piper (@mintplex-labs/piper-tts-web 1.0.5 downloads a large model at runtime). YAMNet runs from local files. That is the runtime model. It is not a cloud API.
 
@@ -76,10 +76,9 @@ nivad/
 │  ├─ tts/phrases.json  tts/generate_clips.py  tts/README.md
 │  ├─ make-audio-fixtures.mjs  count-lines.mjs
 │  ├─ verify-compose.sh  fresh-clone-test.sh  check-secrets.sh
-├─ docs/                     # persistent project memory (committed)
+├─ docs/                     # design and evaluation notes
 ├─ deck/
-├─ assets-incoming/          # gitignored drop folder for raw photos
-└─ playbook/                 # gitignored reference
+└─ assets-incoming/          # gitignored drop folder for raw photos
 ```
 
 Separation rules:
@@ -223,9 +222,9 @@ Each rule needs a unit test.
 20. `AUDIO_ERROR` during a clip: show the caption, wait the estimated duration, then continue as if `CLIP_ENDED`. Never block the flow on audio.
 21. `result + RESTART → prompt`. `result` auto-plays the item clip and the category result clip once.
 
-Test override (Stage 3, used by every Playwright flow spec): `?testTiming=1` caps clips at 300 ms and sets `listenMs` to 2500 ms; `&mode=<touch|voice|voice-caregiver-confirm|caregiver>` forces the response mode. `mode=voice` is stored as `voice-caregiver-confirm`. `mode` is ignored unless `testTiming=1` is present. Touch specs always use `mode=touch`, so they never request the microphone. `?cascade=1` keeps the shipped YAMNet gate on even when `testTiming=1` shortens clips.
+Test override, used by every Playwright flow spec: `?testTiming=1` caps clips at 300 ms and sets `listenMs` to 2500 ms; `&mode=<touch|voice|voice-caregiver-confirm|caregiver>` forces the response mode. `mode=voice` is stored as `voice-caregiver-confirm`. `mode` is ignored unless `testTiming=1` is present. Touch specs always use `mode=touch`, so they never request the microphone. `?cascade=1` keeps the shipped YAMNet gate on even when `testTiming=1` shortens clips.
 
-Invariants:
+Rules:
 
 - `result` is reachable only through `confirm` plus caregiver `CONFIRM_YES`. The call bell is a separate state and is not a stored item result.
 - The microphone is never armed in a `*.speaking` state.
@@ -279,7 +278,7 @@ Detector parameters (pure class; input is frames plus armed/disarmed; output is 
 | `tailGuardMs` | 400 | After any playback ends, stay disarmed |
 | `quietAfterSustainedMs` | 500 | Re-arm only after quiet |
 | `warmupMs` | 300 | Only when no calibrated floor exists: the first 300 ms of the first armed window seed the floor and can never trigger |
-| TV-bed onset | rise 7 dB, 200–900 ms, roughness ≤ 1.55 dB/frame, crest 2.55–6, peak ≥ −18 dBFS | While `sustained`, the bed is the 40th percentile of the previous 1.48 s, lagged 120 ms. A smooth crested हा that rises at least 7 dB out of that bed and falls back is a `burst`. A flat hold and a rough or low-crest wiggle are not. These numbers were fit on one bedroom on 9 Dec 2026 and are frozen for the unseen multi-speaker eval. The long-hold clock is not restarted |
+| TV-bed onset | rise 7 dB, 200–900 ms, roughness ≤ 1.55 dB/frame, crest 2.55–6, peak ≥ −18 dBFS | While `sustained`, the bed is the 40th percentile of the previous 1.48 s, lagged 120 ms. A smooth crested हा that rises at least 7 dB out of that bed and falls back is a `burst`. A flat hold and a rough or low-crest wiggle are not. These numbers were fit on one bedroom on 9 Dec 2026. They are not a claim about any other room. The long-hold clock is not restarted |
 
 Calibration:
 
@@ -334,4 +333,4 @@ Measurement conditions for `docs/AUDIO_TEST_LOG.md`:
 
 ### Caregiver speech recognition (planned, not shipped)
 
-Stage 7 in `docs/TASKS.md` is still `todo`. The shipped build does not construct `SpeechRecognition` or `webkitSpeechRecognition`. No audio is sent to Google. The string **ही सुविधा Google ची ऑनलाइन सेवा वापरते** remains in `strings.mr.ts` and is not rendered. Direct guess is a typed filter (`थेट विचारा`), not a recogniser.
+The shipped build does not construct `SpeechRecognition` or `webkitSpeechRecognition`. No audio is sent to Google. The string **ही सुविधा Google ची ऑनलाइन सेवा वापरते** remains in `strings.mr.ts` and is not rendered. Direct guess is a typed filter (`थेट विचारा`), not a recogniser.

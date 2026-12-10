@@ -8,9 +8,9 @@ export type BrowserFault = {
   url?: string;
 };
 
-/** Chromium's network-panel line for the 500 this test injects. Nothing else matches. */
+/** Chromium's network-panel line for an injected asset failure. Nothing else matches. */
 const INJECTED_RESOURCE_FAILURE =
-  /^Failed to load resource: the server responded with a status of 500(?: \([^)\n]*\))?$/;
+  /^Failed to load resource: the server responded with a status of (500|404|503)(?: \([^)\n]*\))?$/;
 
 function reported(fault: BrowserFault): string {
   if (fault.kind === 'pageerror' || !fault.url) return fault.text;
@@ -61,7 +61,18 @@ export function unexpectedBrowserFaults(
     }
     const message = fault.text;
     const url = fault.url ?? '';
-    if (INJECTED_RESOURCE_FAILURE.test(message) && injectedModelPath(url, allow, pageOrigin)) continue;
+    const status = INJECTED_RESOURCE_FAILURE.exec(message)?.[1];
+    if (status && injectedModelPath(url, allow, pageOrigin)) {
+      const path = (() => {
+        try {
+          return new URL(url).pathname;
+        } catch {
+          return '';
+        }
+      })();
+      const injectedAudio = (status === '404' || status === '503') && path.includes('/audio/mr/') && allow.includes('audio/mr');
+      if (status === '500' || injectedAudio) continue;
+    }
     unexpected.push(reported(fault));
   }
   return unexpected;

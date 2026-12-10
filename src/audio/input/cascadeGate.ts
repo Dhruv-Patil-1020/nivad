@@ -1,3 +1,5 @@
+import { filterAdmissionAllowed } from './micFreshness';
+
 /** Official YAMNet display names. A top class in this set is a reject. */
 export const YAMNET_REJECT_CLASSES = [
   'Cough',
@@ -174,6 +176,9 @@ export function acceptLongSound(input: LongSoundInput): boolean {
 }
 
 export function decideCascade(input: CascadeInput): CascadeDecision {
+  if (!filterAdmissionAllowed(input.yamnetStatus, input.yamnetStatus !== 'disabled')) {
+    return { accepted: false, verdict: CASCADE_VERDICTS.unavailable, ranLayer3: false, shortCircuited: false };
+  }
   if (input.yamnetStatus === 'ready') {
     const kind = burstRejection(input.topClass, input.steadyVowel === true, input.classes);
     if (kind === 'cough') {

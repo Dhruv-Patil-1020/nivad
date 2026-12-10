@@ -3,9 +3,9 @@ import { expectNoMicrophone, openOffered, startTouch } from './touch';
 
 test('नाही returns to the next item and logs a rejection', async ({ page }) => {
   await startTouch(page);
-  await openOffered(page, 'गरजा');
+  await openOffered(page, 'माझ्या गरजा');
   await page.getByRole('button', { name: 'काठी' }).click();
-  await page.getByRole('button', { name: 'नाही', exact: true }).click();
+  await page.getByRole('button', { name: 'नाही — पुन्हा विचारूया', exact: true }).click();
   await expect(page.getByRole('button', { name: 'चष्मा' })).toBeVisible();
   await page.getByRole('button', { name: 'थांबा' }).click();
   await page.getByRole('button', { name: 'इतिहास' }).click();

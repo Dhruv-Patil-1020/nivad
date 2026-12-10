@@ -19,7 +19,7 @@ bash scripts/fresh-clone-test.sh
 
 | File | Cases |
 |---|---|
-| `src/domain/flow/machine.test.ts` | All 21 transition rules. Invariants: result only via confirm; mic never armed in speaking states; "दुसरं काही" last; STOP always → stopped. Cycles → paused. Category SOUND = navigation, item SOUND = possible. `voice` vs `voice-caregiver-confirm` confirm behaviour. Timeout ≠ confirmation |
+| `src/domain/flow/machine.test.ts` | All 21 transition rules. Also: result only via confirm; mic never armed in speaking states; "दुसरं काही" last; STOP always → stopped. Cycles → paused. Category SOUND = navigation, item SOUND = possible. `voice` vs `voice-caregiver-confirm` confirm behaviour. Timeout ≠ confirmation |
 | `src/audio/input/detector.test.ts` | Synthetic frame streams: 300 ms burst at −20 dB over −60 dB floor → `burst`. 100 ms → nothing. 2 s → `sustained`, then re-arm only after 500 ms quiet. 40 ms dip inside a burst → still one burst. Cooldown blocks a second burst within 800 ms. Disarmed during playing and for 400 ms after → nothing. Floor rises with steady −35 dB noise and threshold follows |
 | `src/audio/input/calibration.test.ts` | Floor = median of silence frames. Margin = clamp((peak−floor)/2, 8, 18). Separation < 10 dB → warning + recommended mode |
 | `src/domain/ranking.test.ts` | Bucket boundaries (04:59/05:00, 10:59/11:00, 15:59/16:00, 20:59/21:00). Formula. Ties by defaultOrder then Marathi collation. Only confirmed counts. Pagination: 4 items + "दुसरं काही"; back option on item pages |
@@ -64,7 +64,7 @@ Because fixture timing depends on app timing, a URL flag `?testTiming=1` shorten
 | `flow-else.spec.ts` | "दुसरं काही" at item level → next page; at category level → something-else panel; add-item shortcut opens editor |
 | `stop.spec.ts` | थांबा during speaking, listening and confirm → home; no audio playing (check a `data-audio-state` attribute) |
 | `mic-ha.spec.ts` (@ha) | Voice mode: burst during item window → "हे?" possible state visible → read-back |
-| `mic-haha.spec.ts` (@haha) | Voice mode: two bursts → result |
+| `mic-haha.spec.ts` (@haha) | Voice mode: a second burst stays on confirm until the caregiver taps हो |
 | `mic-silence.spec.ts` (@silence) | Full cycles → paused; zero possible states |
 | `mic-tv.spec.ts` (@tv) | Zero confirmed results; "आजूबाजूला आवाज आहे" shown at least once |
 | `mic-denied.spec.ts` (nomic) | Error message + "स्पर्श वापरा" button → touch mode works |
@@ -72,7 +72,7 @@ Because fixture timing depends on app timing, a URL flag `?testTiming=1` shorten
 | `layout.spec.ts` | Screenshots at 320×640, 360×800, 412×915, 800×360 (phone landscape), 768×1024 and 1280×800 into `docs/screenshots/`; nothing overflows horizontally (`document.documentElement.scrollWidth <= innerWidth`); person buttons ≥ 96 px tall (≥ 72 px at 800×360); the fixed control bar does not cover the focused element |
 | `reduced-motion.spec.ts` | `reducedMotion: 'reduce'` → listening ring has no animation (computed style) |
 
-If fake audio does not reach `getUserMedia` in the installed Chrome, follow recovery prompt R7 before changing any app code.
+If fake audio does not reach `getUserMedia` in the installed Chrome, check the Chrome channel, the `%noloop` suffix, and the WAV path before changing any app code.
 
 ## 4. Docker and repository checks
 
@@ -90,7 +90,7 @@ If fake audio does not reach `getUserMedia` in the installed Chrome, follow reco
 1. `rm -rf /tmp/nivad-fresh`
 2. `git clone <repo url or local path> /tmp/nivad-fresh`
 3. Confirm `/tmp/nivad-fresh` has no `.env`
-4. Run `verify-compose.sh` there with `E2E=0`. Only Docker and curl are needed, as for a judge
+4. Run `verify-compose.sh` there with `E2E=0`. Only Docker and curl are needed, as for someone cloning the repo
 5. Print PASS or FAIL
 
 `scripts/check-secrets.sh`:
@@ -149,6 +149,6 @@ For each attempt write:
 | Same request by guessing, seconds (if it happened) | |
 | Wrong selections or false triggers | |
 | Fatigue or distress (none / some / stopped) | |
-| Mother's comment: easier than guessing? when would she use it? | |
+| Caregiver's comment: easier than guessing? when would they use it? | |
 
 Report in the deck only as: "Tried privately at home with one family caregiver over N short sessions; observations, not a clinical study."

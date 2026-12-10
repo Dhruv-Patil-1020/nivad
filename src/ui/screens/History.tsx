@@ -21,6 +21,8 @@ const methodLabel: Record<SelectionMethod, string> = {
   touch: mr['history.touch'],
   voice: mr['history.voice'],
   caregiver: mr['history.caregiver'],
+  switch: mr['history.switch'],
+  partner: mr['history.partner'],
 };
 
 function when(epochMs: number): string {

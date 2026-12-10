@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { cancelSpeech, getMarathiVoice, speak } from '../audio/output/browserTts';
+import { cancelSpeech } from '../audio/output/browserTts';
 import { loadClipManifest } from '../audio/clips';
 import { clipManifest } from '../audio/output/clipManifest';
 import { sharedPlayer, type AudioPlayer } from '../audio/output/player';
@@ -9,8 +9,8 @@ import type { Effect, Event, FlowContext, FlowState } from '../domain/flow/event
 import { effectsFor, initialState, reduce, timerKey } from '../domain/flow/machine';
 import { buildFlowContext } from '../domain/flow/options';
 import { currentOption } from '../domain/flow/selectors';
+import { admitVocal, listenWindowId, PLAYBACK_TAIL_MS, type VocalTag } from '../domain/flow/vocalGate';
 import { readRunOverride } from '../domain/flow/testOverride';
-import { cappedMs } from '../domain/flow/timing';
 import { mr } from '../domain/strings.mr';
 import type { CategoryId, Item, Selection, Settings, VoicePreference } from '../domain/types';
 import { advanceRun, type OpenRun, type RunDiagnostics } from '../domain/runTrace';
@@ -44,9 +44,9 @@ export type SpeechPort = {
 };
 
 const browserSpeech: SpeechPort = {
-  speak,
+  speak: () => Promise.reject(new Error('os-tts-disabled')),
   cancel: cancelSpeech,
-  marathiAvailable: async () => Boolean(await getMarathiVoice()),
+  marathiAvailable: async () => false,
 };
 
 export type MicPort = {
@@ -62,13 +62,17 @@ export const noopMic: MicPort = {
 export type Clock = {
   setTimeout(callback: () => void, ms: number): number;
   clearTimeout(id: number): void;
+  /** Wall clock for stored rows. Not used for admission deadlines. */
   now(): number;
+  /** Monotonic clock for pending deadlines, playback tail, and admission. */
+  monotonicNow(): number;
 };
 
 export const browserClock: Clock = {
   setTimeout: (callback, ms) => window.setTimeout(callback, ms),
   clearTimeout: (id) => window.clearTimeout(id),
   now: () => Date.now(),
+  monotonicNow: () => performance.now(),
 };
 
 export type RunnerSnapshot = {
@@ -97,6 +101,9 @@ export type FlowRunnerOptions = {
   onStopped?: () => void;
   /** Latest bedside filter state. Read when a run closes. Not stored with audio. */
   diagnosticsRef?: { readonly current: RunDiagnostics };
+  /** True while a burst onset is still open at the listen deadline. */
+  candidateRef?: { current: boolean };
+  micEpochRef?: { current: number };
 };
 
 async function defaultLoad(): Promise<RunnerSnapshot> {
@@ -140,6 +147,12 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
   const waits = useRef<WaitBox[]>([]);
   const logged = useRef(new Set<string>());
   const runId = useRef(createRunId());
+  const consumedVocal = useRef(new Set<string>());
+  const boundaryMisses = useRef(0);
+  const expiredPending = useRef(0);
+  const expiredWindows = useRef(new Set<string>());
+  const audioLive = useRef(false);
+  const tailUntil = useRef(0);
   const openRun = useRef<OpenRun | null>(null);
   const onStoppedRef = useRef(options.onStopped);
   const guessRef = useRef(options.initialGuessId ?? null);
@@ -189,13 +202,30 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
   const diagnosticsRef = useRef(options.diagnosticsRef);
   diagnosticsRef.current = options.diagnosticsRef;
   const observeRef = useRef<(next: FlowState) => void>(() => undefined);
-  observeRef.current = (next: FlowState) => {
+  const diagnosticsNow = (): RunDiagnostics => {
     const provided = diagnosticsRef.current?.current;
-    const diagnostics: RunDiagnostics = provided ?? {
-      mode: ctxRef.current?.responseMode ?? 'voice-caregiver-confirm',
-      filterStatus: 'unavailable',
+    return {
+      ...(provided ?? {
+        mode: ctxRef.current?.responseMode ?? 'voice-caregiver-confirm',
+        filterStatus: 'unavailable' as const,
+      }),
+      boundaryMisses: boundaryMisses.current,
+      expiredPendingDecisions: expiredPending.current,
     };
-    const step = advanceRun(openRun.current, next, clockRef.current.now(), diagnostics);
+  };
+  const resetRunCounters = () => {
+    boundaryMisses.current = 0;
+    expiredPending.current = 0;
+    expiredWindows.current.clear();
+  };
+  const closeOpenRun = () => {
+    if (!openRun.current) return;
+    const closing = advanceRun(openRun.current, { kind: 'stopped' }, clockRef.current.now(), diagnosticsNow());
+    openRun.current = null;
+    if (closing.finished) void saveTrace(closing.finished).catch(() => undefined);
+  };
+  observeRef.current = (next: FlowState) => {
+    const step = advanceRun(openRun.current, next, clockRef.current.now(), diagnosticsNow());
     openRun.current = step.open;
     if (step.finished) void saveTrace(step.finished).catch(() => undefined);
   };
@@ -207,38 +237,43 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     async (voice: Extract<ResolvedVoice, { kind: 'blob' | 'url' }>) => {
       const source = voice.kind === 'blob' ? { blob: voice.blob } : { url: voice.url };
       const cap = ctxRef.current?.clipCapMs;
-      if (!cap) {
+      // The test cap shortens a clip only after playback has started.
+      // A fetch or decode that is still pending must reject, not become CLIP_ENDED.
+      if (!cap || cap <= 0) {
         await audioRef.current.play(source);
         return;
       }
-      let settled = false;
-      await new Promise<void>((resolve, reject) => {
-        const capId = clockRef.current.setTimeout(() => {
-          if (settled) return;
+      let capId = 0;
+      const off = audioRef.current.on('playing', () => {
+        if (capId) return;
+        capId = clockRef.current.setTimeout(() => {
+          capId = 0;
           audioRef.current.stop();
-          resolve();
         }, cap);
-        timers.current.push(capId);
-        audioRef.current.play(source).then(
-          () => {
-            settled = true;
-            clockRef.current.clearTimeout(capId);
-            resolve();
-          },
-          (error: unknown) => {
-            settled = true;
-            clockRef.current.clearTimeout(capId);
-            reject(error instanceof Error ? error : new Error('audio'));
-          },
-        );
       });
+      try {
+        await audioRef.current.play(source);
+      } finally {
+        off();
+        if (capId) clockRef.current.clearTimeout(capId);
+      }
     },
     [],
   );
 
   const runPlay = useCallback(
     async (effect: Extract<Effect, { type: 'play' }>, gen: number) => {
+      audioLive.current = true;
+      tailUntil.current = Number.POSITIVE_INFINITY;
       setAudioState('playing');
+      const fail = (reason: string) => {
+        if (generation.current !== gen) return;
+        audioLive.current = false;
+        tailUntil.current = 0;
+        setAudioState('idle');
+        setCaption(mr['err.audio']);
+        dispatchRef.current({ type: 'AUDIO_ERROR', reason });
+      };
       try {
         const request = {
           recording: effect.clip.recording,
@@ -247,36 +282,12 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
         };
         await loadClipManifest();
         if (generation.current !== gen) return;
-        // A saved clip does not need a speech-synthesis voice list. That lookup
-        // waits up to 1.5 s and would push the listen window past the test burst.
-        let voice = resolveVoice(request, manifestRef.current, {
+        const voice = resolveVoice(request, manifestRef.current, {
           voices: [],
           preference: preferenceRef.current,
         });
-        if (voice.kind === 'tone') {
-          const marathi = await speechRef.current.marathiAvailable();
-          if (generation.current !== gen) return;
-          voice = resolveVoice(request, manifestRef.current, {
-            voices: marathi ? [{ lang: 'mr-IN', localService: true }] : [],
-            preference: preferenceRef.current,
-          });
-        }
-        if (voice.kind === 'tone') {
-          setCaption(voice.caption);
-          const tone = audioRef.current.playTone?.(150) ?? Promise.resolve();
-          const ok = await wait(cappedMs(voice.estimateMs, ctxRef.current?.clipCapMs));
-          void tone;
-          if (!ok || generation.current !== gen) return;
-          setAudioState('idle');
-          dispatchRef.current({ type: 'CLIP_ENDED' });
-          return;
-        }
-        if (voice.kind === 'speech') {
-          setCaption(null);
-          await speechRef.current.speak(voice.text);
-          if (generation.current !== gen) return;
-          setAudioState('idle');
-          dispatchRef.current({ type: 'CLIP_ENDED' });
+        if (voice.kind === 'unavailable') {
+          fail('missing-clip');
           return;
         }
         setCaption(null);
@@ -288,22 +299,19 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
             manifestRef.current,
             { voices: [], preference: preferenceRef.current },
           );
-          if (follow.kind === 'blob' || follow.kind === 'url') {
-            await playCapped(follow);
-          } else if (follow.kind === 'speech') {
-            await speechRef.current.speak(follow.text);
+          if (follow.kind === 'blob' || follow.kind === 'url') await playCapped(follow);
+          else {
+            fail('missing-clip');
+            return;
           }
           if (generation.current !== gen) return;
         }
+        audioLive.current = false;
+        tailUntil.current = clockRef.current.monotonicNow() + PLAYBACK_TAIL_MS;
         setAudioState('idle');
         dispatchRef.current({ type: 'CLIP_ENDED' });
       } catch (error) {
-        if (generation.current !== gen) return;
-        setAudioState('idle');
-        dispatchRef.current({
-          type: 'AUDIO_ERROR',
-          reason: error instanceof Error ? error.message : 'audio',
-        });
+        fail(error instanceof Error ? error.message : 'audio');
       }
     },
     [playCapped, wait],
@@ -328,9 +336,28 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       if (effect.type === 'armMic') arm = true;
       if (effect.type === 'disarmMic') arm = false;
       if (effect.type === 'timer') {
+        const timerEvent = effect.event;
         void wait(effect.ms).then((ok) => {
           if (!ok || generation.current !== gen) return;
-          dispatchRef.current(effect.event);
+          if (timerEvent.type === 'LISTEN_TIMEOUT' && options.candidateRef?.current && !isAudioFailed(stateRef.current)) {
+            dispatchRef.current({ type: 'HOLD_PENDING', at: clockRef.current.monotonicNow() });
+            return;
+          }
+          if (timerEvent.type === 'PENDING_EXPIRED') {
+            const now = clockRef.current.monotonicNow();
+            const deadline = stateRef.current.kind === 'scan' ? stateRef.current.pendingDeadlineAt : undefined;
+            if (deadline !== undefined && now <= deadline) {
+              const remain = Math.max(1, deadline - now + 1);
+              void wait(remain).then((again) => {
+                if (!again || generation.current !== gen) return;
+                dispatchRef.current({ type: 'PENDING_EXPIRED', at: clockRef.current.monotonicNow() });
+              });
+              return;
+            }
+            dispatchRef.current({ type: 'PENDING_EXPIRED', at: now });
+            return;
+          }
+          dispatchRef.current(timerEvent);
         });
       }
       if (effect.type === 'log') writeLog(effect);
@@ -338,9 +365,21 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     }
     if (arm) micRef.current.arm();
     else micRef.current.disarm();
-    if (isAudioFailed(next)) setCaption(mr['err.clip']);
+    if (isAudioFailed(next)) setCaption(mr['err.audio']);
     else if (!effects.some((effect) => effect.type === 'play')) setCaption(null);
-    if (!effects.some((effect) => effect.type === 'play')) setAudioState('idle');
+    if (!effects.some((effect) => effect.type === 'play')) {
+      audioLive.current = false;
+      setAudioState('idle');
+    }
+    if (
+      !isAudioFailed(next) &&
+      !effects.some((effect) => effect.type === 'play') &&
+      (next.kind === 'readback' ||
+        (next.kind === 'result' && next.play !== 'done') ||
+        (next.kind === 'scan' && next.phase === 'speaking'))
+    ) {
+      dispatchRef.current({ type: 'CLIP_ENDED' });
+    }
   };
 
   dispatchRef.current = (event: Event) => {
@@ -350,7 +389,14 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     const next = reduce(prev, event, current);
     if (next === prev) return;
     if ((event.type === 'RESTART' || event.type === 'START') && next.kind === 'prompt') {
+      closeOpenRun();
       runId.current = createRunId();
+      consumedVocal.current.clear();
+      resetRunCounters();
+    }
+    if (event.type === 'PENDING_EXPIRED' && next !== prev) {
+      expiredPending.current += 1;
+      if (prev.kind === 'scan') expiredWindows.current.add(listenWindowId(prev));
     }
     stateRef.current = next;
     setState(next);
@@ -362,6 +408,8 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
   const stop = useCallback(() => {
     generation.current += 1;
     clearTimers();
+    audioLive.current = false;
+    tailUntil.current = 0;
     audioRef.current.stop();
     speechRef.current.cancel();
     micRef.current.disarm();
@@ -407,21 +455,19 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
         clipCapMs: override.clipCapMs,
         promptRecording: data.settings.promptRecording,
         badDayMode: data.settings.badDayMode === true,
+        priorityLayout: data.settings.priorityLayout,
+        decision: data.settings.dailyDecision,
+        retiredSeedIds: data.settings.retiredSeedIds,
       });
       if (cancel) return;
-      if (openRun.current) {
-        const abandoned = advanceRun(openRun.current, { kind: 'stopped' }, clockRef.current.now(), {
-          mode: built.responseMode,
-          filterStatus: 'unavailable',
-        });
-        openRun.current = null;
-        if (abandoned.finished) void saveTrace(abandoned.finished).catch(() => undefined);
-      }
+      if (openRun.current) closeOpenRun();
+      resetRunCounters();
       runId.current = createRunId();
       ctxRef.current = built;
       setCtx(built);
       let next = reduce(initialState, { type: 'START' }, built);
       if (categoryRef.current) {
+        built.directTouch = built.responseMode === 'touch' && categoryRef.current !== 'urgent' && !built.badDayMode;
         next = reduce(next, { type: 'OPEN_CATEGORY', categoryId: categoryRef.current }, built);
       } else if (guessRef.current) {
         next = reduce(next, { type: 'CAREGIVER_GUESS', itemId: guessRef.current }, built);
@@ -449,7 +495,8 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     const nextCtx = { ...ctxRef.current, responseMode: 'touch' as const };
     ctxRef.current = nextCtx;
     setCtx(nextCtx);
-    dispatchRef.current({ type: 'RESTART' });
+    if (isAudioFailed(stateRef.current)) dispatchRef.current({ type: 'ASSIST_TOUCH' });
+    else dispatchRef.current({ type: 'RESTART' });
   }, []);
 
   return {
@@ -462,13 +509,70 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     dispatch,
     select: (optionId: string) => dispatch({ type: 'TOUCH_SELECT', optionId }),
     confirmYes: () => dispatch({ type: 'CONFIRM_YES', source: 'caregiver' }),
-    confirmNo: () => dispatch({ type: 'CONFIRM_NO', source: 'caregiver' }),
+    confirmNo: (source: 'caregiver' | 'switch' = 'caregiver') => dispatch({ type: 'CONFIRM_NO', source }),
+    retryClip: () => dispatch({ type: 'RETRY_CLIP' }),
+    getSessionId: () => runId.current,
+    admitVocal: (tag: VocalTag) => {
+      const current = stateRef.current;
+      const context = ctxRef.current;
+      const option = context ? currentOption(current, context) : null;
+      const now = clockRef.current.monotonicNow();
+      const inTail = now < tailUntil.current;
+      const phase =
+        current.kind === 'stopped'
+          ? 'stopped'
+          : current.kind === 'confirm' || current.kind === 'readback'
+            ? 'confirm'
+            : audioLive.current || inTail
+              ? 'playback'
+              : current.kind === 'scan' && current.phase === 'speaking'
+                ? 'speaking'
+                : current.kind === 'scan' && current.pendingDecision
+                  ? 'pending'
+                  : current.kind === 'scan' && current.phase === 'listening'
+                    ? 'listening'
+                    : 'other';
+      const decision = admitVocal(
+        tag,
+        {
+          sessionId: runId.current,
+          micEpoch: options.micEpochRef?.current ?? tag.micEpoch,
+          phase,
+          windowId: current.kind === 'scan' ? listenWindowId(current) : '',
+          optionId: option?.id ?? '',
+          consumed: consumedVocal.current,
+          deadlineAt: current.kind === 'scan' ? current.pendingDeadlineAt : undefined,
+        },
+        now,
+      );
+      if (!decision.ok) {
+        const moved =
+          current.kind === 'scan' && tag.windowId.length > 0 && tag.windowId !== listenWindowId(current);
+        const clipped =
+          (decision.reason === 'stale-window' || (decision.reason === 'playback' && moved)) &&
+          !expiredWindows.current.has(tag.windowId);
+        if (clipped) boundaryMisses.current += 1;
+        return decision.reason;
+      }
+      const before = stateRef.current;
+      consumedVocal.current.add(tag.eventId);
+      dispatch({ type: 'SOUND', windowId: tag.windowId, optionId: tag.optionId, eventId: tag.eventId, at: now });
+      if (stateRef.current === before) {
+        consumedVocal.current.delete(tag.eventId);
+        return 'expired';
+      }
+      return 'accepted' as const;
+    },
     restart: () => dispatch({ type: 'RESTART' }),
     somethingElse: () => dispatch({ type: 'SOMETHING_ELSE' }),
     back: () => dispatch({ type: 'BACK' }),
     switchToTouch,
     confirmUnsure: () => dispatch({ type: 'CONFIRM_UNSURE', source: 'caregiver' }),
     callBell: () => dispatch({ type: 'CALL_BELL', method: 'touch' }),
+    partnerNext: (optionId: string) => dispatch({ type: 'PARTNER_NEXT', optionId }),
+    partnerPrev: (optionId: string) => dispatch({ type: 'PARTNER_PREV', optionId }),
+    partnerReplay: (optionId: string) => dispatch({ type: 'PARTNER_REPLAY', optionId }),
+    partnerRegister: (optionId: string) => dispatch({ type: 'PARTNER_REGISTER', optionId }),
     stopCallBell: () => dispatch({ type: 'CALL_BELL_STOP' }),
     playAside: (request: { recording?: Blob; seedClipKey?: string; labelMr: string }) => {
       const gen = ++generation.current;
@@ -477,37 +581,27 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       speechRef.current.cancel();
       micRef.current.disarm();
       setCaption(request.labelMr);
+      audioLive.current = true;
+      tailUntil.current = Number.POSITIVE_INFINITY;
       setAudioState('playing');
       void (async () => {
         try {
           await loadClipManifest();
           if (generation.current !== gen) return;
-          let voice = resolveVoice(request, manifestRef.current, {
+          const voice = resolveVoice(request, manifestRef.current, {
             voices: [],
             preference: preferenceRef.current,
           });
-          if (voice.kind === 'tone') {
-            const marathi = await speechRef.current.marathiAvailable();
-            if (generation.current !== gen) return;
-            voice = resolveVoice(request, manifestRef.current, {
-              voices: marathi ? [{ lang: 'mr-IN', localService: true }] : [],
-              preference: preferenceRef.current,
-            });
-          }
           if (generation.current !== gen) return;
           if (voice.kind === 'blob' || voice.kind === 'url') await playCapped(voice);
-          else if (voice.kind === 'speech') await speechRef.current.speak(voice.text);
-          else {
-            setCaption(voice.caption);
-            const tone = audioRef.current.playTone?.(220) ?? Promise.resolve();
-            await wait(voice.estimateMs);
-            void tone;
-          }
+          else setCaption(voice.caption);
         } catch {
           if (generation.current !== gen) return;
           setCaption(mr['err.no-voice']);
         }
         if (generation.current !== gen) return;
+        audioLive.current = false;
+        tailUntil.current = clockRef.current.monotonicNow() + PLAYBACK_TAIL_MS;
         setAudioState('idle');
       })();
     },

@@ -1,5 +1,5 @@
 import { expect, test } from './fixture';
-import { seedQuietFloor } from './voice';
+import { disableSavedYamnet, seedQuietFloor } from './voice';
 
 async function confirmedRows(page: import('@playwright/test').Page): Promise<number> {
   return page.evaluate(async () => {
@@ -24,6 +24,7 @@ async function confirmedRows(page: import('@playwright/test').Page): Promise<num
 async function openBabble(page: import('@playwright/test').Page, suppression: 'off' | 'default'): Promise<void> {
   await page.goto('/?testTiming=1&mode=voice');
   await expect(page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' })).toBeVisible();
+  await disableSavedYamnet(page);
   if (suppression === 'off') {
     await seedQuietFloor(page);
     await page.reload();
@@ -39,7 +40,7 @@ async function openBabble(page: import('@playwright/test').Page, suppression: 'o
 test('continuous babble shows the noise line @tv', async ({ page }) => {
   test.setTimeout(30_000);
   await openBabble(page, 'off');
-  await expect(page.getByText('आजूबाजूला आवाज आहे')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('[data-noise="room"]')).toHaveText('आजूबाजूला आवाज आहे', { timeout: 10_000 });
 });
 
 async function watchBabble(page: import('@playwright/test').Page, ms: number): Promise<string[]> {

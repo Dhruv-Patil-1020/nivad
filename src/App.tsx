@@ -65,6 +65,7 @@ export function App() {
       <Home
         onNavigate={go}
         onStartCategory={(categoryId) => dispatch({ type: 'start-category', categoryId })}
+        onOpenFavorite={(itemId) => dispatch({ type: 'guess', itemId })}
       />
     );
   }

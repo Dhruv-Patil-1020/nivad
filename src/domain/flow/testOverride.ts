@@ -1,19 +1,20 @@
 import type { ResponseMode } from '../types';
 
-const modes: readonly ResponseMode[] = ['voice-caregiver-confirm', 'touch', 'caregiver'];
+const modes: readonly ResponseMode[] = ['voice-caregiver-confirm', 'touch', 'caregiver', 'partner'];
 
 export type RunOverride = {
   testTiming: boolean;
   clipCapMs?: number;
   listenMs?: number;
   mode?: ResponseMode;
-  /** `?cascade=1` runs the shipped YAMNet gate even when `testTiming=1` shortens clips. */
-  cascade?: boolean;
 };
 
 /**
- * `?testTiming=1` caps clips at 300 ms and sets listenMs to 2500.
+ * `?testTiming=1` caps a clip that is still playing at 300 ms and sets listenMs to 2500.
+ * The cap does not turn a missing, corrupt, or failed clip into a successful CLIP_ENDED.
  * `&mode=` is applied only together with testTiming. Normal visits ignore both.
+ * `cascade`, `audioDebug`, and every other parameter are ignored here.
+ * The required YAMNet filter follows saved Settings, not this object.
  */
 export function readRunOverride(search: string): RunOverride {
   const params = new URLSearchParams(search.replace(/^\?/, ''));
@@ -25,6 +26,5 @@ export function readRunOverride(search: string): RunOverride {
     clipCapMs: 300,
     listenMs: 2500,
     mode: modes.includes(mode as ResponseMode) ? (mode as ResponseMode) : undefined,
-    cascade: params.get('cascade') === '1',
   };
 }

@@ -11,6 +11,8 @@ export type SeedSpec = {
   icon: string;
   photoFile?: string;
   defaultOrder: number;
+  /** No bundled clip says this phrase. The bedside marks it for a caregiver to read. */
+  unvoiced?: boolean;
 };
 
 export const seedSpecs: readonly SeedSpec[] = [
@@ -33,6 +35,22 @@ export const seedSpecs: readonly SeedSpec[] = [
   { key: 'seed.person.daughter-in-law', categoryId: 'person', labelEn: 'daughter-in-law', icon: 'User', photoFile: 'daughter-in-law.jpg', defaultOrder: 1 },
   { key: 'seed.person.grandson', categoryId: 'person', labelEn: 'grandson', icon: 'User', photoFile: 'grandson.jpg', defaultOrder: 2 },
   { key: 'seed.person.doctor', categoryId: 'person', labelEn: 'doctor', icon: 'User', photoFile: 'doctor.jpg', defaultOrder: 3 },
+  { key: 'seed.person.talk-grandson', categoryId: 'person', labelEn: 'talk with grandson', icon: 'Users', defaultOrder: -1 },
+  { key: 'seed.home.talk-son', categoryId: 'person', labelEn: 'talk son', icon: 'MessageCircle', defaultOrder: 4 },
+  { key: 'seed.home.talk-daughter', categoryId: 'person', labelEn: 'talk daughter', icon: 'MessageCircle', defaultOrder: 5 },
+  { key: 'seed.home.sit-with-me', categoryId: 'person', labelEn: 'sit with me', icon: 'MessageCircle', defaultOrder: 6 },
+  { key: 'seed.home.handkerchief', categoryId: 'needs', labelEn: 'handkerchief', icon: 'MessageCircle', defaultOrder: 120 },
+  { key: 'seed.home.shawl', categoryId: 'needs', labelEn: 'shawl', icon: 'MessageCircle', defaultOrder: 121 },
+  { key: 'seed.home.fan', categoryId: 'today', labelEn: 'fan', icon: 'MessageCircle', defaultOrder: 0 },
+  { key: 'seed.home.light', categoryId: 'today', labelEn: 'light', icon: 'MessageCircle', defaultOrder: 1 },
+  { key: 'seed.home.heater', categoryId: 'today', labelEn: 'heater', icon: 'MessageCircle', defaultOrder: 2 },
+  { key: 'seed.home.tv-quiet', categoryId: 'today', labelEn: 'tv quiet', icon: 'MessageCircle', defaultOrder: 3 },
+  { key: 'seed.home.veranda', categoryId: 'activities', labelEn: 'veranda', icon: 'MessageCircle', defaultOrder: 110 },
+  { key: 'seed.home.newspaper', categoryId: 'activities', labelEn: 'newspaper', icon: 'MessageCircle', defaultOrder: 111 },
+  { key: 'seed.home.evening-snack', categoryId: 'activities', labelEn: 'evening snack', icon: 'MessageCircle', defaultOrder: 112 },
+  { key: 'seed.home.medicine', categoryId: 'needs', labelEn: 'medicine', icon: 'MessageCircle', defaultOrder: 122 },
+  { key: 'seed.home.uneasy', categoryId: 'body', labelEn: 'uneasy', icon: 'MessageCircle', defaultOrder: 6 },
+  { key: 'seed.home.headache', categoryId: 'body', labelEn: 'headache', icon: 'MessageCircle', defaultOrder: 7 },
 ];
 
 const demoPhotoModules = import.meta.glob(
@@ -86,7 +104,7 @@ export function buildSeedItems(
       labelMr: mr[spec.key],
       labelEn: spec.labelEn,
       icon: spec.icon,
-      seedClipKey: spec.key,
+      ...(spec.unvoiced ? {} : { seedClipKey: spec.key }),
       defaultOrder: spec.defaultOrder,
       archived: false,
       createdAt: now,

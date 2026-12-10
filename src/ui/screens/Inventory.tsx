@@ -2,7 +2,8 @@ import { ArrowLeft, Pencil, Plus, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Button } from 'react-aria-components';
 import { clipUrlFor } from '../../audio/clips';
-import { categories } from '../../domain/categories';
+import { orderedDomainCategories } from '../../domain/categories';
+import { displayCategory } from '../../domain/domains';
 import { mr } from '../../domain/strings.mr';
 import type { Item } from '../../domain/types';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
@@ -12,6 +13,7 @@ import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { Illustration, itemArt } from '../components/CategoryArt';
 import { FallbackImage } from '../components/FallbackImage';
 import { iconFor } from '../icons';
 import { resolvePublicPath } from '../publicUrl';
@@ -44,10 +46,10 @@ export function Inventory({ onBack, onAdd, onEdit }: InventoryProps) {
     void audio.play();
   }
 
-  const grouped = categories
+  const grouped = orderedDomainCategories(settings.priorityLayout)
     .map((category) => ({
       category,
-      rows: (items ?? []).filter((item) => item.categoryId === category.id),
+      rows: (items ?? []).filter((item) => displayCategory(item) === category.id),
     }))
     .filter((group) => group.rows.length > 0);
 
@@ -102,8 +104,9 @@ export function Inventory({ onBack, onAdd, onEdit }: InventoryProps) {
 }
 
 function voiceBadge(item: Item): string {
+  if (item.recordingReview === 'needs-review') return mr['record.review'];
   if (item.recording && item.recording.size > 0) return mr['voice.family'];
-  if (item.seedClipKey && clipUrlFor(item.seedClipKey)) return mr['voice.computer'];
+  if (item.seedClipKey && mr[item.seedClipKey as keyof typeof mr] === item.labelMr && clipUrlFor(item.seedClipKey)) return mr['voice.computer'];
   return mr['badge.no-voice'];
 }
 
@@ -120,19 +123,20 @@ function ItemRow({
 }) {
   const blobUrl = useBlobUrl(item.photo);
   const src = blobUrl ?? (item.seedPhotoUrl ? resolvePublicPath(item.seedPhotoUrl) : undefined);
+  const art = itemArt(item.labelMr);
   const Icon = iconFor(item.icon ?? fallbackIcon);
   const icon = <Icon aria-hidden="true" absoluteStrokeWidth size={32} strokeWidth={1.75} className="text-primary" />;
 
   return (
     <li className="item-card">
       <div className="item-photo">
-        {src ? <FallbackImage src={src} alt="" className="content-photo" fallback={icon} /> : icon}
+        {art && !blobUrl ? <Illustration file={art} /> : src ? <FallbackImage src={src} alt="" className="content-photo" fallback={icon} /> : icon}
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-body-lg font-[700] break-words">{item.labelMr}</p>
         <p className="text-caption text-ink-muted">{voiceBadge(item)}</p>
       </div>
-      {item.recording ? (
+      {item.recording && item.recordingReview !== 'needs-review' ? (
         <Button
           aria-label={`${mr['inventory.play']} ${item.labelMr}`}
           className="icon-button icon-button-primary"

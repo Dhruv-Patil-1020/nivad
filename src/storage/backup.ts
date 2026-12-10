@@ -19,8 +19,8 @@ export const BACKUP_ITEMS_PER_PAGE = { min: 1, max: 8 } as const;
 export const BACKUP_CYCLES = { min: 1, max: 5 } as const;
 
 const answerIds = new Set<AnswerBackId>(['ordered', 'coming', 'later', 'check']);
-const categories = new Set(['urgent', 'today', 'heard', 'body', 'needs', 'person', 'use', 'food']);
-const modes = new Set(['voice', 'voice-caregiver-confirm', 'touch', 'caregiver']);
+const categories = new Set(['urgent', 'today', 'heard', 'body', 'needs', 'person', 'activities', 'say', 'decision', 'use', 'food']);
+const modes = new Set(['voice', 'voice-caregiver-confirm', 'touch', 'caregiver', 'partner']);
 const voicePreferences = new Set(['family-first', 'piper-first']);
 const photoSizes = new Set(['off', 'medium', 'large']);
 const calibrationNumbers = ['noiseFloorDb', 'haPeakDb', 'haMedianMs', 'marginDb', 'thresholdDb', 'at'] as const;
@@ -153,6 +153,9 @@ function prepareItem(value: unknown): StoredItem {
   if (typeof value.recordingMime === 'string' && allowedMime(value.recordingMime)) {
     item.recordingMime = value.recordingMime.trim().toLowerCase();
   }
+  if (typeof value.recordingId === 'string' && value.recordingId.trim()) item.recordingId = value.recordingId.trim().slice(0, 80);
+  if (typeof value.recordedText === 'string' && value.recordedText.trim()) item.recordedText = value.recordedText.trim().slice(0, 200);
+  if (value.recordingReview === 'current' || value.recordingReview === 'needs-review') item.recordingReview = value.recordingReview;
   return item;
 }
 
@@ -171,6 +174,9 @@ function prepareCard(value: unknown): TodayCard {
   if (typeof value.recordingMime === 'string' && allowedMime(value.recordingMime)) {
     card.recordingMime = value.recordingMime.trim().toLowerCase();
   }
+  if (typeof value.recordingId === 'string' && value.recordingId.trim()) card.recordingId = value.recordingId.trim().slice(0, 80);
+  if (typeof value.recordedText === 'string' && value.recordedText.trim()) card.recordedText = value.recordedText.trim().slice(0, 500);
+  if (value.recordingReview === 'current' || value.recordingReview === 'needs-review') card.recordingReview = value.recordingReview;
   return card;
 }
 
@@ -315,6 +321,10 @@ function prepareSettings(value: unknown): Prepared['settings'] {
     const offset = finiteNumber(value.personalThresholdOffset);
     picked.personalThresholdOffset = offset;
   }
+  if (value.priorityLayout === 'preferences' || value.priorityLayout === 'needs') picked.priorityLayout = value.priorityLayout;
+  if (Array.isArray(value.retiredSeedIds)) picked.retiredSeedIds = value.retiredSeedIds;
+  if (Array.isArray(value.favoriteIds)) picked.favoriteIds = value.favoriteIds;
+  if ('dailyDecision' in value) picked.dailyDecision = value.dailyDecision;
   if ('calibration' in value) {
     const calibration = prepareCalibration(value.calibration);
     if (calibration) picked.calibration = calibration;
@@ -403,6 +413,9 @@ async function exportItem(row: StoredItem) {
     photo: await blobField(row.photo, row.photo?.type || 'image/jpeg'),
     recording: await blobField(row.recording, row.recordingMime),
     recordingMime: row.recordingMime,
+    recordingId: row.recordingId,
+    recordedText: row.recordedText,
+    recordingReview: row.recordingReview,
     defaultOrder: row.defaultOrder,
     archived: row.archived === 1,
     createdAt: row.createdAt,
@@ -434,6 +447,10 @@ async function exportSettings(row: Prepared['settings']) {
     calibration: row.calibration,
     promptRecording: await blobField(row.promptRecording, row.promptRecordingMime),
     promptRecordingMime: row.promptRecordingMime,
+    priorityLayout: row.priorityLayout,
+    favoriteIds: row.favoriteIds,
+    retiredSeedIds: row.retiredSeedIds,
+    dailyDecision: row.dailyDecision,
   });
 }
 
@@ -446,6 +463,9 @@ async function exportCard(card: TodayCard) {
     createdAt: card.createdAt,
     recording: await blobField(card.recording, card.recordingMime),
     recordingMime: card.recordingMime,
+    recordingId: card.recordingId,
+    recordedText: card.recordedText,
+    recordingReview: card.recordingReview,
   });
 }
 

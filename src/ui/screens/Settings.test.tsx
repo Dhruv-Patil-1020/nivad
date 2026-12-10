@@ -30,7 +30,7 @@ describe('Settings result sentence', () => {
     expect(line).toHaveValue(mr['result.line']);
     await user.clear(name);
     await user.type(name, 'आई');
-    expect(line).toHaveValue('आई यांनी हे निवडलं');
+    expect(line).toHaveValue('आई · निवड नोंदवली');
     await user.clear(line);
     await user.type(line, 'माझ्या आईला हे हवंय');
     await user.clear(name);
@@ -51,27 +51,27 @@ describe('Settings result sentence', () => {
     });
   });
 
-  it('migrates a stale आबांनी हे निवडलं line and follows a rename to मुलगा', async () => {
+  it('migrates a stale निवड नोंदवली line and follows a rename to मुलगा', async () => {
     await db.settings.put(legacySettings({ personName: 'आई', resultLine: mr['result.line'] }));
     const user = userEvent.setup({ delay: null });
     render(<SettingsScreen onBack={() => undefined} onCalibrate={() => undefined} onEnroll={() => undefined} />);
     const name = await screen.findByRole('textbox', { name: mr['settings.person'] });
     const line = screen.getByRole('textbox', { name: mr['settings.result-label'] });
     await waitFor(() => expect(name).toHaveValue('आई'));
-    expect(line).toHaveValue('आई यांनी हे निवडलं');
+    expect(line).toHaveValue('आई · निवड नोंदवली');
     await user.clear(name);
     await user.type(name, 'मुलगा');
-    expect(line).toHaveValue('मुलगा यांनी हे निवडलं');
+    expect(line).toHaveValue('मुलगा · निवड नोंदवली');
     await user.click(screen.getByRole('button', { name: mr['editor.save'] }));
     await waitFor(async () => {
       const saved = await getSettings();
       expect(saved.personName).toBe('मुलगा');
-      expect(saved.resultLine).toBe('मुलगा यांनी हे निवडलं');
+      expect(saved.resultLine).toBe('मुलगा · निवड नोंदवली');
       expect(saved.resultLineCustomized).toBe(false);
     });
   });
 
-  it('keeps आबांनी हे निवडलं when the caregiver saved it as the custom sentence', async () => {
+  it('keeps निवड नोंदवली when the caregiver saved it as the custom sentence', async () => {
     await db.settings.put({
       ...defaultSettings,
       personName: 'आबा',
@@ -105,7 +105,7 @@ describe('Settings result sentence', () => {
   });
 
   it('leaves voice holds off on a legacy row until the caregiver turns the new switch on', async () => {
-    await db.settings.put(legacySettings({ callBellLongPressOnly: false }));
+    await db.settings.put(legacySettings({ callBellLongPressOnly: false, responseMode: 'voice-caregiver-confirm' }));
     const user = userEvent.setup({ delay: null });
     render(<SettingsScreen onBack={() => undefined} onCalibrate={() => undefined} onEnroll={() => undefined} />);
     const voiceHold = await screen.findByRole('switch', { name: /लांब हावर तातडीचं/ });

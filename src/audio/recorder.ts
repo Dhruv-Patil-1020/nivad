@@ -157,6 +157,11 @@ export class FamilyRecorder {
       this.releaseOwner();
       return;
     }
+    if (typeof MediaRecorder === 'undefined') {
+      this.stopStream(stream);
+      this.releaseOwner();
+      throw new FamilyRecorderError('NotReadableError', mr['record.unsupported']);
+    }
     const mime = pickMimeType() ?? '';
     let media: MediaRecorder;
     try {

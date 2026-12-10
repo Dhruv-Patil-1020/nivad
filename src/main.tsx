@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { loadClipManifest } from './audio/clips';
 import { App } from './App';
 import './styles/global.css';
+import './styles/home.css';
 
 void loadClipManifest();
 

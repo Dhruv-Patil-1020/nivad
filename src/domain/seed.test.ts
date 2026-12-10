@@ -6,20 +6,24 @@ describe('seed inventory', () => {
   it('keeps something-else out of the stored categories', () => {
     expect(categories.map((category) => category.id)).toEqual([
       'urgent',
-      'today',
-      'heard',
-      'body',
-      'needs',
       'person',
+      'activities',
+      'body',
+      'today',
+      'needs',
+      'say',
+      'decision',
     ]);
     expect(somethingElseOption.id).toBe('else');
     expect(categories.map((category) => category.resultClipKey)).toEqual([
       'clip.say',
-      'clip.want',
-      'clip.say',
-      'clip.say',
-      'clip.want',
       'clip.call',
+      'clip.want',
+      'clip.say',
+      'clip.want',
+      'clip.want',
+      'clip.say',
+      'clip.want',
     ]);
   });
 
@@ -53,10 +57,10 @@ describe('seed inventory', () => {
 
   it('builds every seed item without reading a clip file', () => {
     const items = buildSeedItems(5);
-    expect(items).toHaveLength(19);
+    expect(items).toHaveLength(35);
     expect(items.find((item) => item.labelMr === 'काठी')?.icon).toBe('Package');
     expect(items.find((item) => item.labelMr === 'मुलगा')?.labelEn).toBe('son');
-    expect(items.filter((item) => item.categoryId === 'body')).toHaveLength(6);
-    expect(items.filter((item) => item.categoryId === 'needs')).toHaveLength(9);
+    expect(items.filter((item) => item.categoryId === 'body')).toHaveLength(8);
+    expect(items.filter((item) => item.categoryId === 'needs')).toHaveLength(12);
   });
 });

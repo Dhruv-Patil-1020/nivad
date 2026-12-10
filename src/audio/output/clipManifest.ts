@@ -1,8 +1,9 @@
 import type { ClipManifest } from './voiceChain';
 
 /**
- * Keys of files that exist in public/audio/mr/.
- * Empty until Stage 5 generates the Piper clips. A missing key is silence plus a caption, not a fetch.
+ * Default manifest lists no keys. Callers that have loaded
+ * public/audio/mr/manifest.json pass those keys to manifestFrom.
+ * A missing key is silence plus a caption, not a fetch.
  */
 export const availableClipKeys: readonly string[] = [];
 

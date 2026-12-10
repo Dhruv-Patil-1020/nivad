@@ -12,7 +12,10 @@ vi.mock('../audio/input/micStream', async () => {
   const actual = await vi.importActual<typeof import('../audio/input/micStream')>('../audio/input/micStream');
   return {
     ...actual,
-    acquireMic: vi.fn(async () => ({ getTracks: () => [{ stop() {} }] })),
+    acquireMic: vi.fn(async () => {
+      const track = { readyState: 'live', muted: false, enabled: true, stop() {} };
+      return { getTracks: () => [track], getAudioTracks: () => [track] };
+    }),
     releaseStream: vi.fn(),
     takePrimedMic: () => null,
   };

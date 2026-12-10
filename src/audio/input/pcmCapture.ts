@@ -52,6 +52,54 @@ export function extractPeakCenteredSlice(samples: Float32Array, windowSamples = 
   return out;
 }
 
+export type LocalSlice = {
+  samples: Float32Array;
+  /** Absolute sample index of the slice start. It may lie before the captured buffer. */
+  start: number;
+  /** Absolute sample index of the slice end, exclusive. */
+  end: number;
+  peak: number;
+  rangeStart: number;
+  rangeEnd: number;
+};
+
+/**
+ * Centres a fixed window on the loudest sample inside one burst.
+ * The search stays inside the overlap of that burst and the captured buffer.
+ * Samples outside the buffer are zero. A louder moment elsewhere in the ring is not the centre.
+ */
+export function extractLocalPeakSlice(
+  buffer: Float32Array,
+  bufferStart: number,
+  rangeStart: number,
+  rangeEnd: number,
+  windowSamples = SLICE_SAMPLES,
+): LocalSlice {
+  const width = Math.max(0, Math.floor(windowSamples));
+  const out = new Float32Array(width);
+  const bufferEnd = bufferStart + buffer.length;
+  const from = Math.max(bufferStart, Math.min(rangeStart, bufferEnd));
+  const to = Math.max(from, Math.min(Math.max(rangeEnd, rangeStart), bufferEnd));
+  let peak = from;
+  let best = -1;
+  for (let abs = from; abs < to; abs += 1) {
+    const energy = (buffer[abs - bufferStart] ?? 0) ** 2;
+    if (energy > best) {
+      best = energy;
+      peak = abs;
+    }
+  }
+  if (to <= from) peak = Math.min(Math.max(rangeStart, bufferStart), Math.max(bufferEnd - 1, bufferStart));
+  const center = Math.floor(width / 2);
+  const start = peak - center;
+  const end = start + width;
+  for (let i = 0; i < width; i += 1) {
+    const abs = start + i;
+    if (abs >= bufferStart && abs < bufferEnd) out[i] = buffer[abs - bufferStart] ?? 0;
+  }
+  return { samples: out, start, end, peak, rangeStart: from, rangeEnd: to };
+}
+
 export function peakDbFs(samples: Float32Array): number {
   let peak = 0;
   for (let i = 0; i < samples.length; i += 1) {
@@ -228,6 +276,7 @@ export class PcmCapture {
   private total = 0;
   private stopped = false;
   private node: AudioNode | null = null;
+  backend: 'worklet' | 'script' = 'script';
 
   private constructor(
     private readonly context: AudioContext,
@@ -276,6 +325,7 @@ export class PcmCapture {
         graph.node = connectScript(context, graph.source, graph.mute, onChunk);
       }
       capture.node = graph.node;
+      capture.backend = typeof AudioWorkletNode !== 'undefined' && graph.node instanceof AudioWorkletNode ? 'worklet' : 'script';
       return capture;
     } catch (err) {
       try {

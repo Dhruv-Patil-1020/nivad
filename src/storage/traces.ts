@@ -33,6 +33,11 @@ export function redactTrace(row: RunTrace): RunTrace {
     ignoredConfirmSounds: row.ignoredConfirmSounds,
   };
   if (row.cascadeP50Ms !== undefined) trace.cascadeP50Ms = row.cascadeP50Ms;
+  if (row.boundaryMisses !== undefined) trace.boundaryMisses = row.boundaryMisses;
+  if (row.expiredPendingDecisions !== undefined) trace.expiredPendingDecisions = row.expiredPendingDecisions;
+  if (row.personalEnabled !== undefined) trace.personalEnabled = row.personalEnabled;
+  if (row.personalEnrolled !== undefined) trace.personalEnrolled = row.personalEnrolled;
+  if (row.mic) trace.mic = { ...row.mic };
   return trace;
 }
 
@@ -51,7 +56,13 @@ function accept(trace: RunTrace): boolean {
     trace.retries >= 0 &&
     Number.isInteger(trace.ignoredConfirmSounds) &&
     trace.ignoredConfirmSounds >= 0 &&
-    (trace.cascadeP50Ms === undefined || (Number.isFinite(trace.cascadeP50Ms) && trace.cascadeP50Ms > 0))
+    (trace.cascadeP50Ms === undefined || (Number.isFinite(trace.cascadeP50Ms) && trace.cascadeP50Ms > 0)) &&
+    (trace.boundaryMisses === undefined || (Number.isInteger(trace.boundaryMisses) && trace.boundaryMisses >= 0)) &&
+    (trace.expiredPendingDecisions === undefined ||
+      (Number.isInteger(trace.expiredPendingDecisions) && trace.expiredPendingDecisions >= 0)) &&
+    (trace.personalEnabled === undefined || typeof trace.personalEnabled === 'boolean') &&
+    (trace.personalEnrolled === undefined ||
+      (Number.isInteger(trace.personalEnrolled) && trace.personalEnrolled >= 0))
   );
 }
 

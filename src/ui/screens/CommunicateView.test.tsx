@@ -110,6 +110,88 @@ function categoryListening(): FlowState {
 }
 
 describe('Communicate controls', () => {
+  it('focuses the full confirm question and not the yes button', () => {
+    renderState(confirmState());
+    const question = screen.getByText('काठी… बरोबर?');
+    expect(question).toHaveFocus();
+    expect(question.tagName).toBe('P');
+    expect(screen.getByRole('heading', { name: 'काठी' })).not.toHaveFocus();
+    expect(screen.getByRole('button', { name: mr['confirm.yes'] })).not.toHaveFocus();
+    expect(screen.getByRole('button', { name: mr['confirm.no'] })).toBeEnabled();
+    expect(screen.getByRole('button', { name: mr['confirm.unsure'] })).toBeEnabled();
+    expect(screen.getByRole('button', { name: mr['confirm.back'] })).toBeEnabled();
+    expect(screen.getByRole('button', { name: mr.stop })).toBeEnabled();
+  });
+
+  it('invites a mark only when the mic gate is fully ready', () => {
+    const voice = buildFlowContext({
+      items: [stick],
+      responseMode: 'voice',
+      cycles: 1,
+      itemsPerPage: 4,
+      listenMs: 2500,
+    });
+    const listening = reduce(
+      reduce(reduce(initialState, { type: 'START' }, voice), { type: 'CLIP_ENDED' }, voice),
+      { type: 'CLIP_ENDED' },
+      voice,
+    );
+    const gate = {
+      owned: true,
+      epochCurrent: true,
+      trackLive: true,
+      fresh: true,
+      captureFailed: false,
+      accepting: true,
+    };
+    const { unmount } = render(
+      <CommunicateView
+        state={listening}
+        ctx={voice}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        micGate={gate}
+        liveFrames
+        {...actions()}
+      />,
+    );
+    expect(screen.getAllByText(mr['mic.ready']).length).toBeGreaterThan(0);
+    unmount();
+
+    const pending = reduce(listening, { type: 'HOLD_PENDING', at: 10 }, voice);
+    const held = render(
+      <CommunicateView
+        state={pending}
+        ctx={voice}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        micGate={gate}
+        liveFrames
+        {...actions()}
+      />,
+    );
+    expect(screen.getAllByText(mr['mic.checking']).length).toBeGreaterThan(0);
+    expect(screen.queryByText(mr['mic.ready'])).not.toBeInTheDocument();
+    held.unmount();
+
+    render(
+      <CommunicateView
+        state={listening}
+        ctx={voice}
+        resultLine={mr['result.line']}
+        audioState="playing"
+        caption={null}
+        micGate={gate}
+        playbackTail
+        liveFrames
+        {...actions()}
+      />,
+    );
+    expect(screen.queryByText(mr['mic.ready'])).not.toBeInTheDocument();
+  });
+
   it('rings तातडीचं on an 800 ms hold and a short tap still selects it', async () => {
     const onCallBell = vi.fn();
     const onSelect = vi.fn();
@@ -171,7 +253,7 @@ describe('Communicate controls', () => {
     const confirmView = renderState(confirm);
     expect(screen.getByRole('button', { name: mr['confirm.yes'] })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: mr['confirm.no'] })).toBeInTheDocument();
-    expect(screen.getByText(mr['confirm.choose'])).toBeInTheDocument();
+    expect(screen.getByText(mr['confirm.family'])).toBeInTheDocument();
     confirmView.unmount();
 
     const pausedView = renderState({ kind: 'paused' });
@@ -231,7 +313,7 @@ describe('Communicate controls', () => {
       />,
     );
     expect(screen.getByRole('meter', { name: mr['meter.label'] })).toBeInTheDocument();
-    expect(screen.getByText(mr.heard)).toBeInTheDocument();
+    expect(screen.getAllByText(mr['mic.candidate']).length).toBeGreaterThan(0);
 
     const possibleView = render(
       <CommunicateView
@@ -277,7 +359,9 @@ describe('Communicate controls', () => {
         {...actions()}
       />,
     );
-    expect(screen.getAllByText(/दुसरा हा: नाकारलं/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/दुसरा हा: नाकारलं/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(mr['confirm.family']).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: mr.stop }).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: mr['confirm.yes'] })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: mr['confirm.no'] })).toBeInTheDocument();
   });
@@ -370,7 +454,7 @@ describe('Communicate controls', () => {
         {...actions()}
       />,
     );
-    expect(screen.getByText(mr.listen)).toBeInTheDocument();
+    expect(screen.getAllByText('स्पर्श करून निवडा').length).toBeGreaterThan(0);
     expect(screen.getByText('चष्मा', { selector: 'span' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'चष्मा' })).not.toBeInTheDocument();
     view.unmount();
@@ -391,10 +475,10 @@ describe('Communicate controls', () => {
         {...actions()}
       />,
     );
-    // The result screen no longer stamps the word हा. The voice mark is a row of bars, and the family banner stays.
+    // Touch has no simulated microphone activity or delivery claim.
     expect(screen.queryByText('हा')).not.toBeInTheDocument();
-    expect(document.querySelectorAll('.bed-wave i').length).toBeGreaterThan(0);
-    expect(screen.getByText(mr['result.told'])).toBeInTheDocument();
+    expect(document.querySelectorAll('.bed-wave i, .mic-meter')).toHaveLength(0);
+    expect(screen.getByText(mr['confirm.affirmed'])).toBeInTheDocument();
     expect(screen.getByText(mr['result.line'])).toBeInTheDocument();
   });
 
@@ -481,7 +565,7 @@ describe('degraded voice notice', () => {
         {...actions()}
       />,
     );
-    expect(screen.getByText(mr['filter.unavailable'])).toBeVisible();
+    expect(document.querySelector('[data-filter="shown"]')).toHaveTextContent(mr['filter.unavailable']);
     expect(document.querySelector('[data-filter="shown"]')).not.toBeNull();
     rerender(
       <CommunicateView
@@ -496,6 +580,71 @@ describe('degraded voice notice', () => {
     );
     expect(screen.queryByText(mr['filter.unavailable'])).not.toBeInTheDocument();
     expect(document.querySelector('[data-filter="shown"]')).toBeNull();
+  });
+});
+
+describe('audio failure and stalled microphone controls', () => {
+  it('shows the Marathi error, retry, assisted touch, and stop when read-back audio fails', () => {
+    const prompt = reduce(initialState, { type: 'START' }, ctx);
+    const speaking = reduce(prompt, { type: 'CLIP_ENDED' }, ctx);
+    const items = reduce(speaking, { type: 'TOUCH_SELECT', optionId: 'needs' }, ctx);
+    const readback = reduce(reduce(items, { type: 'TOUCH_SELECT', optionId: 'stick' }, ctx), { type: 'CLIP_ENDED' }, ctx);
+    const failed = reduce(readback, { type: 'AUDIO_ERROR', reason: 'fetch 503' }, ctx);
+    render(
+      <CommunicateView
+        state={failed}
+        ctx={ctx}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={mr['err.audio']}
+        {...actions({ onRetry: () => undefined })}
+      />,
+    );
+    expect(screen.getByText(mr['err.audio'])).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'काठी' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: mr['err.audio.retry'] })).toBeEnabled();
+    expect(screen.getByRole('button', { name: mr['err.audio.touch'] })).toBeEnabled();
+    expect(screen.getByRole('button', { name: mr.stop })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: mr['confirm.yes'] })).not.toBeInTheDocument();
+  });
+
+  it('shows assisted touch and stop when the microphone track is not live, and hides ready', () => {
+    const voice = buildFlowContext({
+      items: [stick],
+      responseMode: 'voice',
+      cycles: 1,
+      itemsPerPage: 4,
+      listenMs: 2500,
+    });
+    const listening = reduce(
+      reduce(reduce(initialState, { type: 'START' }, voice), { type: 'CLIP_ENDED' }, voice),
+      { type: 'CLIP_ENDED' },
+      voice,
+    );
+    render(
+      <CommunicateView
+        state={listening}
+        ctx={voice}
+        resultLine={mr['result.line']}
+        audioState="idle"
+        caption={null}
+        liveFrames={false}
+        micGate={{
+          owned: true,
+          epochCurrent: true,
+          trackLive: false,
+          fresh: false,
+          captureFailed: false,
+          accepting: false,
+        }}
+        {...actions()}
+      />,
+    );
+    expect(screen.queryByText(mr['mic.ready'])).not.toBeInTheDocument();
+    expect(screen.getAllByText(mr['mic.stale']).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: mr['err.audio.touch'] })).toBeEnabled();
+    expect(screen.getByRole('button', { name: mr.stop })).toBeEnabled();
+    expect(screen.getByRole('button', { name: mr['cat.urgent'] })).toBeEnabled();
   });
 });
 

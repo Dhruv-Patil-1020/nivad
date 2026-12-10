@@ -1,6 +1,6 @@
 # Marathi strings
 
-Every row is prefilled from the blueprint §6 and §9 and from the design system §6–7, plus the exact Marathi lines those sections point at (calibration warning, caregiver speech disclosure, unmatched-guess line, meter name, README disclaimer). Reviewed on 29 Nov 2026 by a Marathi-speaking family member, who confirmed the wording and the spoken lines as they stood that day. Re-review any string that changes, and regenerate its clip.
+The table started from the original copy list, including the calibration warning, the caregiver speech disclosure, the unmatched-guess line, the meter name, and the README disclaimer. Reviewed on 29 Nov 2026 by a Marathi-speaking family member, who confirmed the wording and the spoken lines as they stood that day. Re-review any string that changes, and regenerate its clip.
 
 On 8 Dec 2026 the shipped strings in `src/domain/strings.mr.ts` are ahead of some rows below. The live scan labels are **तातडीचं**, **आज**, **काही ऐकलं का?**, **शरीर**, **गरजा**, and **माणूस**. `cat.use` and `cat.food` are retired labels; their mp3s remain. The code value of `cat.body` is **शरीर**, not the **शरीर-आराम** in the row below. `confirm.say-or-press` is **खात्रीसाठी हो दाबा**. `confirm.heard-ha` is **दुसरा हा: नाकारलं — खात्रीसाठी हो दाबा**. Those newer lines are not marked reviewed in this table.
 
@@ -92,7 +92,7 @@ On 8 Dec 2026 the shipped strings in `src/domain/strings.mr.ts` are ahead of som
 | settings.reset-body | तुम्ही जोडलेल्या वस्तू जातील. बियाण्याच्या वस्तू परत येतील. | Items you added will go away. The seed items come back. | Settings confirm dialog | no | yes (maintainer, 29 Nov 2026) |
 | cal.quiet | ३ सेकंद शांत राहा | Stay quiet for 3 seconds | Calibration step 1 | no | yes (maintainer, 29 Nov 2026) |
 | cal.say-ha | ‘हा’ म्हणा | Say "हा" | Calibration step 2 (design wording) | no | yes (maintainer, 29 Nov 2026) |
-| cal.say-ha-plain | हा म्हणा | Say हा | Calibration step 2 (blueprint wording) | no | yes (maintainer, 29 Nov 2026) |
+| cal.say-ha-plain | हा म्हणा | Say हा | Calibration step 2 | no | yes (maintainer, 29 Nov 2026) |
 | cal.ok | आवाज ओळखता येतो | Voice can be recognised | Calibration success | no | yes (maintainer, 29 Nov 2026) |
 | cal.skip | आता नको — स्पर्श वापरा | Not now — use touch | Calibration, always offered | no | yes (maintainer, 29 Nov 2026) |
 | cal.warn | आवाज पुरेसा वेगळा नाही | The voice isn't distinct enough | Calibration when median peak − floor < 10 dB | no | yes (maintainer, 29 Nov 2026) |
@@ -158,13 +158,13 @@ On 8 Dec 2026 the shipped strings in `src/domain/strings.mr.ts` are ahead of som
 | seed.person.daughter-in-law | सून | Daughter-in-law | Seed item, person; icon avatar | yes | yes (maintainer, 29 Nov 2026) |
 | seed.person.grandson | नातू | Grandson | Seed item, person; icon avatar | yes | yes (maintainer, 29 Nov 2026) |
 | seed.person.doctor | डॉक्टर | Doctor | Seed item, person, `doctor.jpg` | yes | yes (maintainer, 29 Nov 2026) |
-| debug.yamnet | वरचे प्रकार | Top classes | Judge inspector | no | no |
-| debug.personal | साम्य | Similarity | Judge inspector | no | no |
-| debug.latency | वेळ | Latency | Judge inspector | no | no |
-| debug.fsm | स्थिती | State | Judge inspector | no | no |
-| debug.verdict | निर्णय | Verdict | Judge inspector | no | no |
-| debug.calibrate | ३ सेकंद खोली | 3 second room check | Judge inspector | no | no |
-| debug.unavailable | उपलब्ध नाही | Unavailable | Judge inspector | no | no |
+| debug.yamnet | वरचे प्रकार | Top classes | Audio debug overlay | no | no |
+| debug.personal | साम्य | Similarity | Audio debug overlay | no | no |
+| debug.latency | वेळ | Latency | Audio debug overlay | no | no |
+| debug.fsm | स्थिती | State | Audio debug overlay | no | no |
+| debug.verdict | निर्णय | Verdict | Audio debug overlay | no | no |
+| debug.calibrate | ३ सेकंद खोली | 3 second room check | Audio debug overlay | no | no |
+| debug.unavailable | उपलब्ध नाही | Unavailable | Audio debug overlay | no | no |
 | enroll.title | आबाचा हा नोंदवा | Save Aaba's हा | Enrollment | no | no |
 | enroll.start | नोंद सुरू करा | Start enrollment | Enrollment | no | no |
 | enroll.say | हळू हा म्हणा | Say हा, unhurried | Enrollment | no | no |

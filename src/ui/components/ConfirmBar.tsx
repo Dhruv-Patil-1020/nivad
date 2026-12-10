@@ -9,10 +9,11 @@ type ConfirmBarProps = {
   onNo: (event: PressEvent) => void;
   onUnsure: (event: PressEvent) => void;
   onBack: (event: PressEvent) => void;
+  onElse?: (event: PressEvent) => void;
   stop?: ReactNode;
 };
 
-export function ConfirmBar({ onYes, onNo, onUnsure, onBack, stop }: ConfirmBarProps) {
+export function ConfirmBar({ onYes, onNo, onUnsure, onBack, onElse, stop }: ConfirmBarProps) {
   return (
     <div className="confirm-stack">
       {onYes ? (
@@ -30,6 +31,11 @@ export function ConfirmBar({ onYes, onNo, onUnsure, onBack, stop }: ConfirmBarPr
         <BigButton variant="sand" size="caregiver" className="run-action run-back" onPress={onBack}>
           {mr['confirm.back']}
         </BigButton>
+        {onElse ? (
+          <BigButton variant="sand" size="caregiver" className="run-action run-else" onPress={onElse}>
+            {mr['cat.else']}
+          </BigButton>
+        ) : null}
         {stop}
       </div>
     </div>

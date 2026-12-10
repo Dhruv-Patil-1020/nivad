@@ -1,22 +1,33 @@
 import type { MarathiKey } from './strings.mr';
 import { mr } from './strings.mr';
-import type { CategoryId } from './types';
+import type { CategoryId, PriorityLayout } from './types';
+import { domainOrder } from './domains';
 
 export type CategoryDefinition = {
   id: CategoryId;
+  /** Bundled clip whose spoken text is this label. Absent when the label is text-only. */
+  clipKey?: MarathiKey;
+  /** False when no bundled clip says this exact label. */
+  voiced: boolean;
   labelMr: string;
+  supportMr?: string;
   labelEn: string;
   icon: string;
   defaultOrder: number;
   resultClipKey: MarathiKey;
-  /** Caregivers can store belongings here. आज and काही ऐकलं का? use today cards. */
+  /** Caregivers can store vocabulary here. Household and the daily decision use their own rows. */
   holdsItems: boolean;
 };
 
-/** Topic order: urgent, then आज, then the rest. Scan does not reshuffle this. */
+/**
+ * Urgent is the local assistance bell, not one of the six domains.
+ * `heard` stays a valid stored id and is shown inside household.
+ * `decision` is today's configured question, not a home-grid domain.
+ */
 export const categories: readonly CategoryDefinition[] = [
   {
     id: 'urgent',
+    voiced: true,
     labelMr: mr['cat.urgent'],
     labelEn: 'Call bell',
     icon: 'Bell',
@@ -25,49 +36,88 @@ export const categories: readonly CategoryDefinition[] = [
     holdsItems: false,
   },
   {
-    id: 'today',
-    labelMr: mr['cat.today'],
-    labelEn: 'Today',
-    icon: 'Sun',
+    id: 'person',
+    clipKey: 'domain.people',
+    voiced: true,
+    labelMr: mr['domain.people'],
+    supportMr: mr['domain.people.support'],
+    labelEn: 'My people',
+    icon: 'Users',
     defaultOrder: 1,
-    resultClipKey: 'clip.want',
-    holdsItems: false,
+    resultClipKey: 'clip.call',
+    holdsItems: true,
   },
   {
-    id: 'heard',
-    labelMr: mr['cat.heard'],
-    labelEn: 'Something I heard',
-    icon: 'Ear',
+    id: 'activities',
+    clipKey: 'domain.activities',
+    voiced: true,
+    labelMr: mr['domain.activities'],
+    supportMr: mr['domain.activities.support'],
+    labelEn: 'What I want to do',
+    icon: 'Sun',
     defaultOrder: 2,
-    resultClipKey: 'clip.say',
-    holdsItems: false,
+    resultClipKey: 'clip.want',
+    holdsItems: true,
   },
   {
     id: 'body',
-    labelMr: mr['cat.body'],
-    labelEn: 'Body',
+    clipKey: 'domain.feelings',
+    voiced: true,
+    labelMr: mr['domain.feelings'],
+    supportMr: mr['domain.feelings.support'],
+    labelEn: 'How I feel',
     icon: 'Bed',
     defaultOrder: 3,
     resultClipKey: 'clip.say',
     holdsItems: true,
   },
   {
-    id: 'needs',
-    labelMr: mr['cat.needs'],
-    labelEn: 'Needs',
-    icon: 'Hand',
+    id: 'today',
+    clipKey: 'domain.household',
+    voiced: true,
+    labelMr: mr['domain.household'],
+    supportMr: mr['domain.household.support'],
+    labelEn: 'Household',
+    icon: 'Coffee',
     defaultOrder: 4,
+    resultClipKey: 'clip.want',
+    holdsItems: false,
+  },
+  {
+    id: 'needs',
+    clipKey: 'domain.needs',
+    voiced: true,
+    labelMr: mr['domain.needs'],
+    supportMr: mr['domain.needs.support'],
+    labelEn: 'My needs',
+    icon: 'Hand',
+    defaultOrder: 5,
     resultClipKey: 'clip.want',
     holdsItems: true,
   },
   {
-    id: 'person',
-    labelMr: mr['cat.person'],
-    labelEn: 'A person',
-    icon: 'Users',
-    defaultOrder: 5,
-    resultClipKey: 'clip.call',
+    id: 'say',
+    clipKey: 'domain.say',
+    voiced: true,
+    labelMr: mr['domain.say'],
+    supportMr: mr['domain.say.support'],
+    labelEn: 'Something to say',
+    icon: 'Ellipsis',
+    defaultOrder: 6,
+    resultClipKey: 'clip.say',
     holdsItems: true,
+  },
+  {
+    id: 'decision',
+    clipKey: 'decision.prompt',
+    voiced: true,
+    labelMr: mr['decision.prompt'],
+    supportMr: mr['decision.section'],
+    labelEn: 'Today decision',
+    icon: 'Sun',
+    defaultOrder: 7,
+    resultClipKey: 'clip.want',
+    holdsItems: false,
   },
 ];
 
@@ -83,14 +133,22 @@ export const somethingElseOption = {
   icon: 'Ellipsis',
 } as const;
 
+const legacyHeard = 'heard';
+
 export function isCategoryId(value: string): value is CategoryId {
-  return categories.some((category) => category.id === value);
+  return value === legacyHeard || categories.some((category) => category.id === value);
 }
 
 export function categoryById(id: CategoryId): CategoryDefinition {
-  const found = categories.find((category) => category.id === id);
-  if (!found) {
-    throw new Error(`Unknown category ${id}`);
+  if (id === 'heard') {
+    const household = categories.find((category) => category.id === 'today');
+    if (household) return household;
   }
+  const found = categories.find((category) => category.id === id);
+  if (!found) throw new Error(`Unknown category ${id}`);
   return found;
+}
+
+export function orderedDomainCategories(layout: PriorityLayout | undefined): CategoryDefinition[] {
+  return domainOrder(layout).map((id) => categoryById(id));
 }

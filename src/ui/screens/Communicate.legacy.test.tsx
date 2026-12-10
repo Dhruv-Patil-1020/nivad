@@ -12,6 +12,30 @@ const vocal = vi.hoisted(() => ({
   onLongSound: null as null | (() => void),
 }));
 
+vi.mock('../../audio/output/clipManifest', async () => {
+  const actual = await vi.importActual<typeof import('../../audio/output/clipManifest')>(
+    '../../audio/output/clipManifest',
+  );
+  return {
+    ...actual,
+    clipManifest: { urlFor: () => '/audio/mr/clip.mp3' },
+  };
+});
+
+vi.mock('../../audio/output/player', async () => {
+  const actual = await vi.importActual<typeof import('../../audio/output/player')>('../../audio/output/player');
+  const player = {
+    unlock() {},
+    play: () => Promise.resolve(),
+    stop() {},
+    on: () => () => undefined,
+    startChime() {},
+    stopChime() {},
+    playTone: () => Promise.resolve(),
+  };
+  return { ...actual, sharedPlayer: () => player };
+});
+
 vi.mock('../../hooks/useVocalSwitch', () => ({
   useVocalSwitch: (options: { onSound: () => void; onLongSound?: () => void }) => {
     vocal.onSound = options.onSound;

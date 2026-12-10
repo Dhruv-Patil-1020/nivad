@@ -14,6 +14,12 @@ export class LevelFramer {
   private origin: number | null = null;
   private emitted = 0;
 
+  /** Sample index of a frame time on this framer's audio clock. */
+  sampleIndex(t: number): number {
+    if (this.origin === null) return 0;
+    return Math.max(0, Math.round(((t - this.origin) / 1000) * 16_000));
+  }
+
   push(samples: ArrayLike<number>, now = performance.now()): LevelFrame[] {
     const frames: LevelFrame[] = [];
     for (let i = 0; i < samples.length; i += 1) {

@@ -35,17 +35,13 @@ describe('voice chain', () => {
     if (listed.kind === 'url') expect(listed.url).toContain('audio/mr/stick.mp3');
   });
 
-  it('speaks with a Marathi voice and refuses English and Hindi', () => {
+  it('does not speak with an OS voice, including a local Marathi voice', () => {
     const request = { seedClipKey: 'stick', labelMr: 'काठी' };
     const missing = manifestFrom([]);
-    expect(resolveVoice(request, missing, { voices: mrVoice })).toMatchObject({
-      kind: 'speech',
-      text: 'काठी',
-    });
-    for (const voices of [en, hi, [], [{ lang: 'mr-IN', localService: false }]]) {
+    for (const voices of [mrVoice, en, hi, [], [{ lang: 'mr-IN', localService: false }]]) {
       const choice = resolveVoice(request, missing, { voices });
-      expect(choice.kind).toBe('tone');
-      if (choice.kind === 'tone') expect(choice.caption).toBe(mr['err.no-voice']);
+      expect(choice.kind).toBe('unavailable');
+      if (choice.kind === 'unavailable') expect(choice.caption).toBe(mr['err.no-voice']);
     }
   });
 

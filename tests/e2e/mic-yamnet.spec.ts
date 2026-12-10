@@ -7,9 +7,11 @@ import { seedQuietFloor } from './voice';
  * music-distractor.wav is a synthesized major-scale melody, a different file.
  */
 
-test('cold start warms YAMNet on the ordinary home screen @yamnet-accept', async ({ page }) => {
+test('the default home leaves YAMNet idle until voice mode is chosen @yamnet-accept', async ({ page }) => {
   test.setTimeout(45_000);
   await page.goto('/');
+  await expect(page.locator('[data-yamnet="ready"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'आवाजाने निवड', exact: true }).click();
   await expect(page.locator('[data-yamnet="ready"]')).toBeVisible({ timeout: 25_000 });
 });
 
@@ -17,7 +19,7 @@ test('a synthetic हा reaches read-back through live YAMNet and still needs �
   test.setTimeout(45_000);
   await page.goto('/?testTiming=1&mode=voice&cascade=1&audioDebug=1');
   await expect(page.locator('[data-yamnet="ready"]')).toBeVisible({ timeout: 25_000 });
-  await page.getByRole('button', { name: 'गरजा', exact: true }).click();
+  await page.getByRole('button', { name: 'माझ्या गरजा', exact: true }).click();
   await expect(page.locator('[data-yamnet-status="ready"]')).toBeVisible({ timeout: 12_000 });
   await expect(page.locator('[data-judge-accept="true"]')).toBeVisible({ timeout: 12_000 });
   await expect(page.getByTestId('judge-verdict')).toHaveText('हा: खूण केली');
@@ -32,7 +34,8 @@ test('a synthetic हा reaches read-back through live YAMNet and still needs �
   await expect(page.locator('[data-flow-state="result"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'हो' }).click();
   await expect(page.locator('[data-flow-state="result"]')).toBeVisible({ timeout: 8_000 });
-  await expect(page.locator('.result-line')).toHaveText('आबांनी हे निवडलं');
+  await expect(page.locator('[data-result="choice"]')).toHaveText('निवड नोंदवली');
+  await expect(page.locator('[data-result="affirmed"]')).toHaveText('घरच्यांनी निवडीची खात्री केली');
 });
 
 test('a melody distractor is rejected by YAMNet and nothing is confirmed @yamnet-reject', async ({ page }) => {
@@ -41,7 +44,7 @@ test('a melody distractor is rejected by YAMNet and nothing is confirmed @yamnet
   await seedQuietFloor(page);
   await page.reload();
   await expect(page.locator('[data-yamnet="ready"]')).toBeVisible({ timeout: 25_000 });
-  await page.getByRole('button', { name: 'गरजा', exact: true }).click();
+  await page.getByRole('button', { name: 'माझ्या गरजा', exact: true }).click();
   await expect(page.locator('[data-yamnet-status="ready"]')).toBeVisible({ timeout: 12_000 });
   await expect(page.locator('[data-judge-accept="false"]')).toBeVisible({ timeout: 12_000 });
   const yamnet = await page.locator('[data-judge-yamnet="true"]').innerText();

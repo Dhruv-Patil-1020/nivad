@@ -18,6 +18,7 @@ function clock(): Clock {
     setTimeout: (callback, ms) => window.setTimeout(callback, ms) as unknown as number,
     clearTimeout: (id) => window.clearTimeout(id),
     now: () => 1_700_000_000_000,
+    monotonicNow: () => performance.now(),
   };
 }
 
@@ -28,11 +29,25 @@ const quietSpeech: SpeechPort = {
 };
 
 function hangingAudio(): AudioPort {
+  const listeners = new Set<() => void>();
+  let finish: (() => void) | null = null;
   return {
     unlock: vi.fn(),
-    play: vi.fn(() => new Promise<void>(() => undefined)),
-    stop: vi.fn(),
-    on: () => () => undefined,
+    play: vi.fn(() => {
+      for (const listener of listeners) listener();
+      return new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+    }),
+    stop: vi.fn(() => {
+      const done = finish;
+      finish = null;
+      done?.();
+    }),
+    on: (event, listener) => {
+      if (event === 'playing') listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
   };
 }
 
@@ -162,12 +177,16 @@ describe('useFlowRunner', () => {
     });
     expect(audio.play).toHaveBeenCalled();
     expect(result.current.state).toMatchObject({ kind: 'prompt', audioFailed: true });
-    expect(result.current.caption).toBe(mr['err.clip']);
+    expect(result.current.caption).toBe(mr['err.audio']);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(estimateMs(mr['prompt.what']));
     });
-    expect(result.current.state.kind).toBe('scan');
+    expect(result.current.state.kind).toBe('prompt');
+    act(() => {
+      result.current.retryClip();
+    });
+    expect(result.current.state).toMatchObject({ kind: 'prompt', audioFailed: false });
   });
 
   it('arms the microphone only while listening or confirming, and ignores SOUND during speech', async () => {
@@ -185,6 +204,7 @@ describe('useFlowRunner', () => {
       id: 'stick',
       categoryId: 'needs',
       labelMr: 'काठी',
+      seedClipKey: 'seed.use.stick',
       defaultOrder: 0,
       archived: false,
       createdAt: 0,
@@ -192,13 +212,14 @@ describe('useFlowRunner', () => {
     };
     const snapshot = { items: [stick], settings: { ...defaultSettings, responseMode: 'voice' as const } };
     const timers = clock();
+    const audio = hangingAudio();
     const { result } = renderHook(() =>
       useFlowRunner({
         snapshot,
-        audio: hangingAudio(),
+        audio,
         speech: quietSpeech,
         clock: timers,
-        manifest,
+        manifest: { urlFor: () => '/audio/mr/prompt_what.mp3' },
         mic,
         search: '?testTiming=1&mode=voice',
       }),
@@ -243,10 +264,10 @@ describe('useFlowRunner', () => {
     });
     expect(result.current.state.kind).toBe('readback');
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(300);
+      await vi.advanceTimersByTimeAsync(700);
     });
     expect(result.current.state.kind).toBe('confirm');
-    expect(calls.at(-1)).toBe('arm');
+    expect(calls.at(-1)).toBe('disarm');
     expect(result.current.ctx?.responseMode).toBe('voice-caregiver-confirm');
 
     act(() => {
@@ -257,7 +278,7 @@ describe('useFlowRunner', () => {
       heardHa: true,
       ignoredConfirmSounds: 1,
     });
-    expect(calls.at(-1)).toBe('arm');
+    expect(calls.at(-1)).toBe('disarm');
 
     act(() => {
       result.current.confirmYes();

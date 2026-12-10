@@ -76,7 +76,7 @@ async function startRecording(recorder: DrawerRecorder) {
       onReacquire={reacquireSpy}
     />,
   );
-  await user.click(await screen.findByRole('button', { name: '२ सेकंद पाणी' }));
+  await user.click(await screen.findByRole('button', { name: 'रेकॉर्ड करा पाणी' }));
   await waitFor(() => expect(recorder.start).toHaveBeenCalled());
   return user;
 }
@@ -205,7 +205,7 @@ describe('TodayDrawer waits for getUserMedia before close', () => {
     const mic = pendingMicrophone();
     const user = userEvent.setup();
     render(<mic.Host />);
-    await user.click(await screen.findByRole('button', { name: '२ सेकंद पाणी' }));
+    await user.click(await screen.findByRole('button', { name: 'रेकॉर्ड करा पाणी' }));
     await waitFor(() => expect(currentMicOwner()).toBe('recorder'));
     await user.click(screen.getByRole('button', { name: mr['editor.cancel'] }));
     await Promise.resolve();
@@ -226,7 +226,7 @@ describe('TodayDrawer waits for getUserMedia before close', () => {
     const mic = pendingMicrophone();
     const user = userEvent.setup();
     render(<mic.Host />);
-    await user.click(await screen.findByRole('button', { name: '२ सेकंद पाणी' }));
+    await user.click(await screen.findByRole('button', { name: 'रेकॉर्ड करा पाणी' }));
     await waitFor(() => expect(currentMicOwner()).toBe('recorder'));
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await Promise.resolve();

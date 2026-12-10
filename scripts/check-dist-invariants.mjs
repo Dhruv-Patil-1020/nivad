@@ -1,7 +1,7 @@
 /**
  * After a plain `vite build`: no family portraits in dist/, and the Workbox
- * precache lists the YAMNet model and wasm. No pass/fail theatre — it exits
- * 0 only when those files and strings are actually absent or present.
+ * precache lists the YAMNet model and wasm. Exits 0 only when those
+ * files and strings are actually absent or present.
  */
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -11,6 +11,7 @@ const portraits = ['son.jpg', 'daughter-in-law.jpg', 'grandson.jpg'];
 const portraitFile = /^(?:son|daughter-in-law|grandson)(?:-[A-Za-z0-9_-]+)?\.jpg$/;
 const textExt = new Set(['.js', '.html', '.css', '.webmanifest', '.json', '.svg']);
 
+const externalAssets = [];
 const portraitFiles = [];
 const portraitUrls = [];
 
@@ -26,6 +27,9 @@ async function walk(dir) {
     const ext = path.extname(entry.name);
     if (!textExt.has(ext)) continue;
     const text = await readFile(full, 'utf8');
+    if (/https?:\/\/(?:fonts\.(?:googleapis|gstatic)\.com|(?:unpkg|cdnjs\.cloudflare|cdn\.jsdelivr)\.[^/"' ]+)|https?:[^"' ]+\.(?:woff2?|ttf|otf)\b/i.test(text)) {
+      externalAssets.push(path.relative(root, full));
+    }
     for (const name of portraits) {
       const url = `demo/${name}`;
       if (text.includes(`/${url}`) || text.includes(`"${url}"`) || text.includes(`'${url}'`)) {
@@ -69,6 +73,18 @@ const precachePortraits = uniqueUrls.filter((url) => portraits.includes(url.spli
 const mp3s = uniqueUrls.filter((url) => url.includes('audio/mr/') && url.endsWith('.mp3'));
 
 const problems = [];
+if (externalAssets.length) problems.push(`remote fonts or CDN assets: ${externalAssets.join(', ')}`);
+const illustrations = await readdir(path.join(root, 'illustrations'));
+if (illustrations.length !== 24 || illustrations.some((name) => !/^(cat|item)-[a-z-]+\.webp$/.test(name))) {
+  problems.push('expected exactly 24 WebP illustrations');
+}
+const audioFiles = (await readdir(path.join(root, 'audio/mr'))).filter((name) => name.endsWith('.mp3'));
+for (const relative of [...illustrations.map((name) => 'illustrations/' + name), ...audioFiles.map((name) => 'audio/mr/' + name)]) {
+  if (!uniqueUrls.some((url) => url === relative || url.endsWith('/' + relative)) || !(await bytesFor(relative))) {
+    problems.push('missing offline asset: ' + relative);
+  }
+}
+
 if (portraitFiles.length) problems.push(`portrait files: ${portraitFiles.join(', ')}`);
 if (portraitUrls.length) problems.push(`portrait urls: ${portraitUrls.join(', ')}`);
 if (!swText) problems.push('dist/sw.js is missing');
@@ -93,6 +109,8 @@ console.log(
     `precache_duplicate_urls=${duplicateUrls}`,
     `precache_bytes=${precacheBytes}`,
     `precache_mp3s=${mp3s.length}`,
+    `precache_illustrations=${illustrations.length}`,
+    'remote_fonts_cdn_icons=0',
     'portraits=0',
     'yamnet.tflite=precached',
     'audio_wasm_internal.wasm=precached',

@@ -1,5 +1,6 @@
 import { clampCycles } from '../cycles';
 import type { CategoryId, SelectionMethod } from '../types';
+import { listenWindowId, MAX_PENDING_DECISION_MS, pendingDeadlineAt, pendingSoundEligible } from './vocalGate';
 import type { MarathiKey } from '../strings.mr';
 import { mr } from '../strings.mr';
 import type {
@@ -12,7 +13,6 @@ import type {
   ScanState,
 } from './events';
 import { pageOptions } from './options';
-import { cappedMs, estimateMs } from './timing';
 
 export const initialState: FlowState = { kind: 'idle' };
 
@@ -108,6 +108,9 @@ function speakingAt(
     cycleSilent: state.cycleSilent,
     pendingLog: extra?.pendingLog,
     notice: extra?.notice,
+    pendingDecision: false,
+    boundaryMisses: state.boundaryMisses ?? 0,
+    expiredPendingDecisions: state.expiredPendingDecisions ?? 0,
   };
 }
 
@@ -216,10 +219,6 @@ function toConfirm(state: Extract<FlowState, { kind: 'readback' }>): FlowState {
   };
 }
 
-function resultClipKey(option: Option): MarathiKey {
-  return option.resultClipKey ?? 'clip.want';
-}
-
 function categoryIdOf(option: Option): CategoryId {
   return option.categoryId ?? 'needs';
 }
@@ -244,20 +243,22 @@ function toCallBell(state: Extract<FlowState, { kind: 'confirm' }>): FlowState {
 }
 
 function toResult(state: Extract<FlowState, { kind: 'confirm' }>, method: SelectionMethod): FlowState {
+  const recorded: SelectionMethod = state.source === 'partner' ? 'partner' : method;
   const categoryId = categoryIdOf(state.option);
   return {
     kind: 'result',
     option: state.option,
-    source: method,
+    source: recorded,
+    candidateSource: state.source,
     categoryId,
-    resultClipKey: resultClipKey(state.option),
+    resultClipKey: 'result.line',
     play: 'item',
     audioFailed: false,
     pendingLog: {
       itemId: state.option.itemId ?? state.option.id,
       categoryId,
       outcome: 'confirmed',
-      method,
+      method: recorded,
     },
   };
 }
@@ -324,17 +325,42 @@ function voiceMode(ctx: FlowContext): boolean {
   return ctx.responseMode === 'voice' || ctx.responseMode === 'voice-caregiver-confirm';
 }
 
+function partnerMode(ctx: FlowContext): boolean {
+  return ctx.responseMode === 'partner';
+}
+
+function advancePartner(state: ScanState, ctx: FlowContext, direction: 1 | -1): FlowState {
+  const options = pageOptions(ctx, state.level, state.categoryIndex, state.page);
+  if (options.length === 0) return state;
+  const next = state.index + direction;
+  const index = next >= options.length ? 0 : next < 0 ? options.length - 1 : next;
+  return speakingAt(state, {
+    index,
+    cycle: index === 0 && direction === 1 ? state.cycle + 1 : state.cycle,
+  });
+}
+
 type Spoken = { clip: FlowContext['promptClip']; labelMr: string };
+
+function hasSpokenClip(clip: { recording?: Blob; seedClipKey?: string } | undefined): boolean {
+  if (!clip) return false;
+  if (clip.recording && clip.recording.size > 0) return true;
+  return Boolean(clip.seedClipKey);
+}
 
 function spoken(state: FlowState, ctx: FlowContext): Spoken | null {
   if (state.kind === 'prompt') return { clip: ctx.promptClip, labelMr: ctx.promptLabel };
   if (state.kind === 'scan' && state.phase === 'speaking') {
     const option = pageOptions(ctx, state.level, state.categoryIndex, state.page)[state.index];
-    if (!option) return null;
+    if (!option || !hasSpokenClip(option.clip)) return null;
     return { clip: option.clip, labelMr: option.labelMr };
   }
   if (state.kind === 'readback') {
+    if (!hasSpokenClip(state.option.clip)) return null;
     return { clip: state.option.clip, labelMr: `${state.option.labelMr}… ${mr['confirm.right']}` };
+  }
+  if (state.kind === 'result' && (state.play === 'item' || state.play === 'category')) {
+    if (!hasSpokenClip(state.option.clip)) return null;
   }
   if (state.kind === 'result' && state.play === 'item') {
     return { clip: state.option.clip, labelMr: state.option.labelMr };
@@ -372,7 +398,8 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
       );
       return index >= 0 ? { ...categoryStart(), index } : categoryStart();
     }
-    const categoryIndex = ctx.categories.findIndex((category) => category.option.categoryId === event.categoryId);
+    const requested = event.categoryId === 'heard' ? 'today' : event.categoryId;
+    const categoryIndex = ctx.categories.findIndex((category) => category.option.categoryId === requested);
     if (categoryIndex < 0) return state;
     return itemStart(categoryIndex, 0, { sustainedCount: 0, suggestTouch: false });
   }
@@ -409,6 +436,7 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
   }
 
   if (event.type === 'CLIP_ENDED') {
+    if (audioFailed(state)) return state;
     if (state.kind === 'prompt') {
       if (state.startCategoryId && !ctx.badDayMode) {
         if (state.startCategoryId === 'urgent') return categoryStart();
@@ -420,7 +448,7 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
       return categoryStart();
     }
     if (state.kind === 'scan' && state.phase === 'speaking') {
-      return { ...state, phase: 'listening', audioFailed: false, pendingLog: undefined, notice: undefined };
+      return { ...state, phase: 'listening', audioFailed: false, pendingLog: undefined, notice: undefined, pendingDecision: false };
     }
     if (state.kind === 'possible') return toReadback(state);
     if (state.kind === 'readback') return toConfirm(state);
@@ -434,14 +462,83 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
   }
 
   if (event.type === 'LISTEN_TIMEOUT') {
+    if (partnerMode(ctx)) return state;
     if (state.kind === 'scan' && state.phase === 'listening') return advance(state, ctx);
     return state;
   }
 
+  if (event.type === 'HOLD_PENDING') {
+    if (partnerMode(ctx)) return state;
+    if (state.kind === 'scan' && state.phase === 'listening' && !state.pendingDecision && !state.audioFailed) {
+      const at = event.at ?? 0;
+      return {
+        ...state,
+        pendingDecision: true,
+        pendingStartedAt: at,
+        pendingDeadlineAt: pendingDeadlineAt(at),
+      };
+    }
+    return state;
+  }
+
+  if (event.type === 'PENDING_EXPIRED') {
+    if (partnerMode(ctx)) return state;
+    if (state.kind === 'scan' && state.phase === 'listening' && state.pendingDecision) {
+      if (
+        state.pendingDeadlineAt !== undefined &&
+        event.at !== undefined &&
+        event.at <= state.pendingDeadlineAt
+      ) {
+        return state;
+      }
+      return advance(
+        {
+          ...state,
+          pendingDecision: false,
+          pendingStartedAt: undefined,
+          pendingDeadlineAt: undefined,
+          expiredPendingDecisions: (state.expiredPendingDecisions ?? 0) + 1,
+        },
+        ctx,
+      );
+    }
+    return state;
+  }
+
+  if (event.type === 'ASSIST_TOUCH') {
+    if (state.kind === 'prompt' && state.audioFailed) {
+      return { ...categoryStart(), phase: 'listening' };
+    }
+    if (state.kind === 'scan' && state.audioFailed) {
+      return {
+        ...state,
+        phase: 'listening',
+        audioFailed: false,
+        pendingDecision: false,
+        pendingStartedAt: undefined,
+        pendingDeadlineAt: undefined,
+      };
+    }
+    if (state.kind === 'readback' && state.audioFailed) return toConfirm({ ...state, audioFailed: false });
+    return state;
+  }
+
+  if (event.type === 'RETRY_CLIP') {
+    if (state.kind === 'prompt' && state.audioFailed) return { ...state, audioFailed: false };
+    if (state.kind === 'scan' && state.phase === 'speaking' && state.audioFailed) return { ...state, audioFailed: false };
+    if (state.kind === 'readback' && state.audioFailed) return { ...state, audioFailed: false };
+    if (state.kind === 'result' && state.audioFailed) return { ...state, audioFailed: false };
+    return state;
+  }
+
   if (event.type === 'SOUND') {
+    if (partnerMode(ctx)) return state;
     if (state.kind === 'scan' && state.phase === 'listening') {
       const option = pageOptions(ctx, state.level, state.categoryIndex, state.page)[state.index];
-      if (!option) return state;
+      if (!option || state.audioFailed) return state;
+      if (!pendingSoundEligible(Boolean(state.pendingDecision), state.pendingDeadlineAt, event.at)) return state;
+      if (event.windowId && event.windowId !== listenWindowId(state)) return state;
+      if (event.optionId && event.optionId !== option.id) return state;
       return choose(state, option, 'voice', ctx);
     }
     if (state.kind === 'confirm') {
@@ -450,16 +547,31 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
     return state;
   }
 
+  if (event.type === 'PARTNER_NEXT' || event.type === 'PARTNER_PREV' || event.type === 'PARTNER_REPLAY' || event.type === 'PARTNER_REGISTER') {
+    if (!partnerMode(ctx) || state.kind !== 'scan') return state;
+    const option = pageOptions(ctx, state.level, state.categoryIndex, state.page)[state.index];
+    if (!option || event.optionId !== option.id) return state;
+    if (event.type === 'PARTNER_REPLAY') {
+      return { ...state, phase: 'speaking', audioFailed: false, pendingDecision: false, replay: (state.replay ?? 0) + 1 };
+    }
+    if (event.type === 'PARTNER_REGISTER') return choose(state, option, 'partner', ctx);
+    return advancePartner(state, ctx, event.type === 'PARTNER_NEXT' ? 1 : -1);
+  }
+
   if (event.type === 'TOUCH_SELECT') {
     if (state.kind !== 'scan') return state;
-    const option = pageOptions(ctx, state.level, state.categoryIndex, state.page).find(
-      (candidate) => candidate.id === event.optionId,
-    );
+    const option =
+      pageOptions(ctx, state.level, state.categoryIndex, state.page).find(
+        (candidate) => candidate.id === event.optionId,
+      ) ?? ctx.unvoiced?.find((candidate) => candidate.id === event.optionId);
     if (!option) return state;
     return choose(state, option, 'touch', ctx);
   }
 
   if (event.type === 'SOMETHING_ELSE') {
+    if (state.kind === 'confirm' || state.kind === 'readback') {
+      return { kind: 'somethingElse', categoryId: state.option.categoryId ?? null };
+    }
     if (state.kind === 'scan' && state.level === 'category') return { kind: 'somethingElse', categoryId: null };
     if (state.kind === 'scan' && state.level === 'item') return nextItemPage(state, ctx);
     return state;
@@ -529,8 +641,7 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
   }
 
   if (event.type === 'CONFIRM_TIMEOUT') {
-    if (state.kind !== 'confirm') return state;
-    return leaveCandidate(state, ctx, 'unconfirmed-timeout', state.source);
+    return state;
   }
 
   return state;
@@ -538,21 +649,27 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
 
 export function effectsFor(state: FlowState, ctx: FlowContext): Effect[] {
   const effects: Effect[] = [];
-  const listening =
-    (state.kind === 'scan' && state.phase === 'listening') || state.kind === 'confirm';
+  const listening = state.kind === 'scan' && state.phase === 'listening';
   if (listening && voiceMode(ctx)) effects.push({ type: 'armMic' });
   else effects.push({ type: 'disarmMic' });
 
   if (state.kind === 'possible') {
     effects.push({ type: 'timer', ms: POSSIBLE_DWELL_MS, event: { type: 'CLIP_ENDED' } });
   }
-  if (state.kind === 'scan' && state.phase === 'listening') {
-    effects.push({ type: 'timer', ms: ctx.listenMs, event: { type: 'LISTEN_TIMEOUT' } });
-  }
-  if (state.kind === 'confirm') {
-    effects.push({ type: 'timer', ms: ctx.listenMs + 1500, event: { type: 'CONFIRM_TIMEOUT' } });
+  if (state.kind === 'scan' && state.phase === 'listening' && !partnerMode(ctx)) {
+    effects.push(
+      state.pendingDecision
+        ? { type: 'timer', ms: MAX_PENDING_DECISION_MS, event: { type: 'PENDING_EXPIRED' } }
+        : { type: 'timer', ms: ctx.listenMs, event: { type: 'LISTEN_TIMEOUT' } },
+    );
   }
 
+  // A category opened by touch offers a stable page. Readback and confirmation still use the normal path.
+  if (ctx.directTouch && ctx.responseMode === 'touch' && state.kind === 'scan') {
+    return effects.filter((effect) => effect.type !== 'timer').concat(
+      state.pendingLog ? [{ type: 'log', selection: state.pendingLog }] : [],
+    );
+  }
   const line = spoken(state, ctx);
   if (line && !audioFailed(state)) {
     const play: Effect = { type: 'play', clip: line.clip, labelMr: line.labelMr };
@@ -562,14 +679,6 @@ export function effectsFor(state: FlowState, ctx: FlowContext): Effect[] {
     }
     effects.push(play);
   }
-  if (line && audioFailed(state)) {
-    effects.push({
-      type: 'timer',
-      ms: cappedMs(estimateMs(line.labelMr), ctx.clipCapMs),
-      event: { type: 'CLIP_ENDED' },
-    });
-  }
-
   if (state.kind === 'result' && state.play === 'item' && state.pendingLog) {
     effects.push({ type: 'log', selection: state.pendingLog });
   }
@@ -583,7 +692,7 @@ export function effectsFor(state: FlowState, ctx: FlowContext): Effect[] {
 export function timerKey(state: FlowState): string {
   switch (state.kind) {
     case 'scan':
-      return `scan:${state.level}:${state.categoryIndex}:${state.page}:${state.index}:${state.cycle}:${state.phase}:${state.audioFailed}:${state.pendingLog?.outcome ?? ''}:${state.notice ?? ''}`;
+      return `scan:${state.level}:${state.categoryIndex}:${state.page}:${state.index}:${state.cycle}:${state.phase}:${state.audioFailed}:${state.pendingDecision ? 'pending' : ''}:${state.pendingLog?.outcome ?? ''}:${state.notice ?? ''}:${state.expiredPendingDecisions ?? 0}:${state.replay ?? 0}`;
     case 'prompt':
       return `prompt:${state.audioFailed}`;
     case 'possible':

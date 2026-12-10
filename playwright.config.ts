@@ -47,7 +47,7 @@ const previewUse = {
 };
 
 const uiSpecs =
-  /mic-.*\.spec\.ts|filter-unavailable\.spec\.ts|a11y\.spec\.ts|layout\.spec\.ts|offline-pwa\.spec\.ts/;
+  /mic-.*\.spec\.ts|filter-unavailable\.spec\.ts|filter-url\.spec\.ts|a11y\.spec\.ts|layout\.spec\.ts|offline-pwa\.spec\.ts|audio-recovery\.spec\.ts/;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -87,7 +87,20 @@ export default defineConfig({
     micProject('mic-yamnet', 'mic-yamnet', 'heldout-ha.wav', /@yamnet-accept/),
     micProject('mic-yamnet-reject', 'mic-yamnet', 'music-distractor.wav', /@yamnet-reject/),
     micProject('mic-reject', 'mic-reject', 'music-distractor.wav'),
-    micProject('mic-personal', 'mic-personal', 'heldout-ha.wav', /@personal-match/),
+    {
+      ...micProject('filter-url', 'filter-url', 'ha-repeat.wav', undefined, true),
+      metadata: { consoleErrorAllow: ['models/yamnet'] },
+    },
+    {
+      ...micProject('mic-personal', 'mic-personal', 'heldout-ha.wav', /@personal-match/),
+      metadata: { consoleErrorAllow: ['models/yamnet'] },
+    },
+    {
+      name: 'audio-recovery',
+      testMatch: /audio-recovery\.spec\.ts/,
+      metadata: { consoleErrorAllow: ['audio/mr'] },
+      use: previewUse,
+    },
     micProject('mic-personal-mismatch', 'mic-personal', 'mismatch-speech.wav', /@personal-mismatch/),
     {
       ...micProject('filter-unavailable', 'filter-unavailable', 'tv-babble.wav'),
@@ -109,7 +122,7 @@ export default defineConfig({
     },
     {
       name: 'docker',
-      testIgnore: /mic-.*\.spec\.ts|filter-unavailable\.spec\.ts|offline-pwa\.spec\.ts/,
+      testIgnore: /mic-.*\.spec\.ts|filter-unavailable\.spec\.ts|filter-url\.spec\.ts|offline-pwa\.spec\.ts|audio-recovery\.spec\.ts|track-gate\.spec\.ts|sw-manifest\.spec\.ts/,
       use: {
         baseURL: 'http://localhost:3000',
         permissions: ['microphone'],

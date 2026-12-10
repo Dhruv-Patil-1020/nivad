@@ -5,7 +5,7 @@ test('touch flow reaches a confirmed result without the microphone', async ({ pa
   await startTouch(page);
   await expect(page.getByRole('button', { name: 'तातडीचं', exact: true })).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/stage3-scanning.png' });
-  await openOffered(page, 'गरजा');
+  await openOffered(page, 'माझ्या गरजा');
   await expect(page.getByRole('button', { name: 'काठी' })).toBeVisible();
   // ?testTiming=1 keeps read-back to the 300 ms clip cap. A screenshot of
   // "possible" can outlast that, so the state is logged in the page.
@@ -43,7 +43,8 @@ test('touch flow reaches a confirmed result without the microphone', async ({ pa
   await expect(page.locator('.readback-line')).toHaveText('काठी… बरोबर?');
   await page.screenshot({ path: 'docs/screenshots/stage3-confirm.png' });
   await page.getByRole('button', { name: 'हो' }).click();
-  await expect(page.locator('.result-line')).toHaveText('आबांनी हे निवडलं');
+  await expect(page.locator('[data-result="choice"]')).toHaveText('निवड नोंदवली');
+  await expect(page.locator('[data-result="affirmed"]')).toHaveText('घरच्यांनी निवडीची खात्री केली');
   await expect(page.locator('.run-copy .stage-label')).toHaveText('काठी');
   await expect(page.locator('[data-flow-state="result"]')).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/stage3-result.png' });

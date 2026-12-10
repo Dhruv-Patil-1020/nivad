@@ -130,7 +130,10 @@ test('export, clear, and import restore the family record', async ({ page }) => 
   await expect(page.getByRole('textbox', { name: 'व्यक्तीचं नाव' })).toHaveValue('आई');
   await page.goto('/');
   await page.getByRole('button', { name: 'वस्तू', exact: true }).click();
-  await expect(page.getByText('शाल', { exact: true })).toBeVisible();
+  const shawls = page.getByText('शाल', { exact: true });
+  await expect(shawls).toHaveCount(2);
+  await expect(shawls.nth(0)).toBeVisible();
+  await expect(shawls.nth(1)).toBeVisible();
 
   const restored = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {

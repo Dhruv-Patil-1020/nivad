@@ -21,3 +21,6 @@ public/demo/grandson.jpg
 
 # Local real-room recordings. Never commit family audio.
 local-eval-audio/
+
+# Field notes, empty templates, and internal drafts. Not part of the public tree.
+local-notes/

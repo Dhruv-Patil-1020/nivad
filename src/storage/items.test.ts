@@ -85,7 +85,7 @@ describe('items', () => {
     expect(restored.some((item) => item.id === extra.id || item.labelMr === 'भाकरी')).toBe(false);
     expect((await getSettings()).personName).toBe('आई');
     expect((await getSettings()).seededAt).toEqual(expect.any(Number));
-    expect((await getSettings()).responseMode).toBe('voice-caregiver-confirm');
+    expect((await getSettings()).responseMode).toBe('partner');
   });
 
   it('adds a demo photo to an old seed row and does not restore a deleted one', async () => {

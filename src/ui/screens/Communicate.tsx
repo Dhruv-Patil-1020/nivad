@@ -6,8 +6,10 @@ import type { FilterStatus, ResponseMode } from '../../domain/types';
 import type { RunDiagnostics } from '../../domain/runTrace';
 import { mr } from '../../domain/strings.mr';
 import { photosShown } from '../../domain/photos';
+import { yamnetRequired } from '../../domain/flow/filterAuthority';
 import { readRunOverride } from '../../domain/flow/testOverride';
 import { currentOption, flowStateName, keyAction } from '../../domain/flow/selectors';
+import { listenWindowId, type VocalTag } from '../../domain/flow/vocalGate';
 import type { AnswerBackId, CategoryId } from '../../domain/types';
 import type { Event, FlowContext, FlowState, MicErrorReason } from '../../domain/flow/events';
 import { shouldForwardLongHa, useFlowRunner } from '../../hooks/useFlowRunner';
@@ -49,8 +51,8 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
   });
   const search = typeof window === 'undefined' ? '' : window.location.search;
   const override = readRunOverride(search);
-  const cascadeOn = override.cascade === true || !override.testTiming;
   const mode = touchNow ? 'touch' : resolveResponseMode(override.mode, settings.responseMode);
+  const filterOn = isVoiceMode(mode) && yamnetRequired(settings.yamnetEnabled, search);
   const showDebug = settings.audioDebug || new URLSearchParams(search).get('audioDebug') === '1';
   const traces = useLiveQuery(() => listTraces(), []) ?? [];
   const diagnosticsRef = useRef<RunDiagnostics>({
@@ -58,6 +60,13 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     filterStatus: 'unavailable',
   });
   const dispatchRef = useRef<(event: Event) => void>(() => undefined);
+  const candidateRef = useRef(false);
+  const micEpochRef = useRef(micEpoch);
+  micEpochRef.current = micEpoch;
+  const runnerRef = useRef<{
+    admitVocal: (tag: VocalTag) => string;
+    getSessionId: () => string;
+  } | null>(null);
   function closeToday() {
     setTodayOpen(false);
     setMicEpoch((epoch) => epoch + 1);
@@ -70,8 +79,27 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     micEpoch,
     noiseSuppression: settings.noiseSuppression,
     echoCancellation: !override.testTiming,
-    cascade: cascadeOn,
+    cascade: true,
     onSound: () => dispatchRef.current({ type: 'SOUND' }),
+    onCandidate: (open) => {
+      candidateRef.current = open;
+    },
+    describeWindow: () => {
+      const live = flowRef.current;
+      if (!live.ctx || live.state.kind !== 'scan' || live.state.phase !== 'listening') return null;
+      const option = currentOption(live.state, live.ctx);
+      if (!option) return null;
+      return {
+        sessionId: runnerRef.current?.getSessionId() ?? 'pending',
+        micEpoch: micEpochRef.current,
+        cycle: live.state.cycle,
+        windowId: listenWindowId(live.state),
+        optionId: option.id,
+      };
+    },
+    onVocal: (tag) => {
+      runnerRef.current?.admitVocal(tag);
+    },
     onSustained: () => dispatchRef.current({ type: 'SUSTAINED_NOISE' }),
     onLongSound: () => {
       const live = flowRef.current;
@@ -90,6 +118,24 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     mode: mode as ResponseMode,
     filterStatus,
     ...(vocal.judge.p50 > 0 ? { cascadeP50Ms: vocal.judge.p50 } : {}),
+    personalEnabled: vocal.judge.personalEnabled,
+    personalEnrolled: vocal.judge.enrolled,
+    ...(vocal.track
+      ? {
+          mic: {
+            backend: vocal.track.backend,
+            noiseSuppression: vocal.track.noiseSuppression,
+            echoCancellation: vocal.track.echoCancellation,
+            autoGainControl: vocal.track.autoGainControl,
+            sampleRate: vocal.track.sampleRate,
+            channelCount: vocal.track.channelCount,
+            requestedNoiseSuppression: vocal.track.requestedNoiseSuppression,
+            requestedEchoCancellation: vocal.track.requestedEchoCancellation,
+            requestedAutoGainControl: vocal.track.requestedAutoGainControl,
+            requestedChannelCount: vocal.track.requestedChannelCount,
+          },
+        }
+      : {}),
   };
   const runner = useFlowRunner({
     initialGuessId,
@@ -99,7 +145,10 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     onStopped: onHome,
     mic: vocal.mic,
     diagnosticsRef,
+    candidateRef,
+    micEpochRef,
   });
+  runnerRef.current = runner;
   const bedsideAwake =
     runner.state.kind === 'prompt' ||
     runner.state.kind === 'scan' ||
@@ -157,9 +206,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     return (
       <div className="run" data-flow-state={flowStateName(runner.state)} data-audio-state={runner.audioState}>
         <LiveRegion text={mr['prompt.what']} />
-        <div className="run-controls">
-          <StopButton onPress={runner.stop} />
-        </div>
+        <header className="bed-top"><span>{mr.wordmark}</span><StopButton size="caregiver" onPress={runner.stop} /></header>
       </div>
     );
   }
@@ -184,8 +231,9 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
         showLayers={isVoiceMode(mode)}
         meter={vocal.meter}
         heard={vocal.heard}
-        filterUnavailable={isVoiceMode(mode) && cascadeOn && vocal.judge.yamnetStatus === 'unavailable'}
-        yamnetLoading={isVoiceMode(mode) && settings.yamnetEnabled === true && vocal.judge.yamnetStatus === 'loading'}
+        filterUnavailable={filterOn && vocal.judge.yamnetStatus === 'unavailable'}
+        yamnetLoading={filterOn && vocal.judge.yamnetStatus === 'loading'}
+        filterRequired={filterOn}
         inputMode={vocal.judge.yamnetStatus}
         debug={
           showDebug
@@ -218,8 +266,17 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
         }
         onSelect={runner.select}
         onSomethingElse={runner.somethingElse}
+        onPartnerNext={runner.partnerNext}
+        onPartnerPrev={runner.partnerPrev}
+        onPartnerReplay={runner.partnerReplay}
+        onPartnerRegister={runner.partnerRegister}
         onYes={runner.confirmYes}
         onNo={runner.confirmNo}
+        onRetry={runner.retryClip}
+        liveFrames={vocal.liveFrames}
+        playbackTail={vocal.playbackTail}
+        micGate={vocal.listenGate}
+        micDenied={micError === 'denied'}
         onUnsure={runner.confirmUnsure}
         onBack={runner.back}
         onCallBell={runner.callBell}
@@ -227,12 +284,10 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
         familyAnswers={answerBacks.filter((clip) => Boolean(clip.recording?.size)).map((clip) => clip.id)}
         answerPlaying={answerPlaying}
         onAnswerBack={(id) => {
-          void listAnswerBacks().then((clips) => {
-            const clip = clips.find((row) => row.id === id);
-            if (!clip) return;
-            setAnswerPlaying(id);
-            runner.playAside(answerBackRequest(clip));
-          });
+          const clip = answerBacks.find((row) => row.id === id);
+          if (!clip || flowRef.current.state.kind !== 'result') return;
+          setAnswerPlaying(id);
+          runner.playAside(answerBackRequest(clip));
         }}
         onOpenToday={() => setTodayOpen(true)}
         onToggleBadDay={() => {

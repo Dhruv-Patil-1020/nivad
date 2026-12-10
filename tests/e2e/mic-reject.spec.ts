@@ -8,7 +8,7 @@ test('a distractor burst is classified and refused, and nothing is confirmed @re
   await seedQuietFloor(page);
   await page.reload();
   await expect(page.locator('[data-yamnet="ready"]')).toBeVisible({ timeout: 25_000 });
-  await page.getByRole('button', { name: 'गरजा', exact: true }).click();
+  await page.getByRole('button', { name: 'माझ्या गरजा', exact: true }).click();
   await expect(page.locator('[data-yamnet-status="ready"]')).toBeVisible({ timeout: 12_000 });
   await expect(page.locator('[data-judge-accept="false"]')).toBeVisible({ timeout: 12_000 });
   const verdict = await page.locator('[data-testid="judge-verdict"]').innerText();

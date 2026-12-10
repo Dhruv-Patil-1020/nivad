@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';
@@ -31,14 +31,14 @@ describe('App navigation', () => {
     await user.click(screen.getByRole('button', { name: 'वस्तू' }));
 
     expect(await screen.findByRole('button', { name: '+ नवीन वस्तू' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { level: 2, name: 'गरजा' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'माझ्या गरजा' })).toBeInTheDocument();
   });
 
   it('opens settings with the demo reset', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'सेटिंग्ज' }));
+    await user.click(screen.getByRole('button', { name: 'आबा · सेटिंग्ज' }));
 
     expect(screen.getByRole('heading', { level: 2, name: 'सेटिंग्ज' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'डेमो डेटा पुन्हा भरा' })).toBeInTheDocument();
@@ -62,7 +62,7 @@ describe('App navigation', () => {
       expect(await screen.findByText(/Live detection runs on the phone/)).toBeInTheDocument();
       window.location.hash = '';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
-      expect(await screen.findByRole('button', { name: 'सगळं विचारा — सुरू करा' })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'मदतीने सगळं विचारा — सुरू करा' })).toBeInTheDocument();
       expect(screen.queryByText(/Live detection runs on the phone/)).not.toBeInTheDocument();
     } finally {
       window.location.hash = '';
@@ -79,10 +79,12 @@ describe('App navigation', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'सगळं विचारा — सुरू करा' }));
+    const start = screen.getByRole('button', { name: 'मदतीने सगळं विचारा — सुरू करा' });
+    await waitFor(() => expect(start).toBeEnabled());
+    await user.click(start);
     expect(await screen.findByRole('heading', { level: 1, name: 'काय हवंय?' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'थांबा' }));
-    expect(await screen.findByRole('button', { name: 'सगळं विचारा — सुरू करा' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'मदतीने सगळं विचारा — सुरू करा' })).toBeInTheDocument();
   });
 });

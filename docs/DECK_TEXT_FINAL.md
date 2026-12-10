@@ -1,9 +1,9 @@
 # Deck text (final)
 
-Text source for a deck. `deck/Nivad-pitch.pdf` is `PENDING REBUILD FOR FINAL FREEZE`. Do not claim the PDF matches this text until it is rebuilt. Counts from 29 Nov are kept only where the date is in the same cell.
+Text source for a deck. `deck/Nivad-pitch.pdf` is the 30 Nov deck and has not been rebuilt from this text. Counts from 29 Nov are kept only where the date is in the same cell.
 
-- **Repository and live page:** `origin/main` is `3bae6be`. GitHub Pages is `c61e93a` (`deploy: main@3bae6be`). Sprint 1–2 is in this working tree and is not that Pages deploy. The live page is not claimed to match this text.
-- **Video:** https://youtu.be/pQbZhefsIHA is `PENDING REBUILD FOR FINAL FREEZE`.
+- **Repository and live page:** `origin/main` is `3bae6be`. GitHub Pages is `c61e93a` (`deploy: main@3bae6be`). This working tree is not that Pages deploy. The live page is not claimed to match this text.
+- **Video:** https://youtu.be/pQbZhefsIHA is the 30 Nov take and has not been re-recorded.
 
 **Required sections**, as the slide tags show them:
 1. Problem and solution (slides 2–4)
@@ -52,7 +52,7 @@ Four screenshots from the live prototype: category, item, read-back/confirm, res
 
 **Safety layers:**
 - **Sound:** the meter moves.
-- **Possible response:** a burst of 120–1500 ms. On a continuous loud bed, a smooth 200–900 ms rise of at least 7 dB can also be a burst. Those TV-bed numbers were fit on one bedroom on 9 Dec 2026 and are frozen for the unseen multi-speaker eval.
+- **Possible response:** a burst of 120–1500 ms. On a continuous loud bed, a smooth 200–900 ms rise of at least 7 dB can also be a burst. Those TV-bed numbers were fit on one bedroom on 9 Dec 2026. They are not a claim about any other room.
 - **Selection:** **हे?**, then read-back.
 - **Confirmed:** only after the caregiver's **हो**. A second sound is counted and ignored. An 800 ms touch hold on **तातडीचं** rings the call bell. A long **हा** rings it only if the quiet-room voice hold is turned on. That switch defaults to off.
 
@@ -60,17 +60,17 @@ Four screenshots from the live prototype: category, item, read-back/confirm, res
 
 | Built and working | Evidence |
 |---|---|
-| Touch flow to a confirmed request | Local Playwright on this working tree. Docker on this tree: NOT VERIFIED (daemon stopped) |
+| Touch flow to a confirmed request | Local Playwright on this working tree. Docker was not run on this tree: the daemon was not running |
 | A sound marks a possible choice; read-back | Fake-microphone browser tests |
 | Family inventory: photo, Marathi label, family voice | Survives reload (IndexedDB) |
 | 40 Marathi clips in this working tree; never an English voice | `verify-marathi-clips`: `files=40`. LIMMITS `mr_lim_M` consent is still open |
 | Time-of-day ordering from confirmed choices | Ranking unit tests |
 | Stop, reject, something else, keyboard | Browser tests |
-| `docker compose up` with no keys and no `.env` | The compose file is in the tree. NOT VERIFIED (daemon stopped) on 8 Dec 2026. A clone of `origin/main` is `3bae6be`, which is not this working tree |
+| `docker compose up` with no keys and no `.env` | The compose file is in the tree. It was not run on 8 Dec 2026 because the daemon was not running. A clone of `origin/main` is `3bae6be`, which is not this working tree |
 
 **Counts on this working tree (9 Dec 2026):**
 - Unit tests: 249 passed (59 files). The 8 Dec run on the previous tree was 248.
-- Playwright projects are listed in `playwright.config.ts`. `npx playwright test --list` reports 120 rows: 70 on the non-Docker projects and 50 on `docker` (the preview UI specs run again against the container). The earlier "66" was a full run on an older tree. The "67.0" in `docs/AUDIT_REPORT.md` is a weighted score out of 100 for commit `e775078`, not a test total. This is not a human-accuracy rate.
+- Playwright projects are listed in `playwright.config.ts`. `npx playwright test --list` reports 120 rows: 70 on the non-Docker projects and 50 on `docker` (the preview UI specs run again against the container). The earlier "66" was a full run on an older tree. 67.0 was a weighted score out of 100 for commit `e775078`, not a test total. This is not a human-accuracy rate.
 - Meaningful lines: 13,995 (`node scripts/count-lines.mjs`, tests excluded). The 29 Nov figure of 5,798, and the 8 Dec figure of 13,862, describe those earlier trees. They are not this count.
 
 An on-device YAMNet model runs in the browser from local files. No API key is used. No audio is sent to a server. Online `webkitSpeechRecognition` is not in this build. The 8 Dec 2026 single-household offline WAV benchmark is `docs/eval/real-room-20261208.md` (n = 1). It is not clinical validation.
@@ -106,11 +106,11 @@ An on-device YAMNet model runs in the browser from local files. No API key is us
 | Browser Marathi voice | Used only if no recording or clip exists, and only when `localService === true` and the language starts with `mr`. Otherwise a tone and a caption. Never `en-US` or `hi-IN` | On the phone, if a local Marathi voice exists | ₹0 billed |
 | IndexedDB (Dexie) | Photos, recordings, history, settings, today cards, answer-backs, enrollment embeddings | On the phone | ₹0 billed |
 | React, TypeScript, Vite, `@mediapipe/tasks-audio` 1.3.0 | The app and the YAMNet wrapper (Apache-2.0). The `.tflite` weights are a separate Apache-2.0 file | Static files | ₹0 billed |
-| Docker (nginx) / GitHub Pages | Serves the static build on port 3000, or Pages `c61e93a` | The server holds no family data. Docker on this tree: NOT VERIFIED (daemon stopped) | ₹0 billed |
+| Docker (nginx) / GitHub Pages | Serves the static build on port 3000, or Pages `c61e93a` | The server holds no family data. Docker was not run on this tree: the daemon was not running | ₹0 billed |
 
 What it does not use: API keys or `.env`, cloud speech recognition, accounts, or a backend. It does use one on-device model, YAMNet, loaded from the same origin.
 
-Billed API cost per family: ₹0, on a phone the family already owns. Pages `c61e93a` is the current public deploy of `main` `3bae6be`. Caregiver time, household setup, and phone battery were not measured. A ₹0 API bill is not a ₹0 household. `docs/operations/` and `docs/eval/finale-device-matrix.csv` are empty schemas.
+Billed API cost per family: ₹0, on a phone the family already owns. Pages `c61e93a` is the current public deploy of `main` `3bae6be`. Caregiver time, household setup, and phone battery were not measured. A ₹0 API bill is not a ₹0 household.
 
 Licences: app MIT; YAMNet model and the MediaPipe wrapper Apache-2.0 (separate artefacts); `mr_lim_M` acoustic weights CC BY 4.0 with the LIMMITS consent gap still open; fonts OFL-1.1; no GPL/AGPL runtime dependency (`ATTRIBUTION.md`, `docs/LICENCES.md`). The older Piper / OpenSLR-64 layer is the retired generator, not the shipped clips.
 
@@ -189,7 +189,7 @@ We do not claim to be first. The products were checked on 27–28 Nov 2026 again
 
 - Code: the repository above. Run `docker compose up --build`, then open localhost:3000.
 - Live: the link above.
-- Built with AI coding agents in Cursor; prompts dictated with Wispr Flow.
+- Prompts for this build were dictated with Wispr Flow.
 
 ## 12. Sources
 
@@ -203,10 +203,11 @@ See the claims table below. Every URL also appears on slide 12.
 | Bursts over 1500 ms are noise; a हा on a TV bed is a 200–900 ms onset at least 7 dB above that bed; 400 ms tail guard | `src/audio/input/detector.ts` | N |
 | 102 unit tests, 68 browser tests, 0 serious/critical axe on the screens checked that day | Release run, 29 Nov 2026 ~17:30 IST. An earlier tree. Not the current counts | N for that date |
 | 5,798 meaningful lines | `node scripts/count-lines.mjs`, 29 Nov 2026. Not the current line count | N for that date |
-| Current unit tests, browser projects, meaningful lines, axe on History / Enrollment / Lab | README "Checks on this working tree", 8 Dec 2026 | N for that run. Not human accuracy |
+| Current unit tests, browser projects, meaningful lines | README "Checks on this working tree", 9 Dec 2026 (249 unit tests, 13,995 meaningful lines) | N for that run. Not human accuracy |
 | Live link works end to end | `node scripts/verify-live.mjs`, 29 Nov 2026 17:31 IST. Not re-run on 8 Dec 2026. The page was not claimed to match this tree | N for that date |
 | Fake-microphone log | `docs/AUDIO_TEST_LOG.md`, 29 Nov 2026 | N for those files |
 | Single-household offline WAV benchmark | `docs/eval/real-room-20261208.md`, n = 1 | N for those files. Not clinical validation |
+| 9 Dec rescore of the same bedroom | `docs/eval/real-room-20261209.md`. Bench A 18/21, Bench B 16/17, Bench C 9/36 level, 4/36 YAMNet, 2/36 personal. TV-only bursts 0/0/0 | N for those files. Not clinical validation |
 | Bedside rows (20 हा, TV, fan, self-trigger) | Empty rows in `docs/AUDIO_TEST_LOG.md` | Not measured |
 | 9.38 million living after stroke (context, not users) | https://www.thelancet.com/cms/10.1016/S1474-4422(24)00369-7/attachment/221cc60c-4b50-4a37-9096-c1ba8c5fc9ac/mmc1.pdf | N |
 | Aphasia 27.9% Delhi | https://pmc.ncbi.nlm.nih.gov/articles/PMC4683882/ | N |

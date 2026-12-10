@@ -1,7 +1,7 @@
 import type { VoicePreference } from '../../domain/types';
 import { mr } from '../../domain/strings.mr';
 import { estimateMs } from '../../domain/flow/timing';
-import { hasMarathiVoice, type ListedVoice } from './browserTts';
+import type { ListedVoice } from './browserTts';
 import { clipUrlFor } from '../clips';
 
 export type VoiceRequest = {
@@ -13,8 +13,7 @@ export type VoiceRequest = {
 export type ResolvedVoice =
   | { kind: 'blob'; blob: Blob }
   | { kind: 'url'; url: string }
-  | { kind: 'speech'; text: string; estimateMs: number }
-  | { kind: 'tone'; estimateMs: number; caption: string };
+  | { kind: 'unavailable'; estimateMs: number; caption: string };
 
 export type ClipManifest = {
   urlFor(key: string): string | null;
@@ -34,8 +33,9 @@ function listedUrl(key: string, manifest: ClipManifest): string | null {
 }
 
 /**
- * Family recording, then a committed clip, then a Marathi browser voice, then a tone.
- * `piper-first` swaps the first two. Never an English or Hindi voice.
+ * Family recording, then a committed clip.
+ * A missing clip stays silent. The device voice is never used.
+ * `piper-first` swaps the first two.
  */
 export function resolveVoice(
   request: VoiceRequest,
@@ -53,11 +53,9 @@ export function resolveVoice(
       if (url) return { kind: 'url', url };
     }
   }
-  if (hasMarathiVoice(options.voices ?? [])) {
-    return { kind: 'speech', text: request.labelMr, estimateMs: estimateMs(request.labelMr) };
-  }
+  void options.voices;
   return {
-    kind: 'tone',
+    kind: 'unavailable',
     estimateMs: estimateMs(request.labelMr),
     caption: mr['err.no-voice'],
   };

@@ -48,6 +48,27 @@ describe('browser error allowlist', () => {
     expect(faults.join('\n')).toContain(url);
   });
 
+  it('allows an injected 404 or 503 only for /audio/mr/ when that path is allowlisted', () => {
+    const missing = unexpectedBrowserFaults(
+      [{ kind: 'console', text: 'Failed to load resource: the server responded with a status of 404 ()', url: `${ORIGIN}/audio/mr/manifest.json` }],
+      ['audio/mr'],
+      ORIGIN,
+    );
+    expect(missing).toEqual([]);
+    const down = unexpectedBrowserFaults(
+      [{ kind: 'console', text: 'Failed to load resource: the server responded with a status of 503 ()', url: `${ORIGIN}/audio/mr/rb_correct.mp3` }],
+      ['audio/mr'],
+      ORIGIN,
+    );
+    expect(down).toEqual([]);
+    const model404 = unexpectedBrowserFaults(
+      [{ kind: 'console', text: 'Failed to load resource: the server responded with a status of 404 ()', url: MODEL }],
+      ['models/yamnet'],
+      ORIGIN,
+    );
+    expect(model404.join('\n')).toContain('404');
+  });
+
   it('does not suppress an unrelated external 404 whose location mentions the model path', () => {
     const text = 'Failed to load resource: the server responded with a status of 404 ()';
     const url = 'https://example.test/models/yamnet/unrelated.js';

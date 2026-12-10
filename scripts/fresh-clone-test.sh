@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Judge-style check: clone, refuse a tracked .env, then verify-compose with E2E=0.
+# Clone check: refuse a tracked .env, then verify-compose with E2E=0.
 # Only Docker and curl are required. Node is not.
 set -euo pipefail
 

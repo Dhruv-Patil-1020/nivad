@@ -14,7 +14,7 @@ import type { AnswerBackId, PhotoSize } from '../../domain/types';
 import { BigButton } from '../components/BigButton';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { MicMeter } from '../components/MicMeter';
-import type { MeterReading } from '../../hooks/useVocalSwitch';
+import type { ListenGate, MeterReading } from '../../hooks/useVocalSwitch';
 import { JudgeInspector, type AudioDebugInfo } from '../components/JudgeInspector';
 import { LiveRegion } from '../components/LiveRegion';
 import { StopButton } from '../components/StopButton';
@@ -24,9 +24,18 @@ import { BedsideFlow, YamnetLoadingLine } from './BedsideFlow';
 export type CommunicateActions = {
   onSelect: (optionId: string) => void;
   onSomethingElse: () => void;
+  onPartnerNext?: (optionId: string) => void;
+  onPartnerPrev?: (optionId: string) => void;
+  onPartnerReplay?: (optionId: string) => void;
+  onPartnerRegister?: (optionId: string) => void;
   onYes: () => void;
-  onNo: () => void;
+  onNo: (source?: 'caregiver' | 'switch') => void;
   onUnsure: () => void;
+  onRetry?: () => void;
+  liveFrames?: boolean;
+  playbackTail?: boolean;
+  micGate?: ListenGate;
+  micDenied?: boolean;
   onBack: () => void;
   onCallBell: () => void;
   onCallBellStop: () => void;
@@ -66,6 +75,8 @@ type CommunicateViewProps = CommunicateActions & {
   filterUnavailable?: boolean;
   /** Voice mode, the filter is on, and the on-device model is still loading. */
   yamnetLoading?: boolean;
+  /** Active configuration requires YAMNet. Idle, loading, and faults stay closed. */
+  filterRequired?: boolean;
   /** Effective voice gate: ready, disabled, loading, unavailable, or idle. */
   inputMode?: string;
   meter?: MeterReading | null;
@@ -101,12 +112,17 @@ export function CommunicateView({
   showLayers = false,
   filterUnavailable = false,
   yamnetLoading = false,
+  filterRequired = false,
   inputMode = 'idle',
   meter = null,
   heard = false,
   debug = null,
   onSelect,
   onSomethingElse,
+  onPartnerNext,
+  onPartnerPrev,
+  onPartnerReplay,
+  onPartnerRegister,
   onYes,
   onNo,
   onUnsure,
@@ -125,6 +141,11 @@ export function CommunicateView({
   onRestart,
   onAddItem,
   onUseTouch,
+  onRetry,
+  liveFrames = false,
+  playbackTail = false,
+  micGate,
+  micDenied = false,
   confirmPointerGuardMs: guardMs = CONFIRM_POINTER_GUARD_MS,
   level = quietLevel,
 }: CommunicateViewProps) {
@@ -135,7 +156,7 @@ export function CommunicateView({
   if (!confirmOpen) confirmOpenedAt.current = null;
   confirmWasOpen.current = confirmOpen;
 
-  function onConfirmPress(action: () => void) {
+  function onConfirmPress(action: (event: PressEvent) => void) {
     return (event: PressEvent) => {
       const openedAt = confirmOpenedAt.current;
       if (
@@ -146,7 +167,7 @@ export function CommunicateView({
       ) {
         return;
       }
-      action();
+      action(event);
     };
   }
 
@@ -167,11 +188,15 @@ export function CommunicateView({
         debug={debug}
         level={level}
         onSelect={onSelect}
-        onSomethingElse={onSomethingElse}
-        onYes={onConfirmPress(onYes)}
-        onNo={onConfirmPress(onNo)}
-        onUnsure={onConfirmPress(onUnsure)}
-        onBack={onBack}
+        onSomethingElse={confirmOpen ? onConfirmPress(onSomethingElse) : onSomethingElse}
+        onPartnerNext={onPartnerNext}
+        onPartnerPrev={onPartnerPrev}
+        onPartnerReplay={onPartnerReplay}
+        onPartnerRegister={onPartnerRegister}
+        onYes={onConfirmPress(() => onYes())}
+        onNo={onConfirmPress((event) => onNo(event.pointerType === 'keyboard' ? 'switch' : 'caregiver'))}
+        onUnsure={onConfirmPress(() => onUnsure())}
+        onBack={onConfirmPress(onBack)}
         onCallBell={onCallBell}
         onCallBellStop={onCallBellStop}
         onAnswerBack={onAnswerBack}
@@ -185,8 +210,14 @@ export function CommunicateView({
         onStop={onStop}
         onRestart={onRestart}
         onUseTouch={onUseTouch}
+        onRetry={onRetry}
+        liveFrames={liveFrames}
+        playbackTail={playbackTail}
+        micGate={micGate}
+        micDenied={micDenied}
         filterUnavailable={filterUnavailable}
         yamnetLoading={showYamnetLoading}
+        filterRequired={filterRequired}
         inputMode={inputMode}
       />
     );
@@ -214,9 +245,9 @@ export function CommunicateView({
           </BigButton>
         </div>
       ) : null}
-      <header className="run-header">
+      <header className="bed-top">
         {ownHeading ? <p>{levelName}</p> : <h1>{levelName}</h1>}
-        <span />
+        {controls.stop && <StopButton size="caregiver" onPress={onStop} />}
       </header>
       {showLayers ? <MicMeter db={meter?.db ?? -80} threshold={meter?.threshold ?? null} /> : null}
       {heard ? (
@@ -281,7 +312,7 @@ export function CommunicateView({
                 {mr['touch.switch']}
               </BigButton>
             ) : null}
-            {controls.stop ? <StopButton onPress={onStop} /> : null}
+
           </div>
         </div>
       </div>

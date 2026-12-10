@@ -106,7 +106,7 @@ describe('decideCascade', () => {
   });
 
   it('rejects another हा only after five takes, and accepts a close one', () => {
-    const rejected = decideCascade({ ...ready, yamnetStatus: 'unavailable', score: 0.2, threshold: 0.8 });
+    const rejected = decideCascade({ ...ready, yamnetStatus: 'ready', score: 0.2, threshold: 0.8 });
     expect(rejected).toMatchObject({
       accepted: false,
       verdict: 'दुसरा हा: नाकारलं',
@@ -122,6 +122,13 @@ describe('decideCascade', () => {
     expect(early).toMatchObject({ accepted: true, verdict: 'हा: खूण केली', ranLayer3: false });
   });
 
+  it('keeps the ordinary two-stage path while personal is off, even with a low score', () => {
+    const off = decideCascade({ ...ready, personalEnabled: false, score: 0.01, threshold: 0.95 });
+    expect(off).toMatchObject({ accepted: true, verdict: 'हा: खूण केली', ranLayer3: false });
+    const few = decideCascade({ ...ready, personalEnabled: true, enrolled: 2, score: null, threshold: null });
+    expect(few).toMatchObject({ accepted: true, ranLayer3: false });
+  });
+
   it('does not accept a level burst when the noise model cannot run and no personal हा is enrolled', () => {
     const blocked = decideCascade({
       ...ready,
@@ -135,8 +142,24 @@ describe('decideCascade', () => {
       verdict: CASCADE_VERDICTS.unavailable,
       ranLayer3: false,
     });
-    const guarded = decideCascade({ ...ready, yamnetStatus: 'unavailable', score: 0.9, threshold: 0.5 });
-    expect(guarded).toMatchObject({ accepted: true, verdict: CASCADE_VERDICTS.accept, ranLayer3: true });
+    const guarded = decideCascade({ ...ready, yamnetStatus: 'unavailable', score: 1, threshold: 0.95 });
+    expect(guarded).toMatchObject({
+      accepted: false,
+      verdict: CASCADE_VERDICTS.unavailable,
+      ranLayer3: false,
+    });
+  });
+
+  it('still accepts Level-1 when YAMNet is switched off, including with no personal takes', () => {
+    const off = decideCascade({
+      ...ready,
+      yamnetStatus: 'disabled',
+      personalEnabled: true,
+      enrolled: 0,
+      score: 1,
+      threshold: 0.95,
+    });
+    expect(off).toMatchObject({ accepted: true, verdict: CASCADE_VERDICTS.accept, ranLayer3: false });
   });
 
   it('keeps Level-1 open when YAMNet is switched off and closed while it is still loading', () => {

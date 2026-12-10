@@ -1,5 +1,5 @@
-import { ArrowRight, AudioLines, Check } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { ArrowLeft, ArrowRight, Check, Hand, Mic, RotateCcw, Users, Volume2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, type PressEvent } from 'react-aria-components';
 import type { FlowContext, FlowState, Option } from '../../domain/flow/events';
 import { pageOptions } from '../../domain/flow/options';
@@ -8,16 +8,16 @@ import {
   confirmHint,
   controlsFor,
   currentOption,
-  levelLabel,
-  progress,
+
   readbackLine,
-  type IndicatorName,
+
 } from '../../domain/flow/selectors';
 import { photosShown } from '../../domain/photos';
 import { mr } from '../../domain/strings.mr';
 import type { AnswerBackId, PhotoSize } from '../../domain/types';
 import { answerBackIds } from '../../storage/answerBacks';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
+import { filterAdmissionAllowed, vocalListenReady, type YamnetGateStatus } from '../../audio/input/micFreshness';
 import type { MeterReading } from '../../hooks/useVocalSwitch';
 import { JudgeInspector, type AudioDebugInfo } from '../components/JudgeInspector';
 import { BigButton } from '../components/BigButton';
@@ -25,11 +25,11 @@ import { ConfirmBar } from '../components/ConfirmBar';
 import { LiveRegion } from '../components/LiveRegion';
 import { Logo } from '../components/Logo';
 import { MicMeter } from '../components/MicMeter';
-import { ProgressDots } from '../components/ProgressDots';
+
 import { StopButton } from '../components/StopButton';
-import { CategoryArt } from '../components/CategoryArt';
+import { CategoryArt, Illustration, itemArt } from '../components/CategoryArt';
 import { FallbackImage } from '../components/FallbackImage';
-import { VoiceCanvas, type VoiceLevelSource, type VoicePhase } from '../components/VoiceCanvas';
+import type { VoiceLevelSource } from '../components/VoiceCanvas';
 import { iconFor } from '../icons';
 import { resolvePublicPath } from '../publicUrl';
 import './bedside.css';
@@ -54,16 +54,34 @@ type BedsideFlowProps = {
   debug?: AudioDebugInfo | null;
   level: VoiceLevelSource;
   onSelect: (optionId: string) => void;
-  onSomethingElse: () => void;
+  onSomethingElse: (event: PressEvent) => void;
+  onPartnerNext?: (optionId: string) => void;
+  onPartnerPrev?: (optionId: string) => void;
+  onPartnerReplay?: (optionId: string) => void;
+  onPartnerRegister?: (optionId: string) => void;
   onYes: (event: PressEvent) => void;
   onNo: (event: PressEvent) => void;
   onUnsure: (event: PressEvent) => void;
-  onBack: () => void;
+  onBack: (event: PressEvent) => void;
   onStop: () => void;
   onRestart: () => void;
   onUseTouch: () => void;
+  onRetry?: () => void;
+  liveFrames?: boolean;
+  playbackTail?: boolean;
+  /** Microphone facts from the live capture. Ready text needs every one of them. */
+  micGate?: {
+    owned: boolean;
+    epochCurrent: boolean;
+    trackLive: boolean;
+    fresh: boolean;
+    captureFailed: boolean;
+  };
+  micDenied?: boolean;
   filterUnavailable?: boolean;
   yamnetLoading?: boolean;
+  /** YAMNet is part of the active configuration, so idle, loading, and faults stay closed. */
+  filterRequired?: boolean;
   inputMode?: string;
   showPhotos?: boolean;
   photoSize?: PhotoSize;
@@ -98,12 +116,10 @@ function OptionVisual({
     <Icon aria-hidden="true" absoluteStrokeWidth size={iconSize} strokeWidth={iconSize > 48 ? 1.75 : 2} className="text-ink" />
   );
   if (option.kind === 'category' && option.categoryId) {
-    return (
-      <span className="bed-category-art">
-        <CategoryArt id={option.categoryId} showPhoto={showPhotos} />
-      </span>
-    );
+    return <CategoryArt id={option.categoryId} />;
   }
+  const art = option.id.startsWith('seed.') || option.categoryId === 'decision' || !src ? itemArt(option.labelMr) : undefined;
+  if (art && !(showPhotos && blobUrl)) return <Illustration file={art} />;
   if (showPhotos && src) {
     return (
       <FallbackImage
@@ -118,45 +134,6 @@ function OptionVisual({
   return icon;
 }
 
-function voicePhase(state: FlowState): VoicePhase {
-  if (state.kind === 'possible' || state.kind === 'readback' || state.kind === 'confirm' || state.kind === 'result') {
-    return state.kind;
-  }
-  if (state.kind === 'scan' && state.phase === 'listening') return 'listening';
-  return 'speaking';
-}
-
-/** One word per real state. The panel has a fixed size, so changing the word never moves the card. */
-function voiceWord(state: FlowState, indicator: IndicatorName | null, ctx: FlowContext, heard: boolean): string {
-  if (heard) return mr.heard;
-  if (indicator === 'noisy') return mr.noisy;
-  const voice = ctx.responseMode === 'voice' || ctx.responseMode === 'voice-caregiver-confirm';
-  switch (state.kind) {
-    case 'possible':
-      return voice ? mr.heard : '';
-    case 'confirm':
-      return mr['ui.confirm'];
-    case 'result':
-      return state.play === 'done' ? '' : mr['voice.speaking'];
-    case 'scan':
-      return state.phase === 'listening' ? mr.listen : mr['voice.speaking'];
-    default:
-      return mr['voice.speaking'];
-  }
-}
-
-function dotProgress(state: FlowState, ctx: FlowContext): { index: number; total: number } | null {
-  const live = progress(state, ctx);
-  if (live) return live;
-  if (state.kind !== 'result') return null;
-  const category = ctx.categories.find((entry) => entry.option.categoryId === state.categoryId);
-  for (const page of category?.pages ?? []) {
-    const index = page.findIndex((entry) => entry.id === state.option.id);
-    if (index >= 0) return { index: index + 1, total: page.length };
-  }
-  return null;
-}
-
 export function BedsideFlow({
   state,
   ctx,
@@ -167,9 +144,12 @@ export function BedsideFlow({
   meter = null,
   heard = false,
   debug = null,
-  level,
   onSelect,
   onSomethingElse,
+  onPartnerNext,
+  onPartnerPrev,
+  onPartnerReplay,
+  onPartnerRegister,
   onYes,
   onNo,
   onUnsure,
@@ -177,14 +157,18 @@ export function BedsideFlow({
   onStop,
   onRestart,
   onUseTouch,
+  onRetry,
+  liveFrames = false,
+  playbackTail = false,
+  micGate,
+  micDenied = false,
   filterUnavailable = false,
   yamnetLoading = false,
+  filterRequired = false,
   inputMode = 'idle',
   showPhotos = false,
   photoSize = 'off',
   badDayMode = false,
-  onToggleBadDay,
-  onOpenToday,
   onCallBell,
   onCallBellStop,
   onAnswerBack,
@@ -195,36 +179,108 @@ export function BedsideFlow({
   const size: PhotoSize = pictures ? photoSize : 'off';
   const holdTimer = useRef<number | null>(null);
   const holdFired = useRef(false);
+  const questionRef = useRef<HTMLParagraphElement>(null);
   const option = currentOption(state, ctx);
+  const [noiseHeld, setNoiseHeld] = useState(false);
   useEffect(() => {
     return () => {
       if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
     };
   }, [option?.id, state.kind]);
+  useEffect(() => {
+    if (state.kind !== 'confirm') return;
+    questionRef.current?.focus();
+  }, [state.kind, option?.id]);
+  const noiseNotice = 'noiseNotice' in state && state.noiseNotice;
+  useEffect(() => {
+    if (!noiseNotice) {
+      setNoiseHeld(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setNoiseHeld(true), 800);
+    return () => window.clearTimeout(timer);
+  }, [noiseNotice]);
   const controls = controlsFor(state, ctx);
-  const announcement = announcementFor(state, ctx, resultLine);
-  const phase = voicePhase(state);
-  const word = voiceWord(state, controls.indicator, ctx, heard);
-  const dots = dotProgress(state, ctx);
-  const hint = state.kind === 'confirm' ? confirmHint(state.heardHa, ctx.responseMode) : '';
-  const ignoredHa = state.kind === 'confirm' && state.heardHa;
+  const voiceMode = ctx.responseMode === 'voice' || ctx.responseMode === 'voice-caregiver-confirm';
+  const partnerMode = ctx.responseMode === 'partner';
+
+  const activity = Boolean(meter && meter.db > meter.floor + 8 && !heard);
+  const listening = state.kind === 'scan' && state.phase === 'listening';
+  const gateStatus: YamnetGateStatus =
+    inputMode === 'loading' || inputMode === 'ready' || inputMode === 'unavailable' || inputMode === 'disabled'
+      ? inputMode
+      : 'idle';
+  const filterReady = filterRequired
+    ? filterAdmissionAllowed(gateStatus, true)
+    : !filterUnavailable && !yamnetLoading;
+  const pendingDecision = state.kind === 'scan' && state.pendingDecision === true;
+  const audioFailed = 'audioFailed' in state && state.audioFailed;
+  const readyToMark = micGate
+    ? vocalListenReady({
+        micOwned: micGate.owned,
+        epochCurrent: micGate.epochCurrent,
+        trackLive: micGate.trackLive,
+        framesFresh: micGate.fresh,
+        listeningWindow: listening,
+        filterReady,
+        playbackTailClear: !playbackTail,
+        pendingDecision,
+        captureFailed: micGate.captureFailed,
+      })
+    : liveFrames && listening && filterReady && !playbackTail && !pendingDecision;
+  const micStale = Boolean(
+    micGate &&
+      !pendingDecision &&
+      (micGate.captureFailed || !micGate.fresh || !micGate.trackLive || !micGate.owned),
+  );
+  const showMicAssist = voiceMode && listening && micStale && !audioFailed;
+  const direct = Boolean(ctx.directTouch && ctx.responseMode === 'touch' && state.kind === 'scan');
+  const ModeIcon = partnerMode ? Users : voiceMode ? Mic : Hand;
+  const modeLabel = partnerMode ? mr['mode.partner'] : voiceMode ? 'आवाज · प्रायोगिक' :
+    ctx.responseMode === 'caregiver' ? mr['mode.caregiver'] : mr['mode.touch'];
+  function status() {
+    if (audioFailed) return 'आवाज उपलब्ध नाही';
+    if (state.kind === 'confirm') return confirmHint(state.heardHa, ctx.responseMode);
+    if (state.kind === 'possible') return state.source === 'voice' ? mr['mic.candidate'] : 'निवड तपासूया';
+    if (audioState === 'playing') return mr['voice.speaking'];
+    if (state.kind === 'result') return '';
+    if (state.kind === 'readback') return 'पुन्हा वाचून पहा';
+    if (!listening) return 'पर्याय दाखवतोय';
+    if (partnerMode) return mr['partner.waiting'];
+    if (!voiceMode) return ctx.responseMode === 'caregiver' ? mr.assisted : 'स्पर्श करून निवडा';
+    if (micDenied) return mr['mic.denied'];
+    if (filterUnavailable || yamnetLoading) return '';
+    if (pendingDecision) return mr['mic.checking'];
+    if (heard) return mr['mic.candidate'];
+    if (noiseHeld || noiseNotice) return mr['noisy.persistent'];
+    if (readyToMark) return mr['mic.ready'];
+    if (micStale) return mr['mic.stale'];
+    return activity && liveFrames ? mr['mic.activity'] : mr['mic.starting'];
+  }
+  const statusWord = status();
+  const announcedStatus =
+    statusWord === mr['mic.denied'] ||
+    statusWord === mr['mic.ready'] ||
+    statusWord === mr['noisy.persistent'] ||
+    statusWord === mr['mic.starting'] ||
+    statusWord === mr['mic.candidate'] ||
+    statusWord === mr['mic.checking'] ||
+    statusWord === mr['mic.stale'] ||
+    statusWord === mr.assisted
+      ? statusWord
+      : '';
+  const affirmedCopy = state.kind !== 'result' ? '' :
+    state.source === 'partner' ? mr['history.partner'] : mr['confirm.affirmed'];
+  const voiceCandidate = state.kind === 'result' && state.candidateSource === 'voice' ? 'आवाजावरून शक्य निवड' : '';
+  const announcement = announcementFor(state, ctx, [resultLine, voiceCandidate, affirmedCopy].filter(Boolean).join(' · '));
   const activeAnswer = audioState === 'playing' ? answerPlaying : null;
   const suggest = 'suggestTouch' in state && state.suggestTouch;
-  const place =
-    state.kind === 'scan' || state.kind === 'possible' || state.kind === 'readback' || state.kind === 'confirm'
-      ? state
-      : null;
-  const queueLevel = state.kind === 'scan' ? state.level : 'item';
-  const upcoming =
-    place && option
-      ? pageOptions(ctx, queueLevel, place.categoryIndex, place.page).filter(
-          (entry) =>
-            (entry.kind === 'item' || entry.kind === 'category' || entry.kind === 'call-bell') &&
-            entry.id !== option.id,
-        )
-      : [];
-  const showQueue = state.kind === 'scan' && upcoming.length > 0;
-  const canTapSelect = state.kind === 'scan' && option;
+  const page = state.kind === 'scan' ? pageOptions(ctx, state.level, state.categoryIndex, state.page) : [];
+  const next = state.kind === 'scan' && !direct && !audioFailed && !pendingDecision ? page[state.index + 1] : undefined;
+  const canTapSelect = state.kind === 'scan' && option && (!partnerMode || option.kind === 'call-bell');
+  const statusPill = statusWord ? (
+    <span className="status-pill" data-layer={voiceMode && heard ? 'heard' : undefined}>{statusWord}</span>
+  ) : null;
   const loadingLine = yamnetLoading ? <YamnetLoadingLine /> : null;
   const filterBanner = filterUnavailable ? (
     <div className="filter-banner" data-filter="unavailable" role="status">
@@ -252,147 +308,13 @@ export function BedsideFlow({
         {state.kind === 'possible' ? <span className="stage-badge">{mr.this}</span> : null}
       </div>
       <div className="run-copy">
-        <h1 className="stage-label">{option.labelMr}</h1>
-        {state.kind === 'readback' || state.kind === 'confirm' ? (
-          <p className="readback-line">{readbackLine(option.labelMr)}</p>
-        ) : null}
-        {hint ? (
-          <p
-            className={ignoredHa ? 'run-hint run-hint-quiet' : 'run-hint'}
-            data-ignored-ha={ignoredHa ? 'true' : undefined}
-            data-ignored-confirm-sounds={state.kind === 'confirm' && state.heardHa ? state.ignoredConfirmSounds : undefined}
-          >
-            <span>{hint}</span>
-            {ignoredHa && state.kind === 'confirm' ? (
-              <span className="bed-ignored-count" aria-hidden="true">{state.ignoredConfirmSounds}</span>
-            ) : null}
-          </p>
-        ) : null}
-        {state.kind === 'result' ? <p className="result-line">{resultLine}</p> : null}
-        {state.kind === 'scan' && state.notice ? <p className="run-note">{mr['ok.next']}</p> : null}
-        {suggest ? <p className="run-note">{mr['noisy.suggest']}</p> : null}
-        {caption ? <p className="run-caption">{caption}</p> : null}
-      </div>
-      {state.kind === 'result' ? (
-        <div className="bed-told">
-          <Check aria-hidden="true" absoluteStrokeWidth size={28} strokeWidth={2.5} />
-          <span>{mr['result.told']}</span>
-        </div>
-      ) : null}
-    </>
-  ) : null;
-
-  const voice = (
-    <VoiceCanvas phase={phase} word={word} heard={heard} level={level} />
-  );
-
-  function clearHold() {
-    if (holdTimer.current !== null) {
-      window.clearTimeout(holdTimer.current);
-      holdTimer.current = null;
-    }
-  }
-
-  if (state.kind === 'callBell') {
-    return (
-      <main className="run call-bell-screen" data-flow-state="callBell" data-call-bell="active" data-audio-state={audioState} data-response-mode={ctx.responseMode} data-filter={filterUnavailable ? 'shown' : 'off'} data-yamnet-loading={yamnetLoading ? 'shown' : 'off'} data-input-mode={inputMode}>
-        <LiveRegion text={mr['cat.urgent']} politeness="assertive" />
-        <div className="call-bell-rings" aria-hidden="true"><span /></div>
-        <h1 className="call-bell-title">{mr['ui.callBell']}</h1>
-        {state.noiseNotice ? <p className="call-bell-noise">{mr.noisy}</p> : null}
-        {loadingLine}
-        {filterBanner}
-        <BigButton variant="danger" size="person" className="call-bell-stop" onPress={() => onCallBellStop?.()}>
-          {mr['callbell.stop']}
-        </BigButton>
-      </main>
-    );
-  }
-
-  return (
-    <main
-      className="run"
-      data-bedside={
-        state.kind === 'prompt' || (state.kind === 'scan' && state.level === 'category') ? 'category' : 'item'
-      }
-      data-flow-state={state.kind === 'scan' ? `scan.${state.phase}` : state.kind}
-      data-audio-state={audioState}
-      data-response-mode={ctx.responseMode}
-      data-bad-day={badDayMode || undefined}
-      data-voice={controls.indicator ?? 'idle'}
-      data-filter={filterUnavailable ? 'shown' : 'off'}
-      data-yamnet-loading={yamnetLoading ? 'shown' : 'off'}
-      data-input-mode={inputMode}
-    >
-      <LiveRegion text={announcement.text} politeness={announcement.politeness} />
-      {loadingLine}
-      {filterBanner}
-      <header className="bed-top">
-        <div className="bed-brand">
-          <Logo size={36} />
-          <span className="wordmark">{mr.wordmark}</span>
-          <span className="bed-pill-cat">{badDayMode ? mr['ui.badDayActive'] : levelLabel(state, ctx)}</span>
-        </div>
-        <div className="bed-tools">
-          {onOpenToday ? (
-            <button type="button" className="bed-tool" onClick={onOpenToday}>
-              {mr['today.drawer']}
-            </button>
-          ) : null}
-          {onToggleBadDay ? (
-            <button type="button" className="bed-tool" aria-pressed={badDayMode} onClick={onToggleBadDay}>
-              {mr['badDay.toggle']}
-            </button>
-          ) : null}
-        </div>
-        {dots ? (
-          <ProgressDots
-            index={dots.index}
-            total={dots.total}
-            className="bed-progress"
-            quiet={state.kind === 'result'}
-          />
-        ) : (
-          <span />
-        )}
-      </header>
-      {showLayers ? <MicMeter db={meter?.db ?? -80} threshold={meter?.threshold ?? null} /> : null}
-      {debug ? (
-        <aside className="audio-debug" data-audio-debug="true">
-          <JudgeInspector
-            compact
-            db={meter?.db ?? null}
-            floor={debug.floor}
-            threshold={meter?.threshold ?? null}
-            yamnetStatus={debug.yamnetStatus}
-            yamnetTop={debug.yamnetTop}
-            personalScore={debug.personalScore}
-            personalThreshold={debug.personalThreshold}
-            p50={debug.p50}
-            p95={debug.p95}
-            fsm={debug.fsm}
-            verdict={debug.verdict}
-            events={debug.events}
-            onCalibrate={debug.onCalibrate}
-            calibrating={debug.calibrating}
-            traceLine={debug.traceLine}
-            onExportTraces={debug.onExportTraces}
-            exportError={debug.exportError}
-          />
-        </aside>
-      ) : null}
-      <div className="run-main bed-grid">
-        <div className="run-stage" data-layer={state.kind === 'result' ? 'confirmed' : undefined}>
-          {state.kind === 'prompt' ? (
-            <div className="bed-card bed-prompt">
-              <h1 className="stage-label">{ctx.promptLabel}</h1>
-            </div>
-          ) : null}
-          {option && canTapSelect ? (
+        <h1 className={state.kind === 'readback' || state.kind === 'confirm' ? 'sr-only stage-label' : 'stage-label'}>
+          {canTapSelect ? (
             <Button
               data-stage="true"
+              aria-label={option.labelMr}
               data-option-kind={option.kind}
-              className="stage-button bed-card"
+              className="stage-button"
               onPressStart={() => {
                 if (option.kind !== 'call-bell' || !onCallBell) return;
                 holdFired.current = false;
@@ -409,26 +331,137 @@ export function BedsideFlow({
                 onSelect(option.id);
               }}
             >
-              {cardBody}
+              {option.labelMr}
             </Button>
+          ) : option.labelMr}
+        </h1>
+        {state.kind === 'readback' || state.kind === 'confirm' ? (
+          <p
+            ref={state.kind === 'confirm' ? questionRef : undefined}
+            tabIndex={state.kind === 'confirm' ? -1 : undefined}
+            className="readback-line"
+          >
+            {readbackLine(option.labelMr)}
+          </p>
+        ) : null}
+        {state.kind === 'result' && <>
+          <p className="saved-line result-line" data-result="choice"><Check aria-hidden size={21} />{resultLine}</p>
+          {voiceCandidate && <p>{voiceCandidate}</p>}
+          <p className="result-line" data-result="affirmed">{affirmedCopy}</p>
+        </>}
+        {statusPill}
+        {noiseNotice ? (
+          <p className="run-note" data-noise="room">
+            {mr.noisy}
+          </p>
+        ) : null}
+        {option && state.kind === 'scan' && !option.clip.recording && !option.clip.seedClipKey ? (
+          <p className="run-note" data-voice="text-only">{mr['partner.read']}</p>
+        ) : null}
+        {state.kind === 'scan' && state.pendingLog?.outcome === 'unsure' && <p className="run-note">खात्री झाली नाही</p>}
+        {state.kind === 'scan' && state.notice ? <p className="run-note">{mr['ok.next']}</p> : null}
+        {suggest ? <p className="run-note">{mr['noisy.suggest']}</p> : null}
+        {caption ? <p className="run-caption">{caption}</p> : null}
+      </div>
+      {next && <div className="next-up">पुढे: <span>{next.labelMr}</span></div>}
+    </>
+  ) : null;
+
+  function clearHold() {
+    if (holdTimer.current !== null) {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+  }
+
+  if (state.kind === 'callBell') {
+    return (
+      <main className="run call-bell-screen" data-flow-state="callBell" data-call-bell="active" data-audio-state={audioState} data-response-mode={ctx.responseMode} data-filter={filterUnavailable ? 'shown' : 'off'} data-yamnet-loading={yamnetLoading ? 'shown' : 'off'} data-input-mode={inputMode}>
+        <LiveRegion text={mr['cat.urgent']} politeness="assertive" />
+        <header className="bed-top"><span>{mr['home.bell']}</span><StopButton onPress={() => onCallBellStop?.()} size="caregiver" /></header>
+        <h1 className="call-bell-title">{mr['ui.callBell']}</h1>
+        {state.noiseNotice ? <p className="call-bell-noise">{mr.noisy}</p> : null}
+        {loadingLine}
+        {filterBanner}
+        <p>{mr['home.bell.note']}</p>
+      </main>
+    );
+  }
+
+  return (
+    <main
+      className="run"
+      data-bedside={
+        state.kind === 'prompt' || (state.kind === 'scan' && state.level === 'category') ? 'category' : 'item'
+      }
+      data-flow-state={state.kind === 'scan' ? `scan.${state.phase}` : state.kind}
+      data-audio-state={audioState}
+      data-response-mode={ctx.responseMode}
+      data-bad-day={badDayMode || undefined}
+      data-partner={partnerMode ? 'true' : undefined}
+      data-voice={controls.indicator ?? 'idle'}
+      data-filter={filterUnavailable ? 'shown' : 'off'}
+      data-yamnet-loading={yamnetLoading ? 'shown' : 'off'}
+      data-input-mode={inputMode}
+    >
+      <LiveRegion text={announcement.text} politeness={announcement.politeness} />
+      <LiveRegion text={announcedStatus} />
+      <header className="bed-top">
+        <div className="bed-brand"><Logo size={32} />{mr.wordmark}</div>
+        <span className="bed-mode"><ModeIcon aria-hidden size={18} />{badDayMode ? mr['ui.badDayActive'] : modeLabel}</span>
+        <StopButton size="caregiver" onPress={onStop} />
+      </header>
+      {loadingLine}
+      {filterBanner}
+      {showLayers && voiceMode && meter && <MicMeter db={meter.db} threshold={meter.threshold} />}
+      {debug ? (
+        <aside className="audio-debug" data-audio-debug="true">
+          <JudgeInspector
+            compact
+            db={meter?.db ?? null}
+            floor={debug.floor}
+            threshold={meter?.threshold ?? null}
+            yamnetStatus={debug.yamnetStatus}
+            yamnetTop={debug.yamnetTop}
+            personalScore={debug.personalScore}
+            personalThreshold={debug.personalThreshold}
+            p50={debug.p50}
+            p95={debug.p95}
+            fsm={debug.fsm}
+            verdict={debug.verdict}
+            events={debug.events}
+            onCalibrate={voiceMode ? debug.onCalibrate : undefined}
+            calibrating={debug.calibrating}
+            traceLine={debug.traceLine}
+            onExportTraces={debug.onExportTraces}
+            exportError={debug.exportError}
+          />
+        </aside>
+      ) : null}
+      <div className="run-main bed-grid">
+        <div className="run-stage" data-layer={state.kind === 'result' ? 'confirmed' : undefined}>
+          {state.kind === 'prompt' ? (
+            <div className="bed-card bed-prompt">
+              <h1 className="stage-label">{ctx.promptLabel}</h1>
+              {statusPill}
+              {caption ? (
+                <p className="run-caption" role="status">
+                  {caption}
+                </p>
+              ) : null}
+            </div>
           ) : null}
-          {option && !canTapSelect ? <div className="bed-card">{cardBody}</div> : null}
+          {direct && <div className="touch-page">
+            <h1>स्पर्श करून निवडा</h1>
+            {page.filter((entry) => entry.id !== 'else').map((entry) => (
+              <button key={entry.id} onClick={() => onSelect(entry.id)}>
+                <OptionVisual option={entry} alt="" iconSize={28} showPhotos={pictures} photoSize={size} />
+                {entry.labelMr}
+              </button>
+            ))}
+          </div>}
+          {!direct && option && <div className="bed-card">{cardBody}</div>}
         </div>
-        <div className="bed-voice-slot">{voice}</div>
-        <ul className="bed-queue" data-hidden={showQueue ? 'false' : 'true'} aria-hidden="true">
-          {showQueue
-            ? upcoming.map((entry) => (
-                <li key={entry.id}>
-                  <span className="bed-pill">
-                    <span className="bed-pill-photo">
-                      <OptionVisual option={entry} alt="" iconSize={22} showPhotos={pictures} photoSize={size} />
-                    </span>
-                    <span>{entry.labelMr}</span>
-                  </span>
-                </li>
-              ))
-            : null}
-        </ul>
         <div className="run-side">
           <div className="run-controls">
             {state.kind === 'result' ? (
@@ -442,10 +475,10 @@ export function BedsideFlow({
                         className="run-action answer-card"
                         onPress={() => onAnswerBack?.(id)}
                       >
-                        <AudioLines
+                        <Volume2
                           aria-hidden="true"
                           size={22}
-                          className={activeAnswer === id ? 'answer-wave is-playing' : 'answer-wave'}
+                          className={activeAnswer === id ? 'is-playing' : undefined}
                         />
                         <span>{mr[`answer.${id}`]}</span>
                       </BigButton>
@@ -464,13 +497,31 @@ export function BedsideFlow({
                       {mr['result.done']}
                     </BigButton>
                   ) : null}
-                  {controls.stop ? <StopButton size="caregiver" onPress={onStop} /> : null}
                 </div>
               </>
             ) : (
               <>
-                {controls.somethingElse ? (
-                  <BigButton variant="terracotta" size="person" icon={ArrowRight} className="run-action" onPress={onSomethingElse}>
+                {partnerMode && state.kind === 'scan' && option ? (
+                  <div className="partner-bar" data-access="partner">
+                    <BigButton icon={Check} className="partner-register" onPress={() => onPartnerRegister?.(option.id)}>
+                      {mr['partner.register']}
+                    </BigButton>
+                    <BigButton variant="secondary" icon={ArrowLeft} onPress={() => onPartnerPrev?.(option.id)}>
+                      {mr['nav.back']}
+                    </BigButton>
+                    <BigButton variant="secondary" icon={RotateCcw} onPress={() => onPartnerReplay?.(option.id)}>
+                      {mr['partner.replay']}
+                    </BigButton>
+                    <BigButton variant="secondary" icon={ArrowRight} className="nav-next" ariaLabel={mr['partner.next']} onPress={() => onPartnerNext?.(option.id)}>
+                      पुढचा
+                    </BigButton>
+                    {controls.somethingElse && <BigButton variant="sand" className="partner-else" onPress={onSomethingElse}>
+                      {mr['cat.else']}
+                    </BigButton>}
+                  </div>
+                ) : null}
+                {controls.somethingElse && !(partnerMode && state.kind === 'scan') ? (
+                  <BigButton variant="primary" size="person" icon={ArrowRight} className="run-action" onPress={onSomethingElse}>
                     {mr['cat.else']}
                   </BigButton>
                 ) : null}
@@ -479,21 +530,44 @@ export function BedsideFlow({
                     onNo={onNo}
                     onYes={controls.yes ? onYes : undefined}
                     onUnsure={onUnsure}
-                    onBack={() => onBack()}
-                    stop={controls.stop ? <StopButton onPress={onStop} /> : null}
+                    onBack={onBack}
+                    onElse={onSomethingElse}
                   />
                 ) : null}
                 {controls.restart ? (
-                  <BigButton variant="terracotta" size="person" className="run-action" onPress={onRestart}>
+                  <BigButton variant="primary" size="person" className="run-action" onPress={onRestart}>
                     {mr['paused.restart']}
+                  </BigButton>
+                ) : null}
+                {state.kind === 'scan' && ctx.unvoiced
+                  ? ctx.unvoiced.map((extra) => (
+                      <BigButton
+                        key={extra.id}
+                        variant="sand"
+                        size="person"
+                        className="run-action"
+                        onPress={() => onSelect(extra.id)}
+                      >
+                        {extra.labelMr}
+                      </BigButton>
+                    ))
+                  : null}
+                {controls.retry && onRetry ? (
+                  <BigButton variant="sand" size="person" className="run-action" onPress={onRetry}>
+                    {audioFailed ? mr['err.audio.retry'] : mr['voice.again']}
                   </BigButton>
                 ) : null}
                 {controls.useTouch ? (
                   <BigButton variant="sand" size="person" className="run-action" onPress={onUseTouch}>
-                    {mr['touch.switch']}
+                    {audioFailed ? mr['err.audio.touch'] : mr['touch.switch']}
                   </BigButton>
                 ) : null}
-                {controls.stop && !controls.no ? <StopButton onPress={onStop} /> : null}
+                {showMicAssist ? (
+                  <BigButton variant="sand" size="person" className="run-action" onPress={onUseTouch}>
+                    {mr['err.audio.touch']}
+                  </BigButton>
+                ) : null}
+
               </>
             )}
           </div>

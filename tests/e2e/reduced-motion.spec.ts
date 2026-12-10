@@ -4,25 +4,18 @@ import { startTouch } from './touch';
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('listening bars stay still and no ring is drawn', async ({ page }) => {
+  test('touch status stays still with no microphone bars or ring', async ({ page }) => {
     await startTouch(page);
-    await expect(page.getByText('ऐकतोय…')).toBeVisible();
+    await expect(page.getByText('स्पर्श करून निवडा')).toBeVisible();
     await expect(page.locator('.listen-ring')).toHaveCount(0);
-    const bars = page.locator('.bed-wave i');
-    await expect(bars.first()).toBeVisible();
-    const read = () =>
-      bars.evaluateAll((nodes) =>
-        nodes.map((node) => {
-          const style = getComputedStyle(node);
-          return { transform: style.transform, animationName: style.animationName, height: node.getBoundingClientRect().height };
-        }),
-      );
-    const first = await read();
+    await expect(page.locator('.bed-wave i, .mic-meter')).toHaveCount(0);
+    const pill = page.locator('.status-pill');
+    await expect(pill).toHaveCSS('animation-name', 'none');
+    await expect(pill).toHaveCSS('transform', 'none');
+    const first = await pill.boundingBox();
     await page.waitForTimeout(400);
-    const second = await read();
-    expect(second).toEqual(first);
-    for (const bar of first) expect(bar.animationName).toBe('none');
-    expect(new Set(first.map((bar) => bar.transform)).size).toBeGreaterThan(1);
+    expect(await pill.boundingBox()).toEqual(first);
+    await expect(page.locator('.bed-wave i, .mic-meter')).toHaveCount(0);
     await page.screenshot({ path: 'docs/screenshots/reduced-motion-listening.png' });
   });
 });

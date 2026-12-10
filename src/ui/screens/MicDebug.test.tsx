@@ -58,7 +58,7 @@ describe('MicDebug verdicts', () => {
   it('shows the bedside overlay only while debug is on', () => {
     const ctx = buildFlowContext({
       items: [stick],
-      responseMode: 'touch',
+      responseMode: 'voice-caregiver-confirm',
       cycles: 1,
       itemsPerPage: 4,
       listenMs: 2500,

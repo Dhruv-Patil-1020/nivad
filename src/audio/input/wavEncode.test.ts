@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractPeakCenteredSlice } from './pcmCapture';
+import { extractLocalPeakSlice, extractPeakCenteredSlice } from './pcmCapture';
 import { encodeWavPcm16 } from './wavEncode';
 
 function text(bytes: Uint8Array, start: number, end: number): string {
@@ -40,6 +40,16 @@ describe('wav encoder and the peak-centred slice', () => {
     expect(Array.from(padded)).toEqual([0, 0, 0.25, 0, 0]);
 
     const empty = extractPeakCenteredSlice(new Float32Array(), 15600);
+    expect(empty.every((sample) => sample === 0)).toBe(true);
+
+    const buffer = new Float32Array(100);
+    buffer[10] = 0.4;
+    buffer[80] = 0.9;
+    const local = extractLocalPeakSlice(buffer, 1000, 1000, 1040, 11);
+    expect(local.peak).toBe(1010);
+    expect(local.samples[5]).toBeCloseTo(0.4);
+    expect(local.start).toBe(1010 - 5);
+    expect(local.end).toBe(local.start + 11);
     expect(empty).toHaveLength(15600);
     expect(empty.every((sample) => sample === 0)).toBe(true);
   });

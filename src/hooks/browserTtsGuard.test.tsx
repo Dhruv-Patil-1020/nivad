@@ -16,7 +16,10 @@ vi.mock('../audio/input/micStream', async () => {
   const actual = await vi.importActual<typeof import('../audio/input/micStream')>('../audio/input/micStream');
   return {
     ...actual,
-    acquireMic: vi.fn(async () => ({ getTracks: () => [{ stop() {} }] })),
+    acquireMic: vi.fn(async () => {
+      const track = { readyState: 'live', muted: false, enabled: true, stop() {} };
+      return { getTracks: () => [track], getAudioTracks: () => [track] };
+    }),
     releaseStream: vi.fn(),
     takePrimedMic: () => null,
   };
@@ -176,36 +179,15 @@ describe('browser TTS tail guard', () => {
     vi.restoreAllMocks();
   });
 
-  it('suppresses a burst inside 400 ms after browser TTS and accepts one after', async () => {
+  it('does not call OS speech while a local Marathi voice exists', async () => {
     const onSound = vi.fn();
     render(<Harness onSound={onSound} />);
     await waitFor(() => expect(PcmCapture.start).toHaveBeenCalled());
-
-    let ended = 0;
-    async function finishSpeech() {
-      await waitFor(() => expect(spoken.length).toBeGreaterThan(ended));
-      clock = 'freeze';
-      now += 30_000;
-      spoken[ended]?.onend?.();
-      ended += 1;
-      await act(async () => {
-        await Promise.resolve();
-        await Promise.resolve();
-        await Promise.resolve();
-      });
-    }
-
-    await finishSpeech();
-    await finishSpeech();
-
-    push('loud', 16);
-    push('quiet', 8);
-    expect(onSound).not.toHaveBeenCalled();
-
-    push('quiet', 12);
-    push('loud', 16);
-    push('quiet', 12);
-    await waitFor(() => expect(onSound).toHaveBeenCalled());
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(spoken).toHaveLength(0);
   });
 
   async function flush() {

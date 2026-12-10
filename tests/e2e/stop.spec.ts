@@ -21,7 +21,7 @@ test('थांबा during listening returns home', async ({ page }) => {
 
 test('थांबा during confirm returns home', async ({ page }) => {
   await startTouch(page);
-  await openOffered(page, 'गरजा');
+  await openOffered(page, 'माझ्या गरजा');
   await page.getByRole('button', { name: 'काठी' }).click();
   await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
   await stoppedAtHome(page);

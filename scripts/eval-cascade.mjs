@@ -557,9 +557,11 @@ async function runPass(page, payload) {
     const ring = new pcmMod.ContiguousRing(pcmMod.RING_SAMPLES);
     const accepts = [];
     const classes = [];
+    let cursor = 0;
     for (let offset = 0; offset < samples.length; offset += 320) {
       const chunk = samples.subarray(offset, Math.min(samples.length, offset + 320));
       ring.push(chunk);
+      cursor += chunk.length;
       for (const frame of framer.push(chunk, 0)) {
         for (const event of detector.push(frame)) {
           if (event.type !== 'burst') continue;
@@ -567,7 +569,15 @@ async function runPass(page, payload) {
             accepts.push({ startMs: event.start, endMs: event.end });
             continue;
           }
-          const slice = pcmMod.extractPeakCenteredSlice(ring.contiguous(), pcmMod.SLICE_SAMPLES);
+          const contiguous = ring.contiguous();
+          const local = pcmMod.extractLocalPeakSlice(
+            contiguous,
+            cursor - contiguous.length,
+            Math.floor((event.start / 1000) * 16000),
+            Math.ceil(((event.end + 20) / 1000) * 16000),
+            pcmMod.SLICE_SAMPLES,
+          );
+          const slice = local.samples;
           const usable = slice && yamnetMod.hasUsablePcm(slice) ? slice : null;
           const reading = !usable
             ? yamnetMod.unavailableReading('pcm')

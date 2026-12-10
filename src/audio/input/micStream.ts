@@ -68,6 +68,46 @@ export async function acquireMic(options: MicAcquireOptions): Promise<MediaStrea
   }
 }
 
+export type MicTrackReport = {
+  backend: 'worklet' | 'script' | 'meter' | 'none';
+  requestedNoiseSuppression: boolean;
+  requestedEchoCancellation: boolean;
+  requestedAutoGainControl: boolean;
+  requestedChannelCount: number;
+  noiseSuppression?: boolean;
+  echoCancellation?: boolean;
+  autoGainControl?: boolean;
+  sampleRate?: number;
+  channelCount?: number;
+};
+
+export function readTrackReport(
+  stream: MediaStream,
+  requested: {
+    noiseSuppression: boolean;
+    echoCancellation: boolean;
+    autoGainControl: boolean;
+    channelCount: number;
+  },
+  backend: MicTrackReport['backend'],
+): MicTrackReport {
+  const tracks = typeof stream.getAudioTracks === 'function' ? stream.getAudioTracks() : [];
+  const settings = tracks[0]?.getSettings?.() ?? {};
+  const report: MicTrackReport = {
+    backend,
+    requestedNoiseSuppression: requested.noiseSuppression,
+    requestedEchoCancellation: requested.echoCancellation,
+    requestedAutoGainControl: requested.autoGainControl,
+    requestedChannelCount: requested.channelCount,
+  };
+  if (typeof settings.noiseSuppression === 'boolean') report.noiseSuppression = settings.noiseSuppression;
+  if (typeof settings.echoCancellation === 'boolean') report.echoCancellation = settings.echoCancellation;
+  if (typeof settings.autoGainControl === 'boolean') report.autoGainControl = settings.autoGainControl;
+  if (typeof settings.sampleRate === 'number') report.sampleRate = settings.sampleRate;
+  if (typeof settings.channelCount === 'number') report.channelCount = settings.channelCount;
+  return report;
+}
+
 export function releaseStream(stream: MediaStream | null): void {
   stream?.getTracks().forEach((track) => track.stop());
 }

@@ -24,7 +24,7 @@ uv pip install --python scripts/tts/.venv/bin/python piper-tts==1.8.0
 - Cached under `scripts/tts/.cache/` and reused if present
 - Synthesis uses `SynthesisConfig(speaker_id=…, length_scale=1.1)` from Piper 1.8.0 (`synthesize_wav`)
 
-Speaker ids are 0–8. Speaker **3** (`mrt_02624`) was the committed voice on 2026-11-29. D20 replaced those files. Backup speaker **0** (`mrt_01523`) is still at `/tmp/nivad-mr-backup-speaker0-20261129`. Speaker 3 is at `/tmp/nivad-mr-backup-speaker3-20261130`.
+Speaker ids are 0–8. Speaker **3** (`mrt_02624`) was the committed voice on 2026-11-29. D20 replaced those files. Backup speaker **0** (`mrt_01523`) and speaker 3 were kept outside the repository.
 
 Samples for "काय हवंय?", "वापरायची वस्तू", and "काठी… बरोबर?" are written to `assets-incoming/speakers/` by:
 

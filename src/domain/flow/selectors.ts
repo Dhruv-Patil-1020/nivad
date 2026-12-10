@@ -24,6 +24,7 @@ export type ControlFlags = {
   askAgain: boolean;
   done: boolean;
   useTouch: boolean;
+  retry: boolean;
   indicator: IndicatorName | null;
 };
 
@@ -38,6 +39,7 @@ const noControls: ControlFlags = {
   askAgain: false,
   done: false,
   useTouch: false,
+  retry: false,
   indicator: null,
 };
 
@@ -93,10 +95,8 @@ export function levelLabel(state: FlowState, ctx: FlowContext): string {
   return mr['prompt.what'];
 }
 
-export function confirmHint(heardHa: boolean, mode: ResponseMode): string {
-  if (heardHa) return mr['confirm.heard-ha'];
-  if (mode === 'voice' || mode === 'voice-caregiver-confirm') return mr['confirm.say-or-press'];
-  return mr['confirm.choose'];
+export function confirmHint(_heardHa: boolean, _mode: ResponseMode): string {
+  return mr['confirm.family'];
 }
 
 export function errorSentence(reason: MicErrorReason): string {
@@ -108,19 +108,37 @@ export function errorSentence(reason: MicErrorReason): string {
 export function controlsFor(state: FlowState, ctx?: { badDayMode?: boolean }): ControlFlags {
   switch (state.kind) {
     case 'prompt':
-      return { ...noControls, stop: true, indicator: 'speaking' };
+      return {
+        ...noControls,
+        stop: true,
+        retry: state.audioFailed,
+        useTouch: state.audioFailed,
+        indicator: 'speaking',
+      };
     case 'scan':
       return {
         ...noControls,
         stop: true,
-        somethingElse: ctx?.badDayMode !== true,
+        somethingElse: ctx?.badDayMode !== true && !state.audioFailed,
         back: state.level === 'item',
+        useTouch: state.audioFailed,
+        retry: state.audioFailed,
         indicator: state.phase === 'listening' && state.noiseNotice ? 'noisy' : state.phase === 'listening' ? 'listening' : 'speaking',
       };
     case 'possible':
       return { ...noControls, stop: true, indicator: 'possible' };
     case 'readback':
-      return { ...noControls, stop: true, no: true, unsure: true, back: true, yes: false, indicator: 'readback' };
+      return {
+        ...noControls,
+        stop: true,
+        no: !state.audioFailed,
+        unsure: !state.audioFailed,
+        back: !state.audioFailed,
+        yes: false,
+        retry: state.audioFailed,
+        useTouch: state.audioFailed,
+        indicator: 'readback',
+      };
     case 'confirm':
       return {
         ...noControls,

@@ -7,6 +7,7 @@ import {
   clearToday,
   deleteTodayCard,
   listTodayCards,
+  rebaseTodayCards,
   replaceFromLines,
   saveTodayRecording,
 } from './today';
@@ -37,5 +38,20 @@ describe('today cards', () => {
     await clearToday();
     expect(await listTodayCards('today')).toEqual([]);
     expect(await listTodayCards('heard')).toHaveLength(1);
+  });
+
+  it('keeps the recording bytes when the line changes and marks them for review', async () => {
+    const created = await replaceFromLines('today', 'पंखा लावा');
+    const recording = new NodeBlob([Uint8Array.from([7, 7, 7, 7])], { type: 'audio/webm' }) as unknown as Blob;
+    await saveTodayRecording(created[0]!.id, recording, 'audio/webm');
+    const edited = await replaceFromLines('today', 'दिवा लावा');
+    expect(edited[0]?.id).toBe(created[0]?.id);
+    expect(edited[0]?.recording?.size).toBe(recording.size);
+    expect(edited[0]?.recordingReview).toBe('needs-review');
+    expect(edited[0]?.recordedText).toBe('पंखा लावा');
+    const reloaded = await listTodayCards('today');
+    expect(reloaded[0]?.recording?.size).toBe(recording.size);
+    const paired = rebaseTodayCards(reloaded, ['दिवा लावा'], 'today', 1);
+    expect(paired[0]?.recordingId).toBe(reloaded[0]?.recordingId);
   });
 });

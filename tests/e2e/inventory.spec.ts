@@ -49,7 +49,7 @@ test('add, reload, edit, and delete an item with a photo', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   await page.getByRole('button', { name: 'वस्तू', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'गरजा' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'माझ्या गरजा' })).toBeVisible();
   await page.getByRole('button', { name: '+ नवीन वस्तू' }).click();
 
   const camera = page.locator('input[type="file"][capture="environment"]');
@@ -58,7 +58,7 @@ test('add, reload, edit, and delete an item with a photo', async ({ page }) => {
   await page.locator('input[type="file"]:not([capture])').setInputFiles(objectPhoto);
   await expect(page.getByRole('img', { name: 'फोटो पूर्वावलोकन' })).toBeVisible();
   await page.getByRole('textbox', { name: 'नाव (मराठीत)' }).fill('छत्री');
-  await page.locator('label', { hasText: 'गरजा' }).click();
+  await page.locator('label', { hasText: 'माझ्या गरजा' }).click();
   await page.screenshot({ path: 'docs/screenshots/stage2-editor.png', fullPage: true });
   await page.getByRole('button', { name: 'जतन करा' }).click();
 
@@ -124,7 +124,7 @@ test('a family recording plays after reload in Chrome', async ({ page }) => {
   await page.getByRole('button', { name: 'वस्तू', exact: true }).click();
   await page.getByRole('button', { name: '+ नवीन वस्तू' }).click();
   await page.getByRole('textbox', { name: 'नाव (मराठीत)' }).fill('चाचणी आवाज');
-  await page.locator('label', { hasText: 'गरजा' }).click();
+  await page.locator('label', { hasText: 'माझ्या गरजा' }).click();
   await page.getByRole('button', { name: 'रेकॉर्ड करा' }).click();
   await expect(page.getByRole('button', { name: 'थांबा' })).toBeVisible();
   await page.waitForTimeout(800);

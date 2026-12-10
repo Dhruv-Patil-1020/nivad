@@ -1,11 +1,20 @@
 /** Domain records. Blob is the stored type only; this module does not touch browser APIs. */
 
-export type CategoryId = 'urgent' | 'today' | 'heard' | 'body' | 'needs' | 'person';
+export type CategoryId =
+  | 'urgent'
+  | 'today'
+  | 'heard'
+  | 'body'
+  | 'needs'
+  | 'person'
+  | 'activities'
+  | 'say'
+  | 'decision';
 
 /** Dexie v1 values. Reads and the v2 upgrade map both to `needs`. */
 export type LegacyCategoryId = 'use' | 'food';
 
-export type ResponseMode = 'voice' | 'voice-caregiver-confirm' | 'touch' | 'caregiver';
+export type ResponseMode = 'voice' | 'voice-caregiver-confirm' | 'touch' | 'caregiver' | 'partner';
 
 export type TimeBucket = 'morning' | 'midday' | 'evening' | 'night';
 
@@ -17,7 +26,17 @@ export type PhotoSize = 'off' | 'medium' | 'large';
 
 export type AnswerBackId = 'ordered' | 'coming' | 'later' | 'check';
 
-const categoryIds: readonly CategoryId[] = ['urgent', 'today', 'heard', 'body', 'needs', 'person'];
+const categoryIds: readonly CategoryId[] = [
+  'urgent',
+  'today',
+  'heard',
+  'body',
+  'needs',
+  'person',
+  'activities',
+  'say',
+  'decision',
+];
 
 export function canonicalCategoryId(value: string): CategoryId {
   if (value === 'use' || value === 'food') return 'needs';
@@ -25,7 +44,7 @@ export function canonicalCategoryId(value: string): CategoryId {
   return 'needs';
 }
 
-export type SelectionMethod = 'voice' | 'touch' | 'caregiver';
+export type SelectionMethod = 'voice' | 'touch' | 'caregiver' | 'switch' | 'partner';
 
 /** How a bedside run ended. Only `confirmed` is a completed task. */
 export type TraceOutcome =
@@ -54,9 +73,45 @@ export type RunTrace = {
   retries: number;
   ignoredConfirmSounds: number;
   cascadeP50Ms?: number;
+  boundaryMisses?: number;
+  /** Pending classifications that exceeded the 500 ms cap. Separate from boundary misses. */
+  expiredPendingDecisions?: number;
+  /** Whether the personal check was switched on for this run. No enrollment audio. */
+  personalEnabled?: boolean;
+  /** How many हा takes were stored. Not a score and not a recording. */
+  personalEnrolled?: number;
+  /** Granted microphone facts. No audio, names, or enrollment. */
+  mic?: {
+    backend?: 'worklet' | 'script' | 'meter' | 'none';
+    noiseSuppression?: boolean;
+    echoCancellation?: boolean;
+    autoGainControl?: boolean;
+    sampleRate?: number;
+    channelCount?: number;
+    requestedNoiseSuppression?: boolean;
+    requestedEchoCancellation?: boolean;
+    requestedAutoGainControl?: boolean;
+    requestedChannelCount?: number;
+  };
 };
 
 export type VoicePreference = 'family-first' | 'piper-first';
+
+export type PriorityLayout = 'preferences' | 'needs';
+
+export type RecordingReview = 'current' | 'needs-review';
+
+export type DailyChoice = {
+  id: string;
+  text: string;
+  seedClipKey?: string;
+};
+
+/** Caregiver-configured alternatives. Not an inferred preference. */
+export type DailyDecision = {
+  prompt: string;
+  choices: DailyChoice[];
+};
 
 export interface Item {
   id: string;
@@ -68,6 +123,11 @@ export interface Item {
   icon?: string;
   recording?: Blob;
   recordingMime?: string;
+  /** Stable id of the saved audio. A text edit does not allocate a new one. */
+  recordingId?: string;
+  /** The phrase the saved audio actually says. */
+  recordedText?: string;
+  recordingReview?: RecordingReview;
   seedClipKey?: string;
   defaultOrder: number;
   archived: boolean;
@@ -106,7 +166,7 @@ export interface Settings {
   cycles: number;
   itemsPerPage: number;
   calibration?: Calibration;
-  /** Stage 4 A/B. Default on. Stored so a device can compare the two. */
+  /** Default on. Stored so a device can compare noise suppression on and off. */
   noiseSuppression: boolean;
   /** Caregiver overlay. Off unless someone turns on आवाज तपासणी. */
   audioDebug: boolean;
@@ -130,6 +190,14 @@ export interface Settings {
   personalCheckEnabled: boolean;
   /** Added to the leave-one-out threshold. Positive is stricter. */
   personalThresholdOffset: number;
+  /** Order of the six domains. Stable for a run once the flow context is built. */
+  priorityLayout: PriorityLayout;
+  /** Two to four pinned vocabulary ids. Empty until a caregiver pins them. */
+  favoriteIds: string[];
+  /** Today's family decision. Absent when the caregiver clears it. */
+  dailyDecision?: DailyDecision;
+  /** Built-in phrases the caregiver removed. ensureSeed will not put them back. */
+  retiredSeedIds?: string[];
 }
 
 export type TodayCard = {
@@ -139,6 +207,9 @@ export type TodayCard = {
   order: number;
   recording?: Blob;
   recordingMime?: string;
+  recordingId?: string;
+  recordedText?: string;
+  recordingReview?: RecordingReview;
   createdAt: number;
 };
 

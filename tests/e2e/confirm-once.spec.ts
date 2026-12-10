@@ -24,7 +24,7 @@ async function countOutcome(page: Page, store: 'selections' | 'traces'): Promise
 
 async function confirmKathi(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' }).click();
-  await openOffered(page, 'गरजा');
+  await openOffered(page, 'माझ्या गरजा');
   await page.getByRole('button', { name: 'काठी' }).click();
   await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
   await page.getByRole('button', { name: 'हो' }).click();
@@ -33,7 +33,7 @@ async function confirmKathi(page: Page): Promise<void> {
 
 test('a rapid second हो stores one confirmed row', async ({ page }) => {
   await startTouch(page);
-  await openOffered(page, 'गरजा');
+  await openOffered(page, 'माझ्या गरजा');
   await page.getByRole('button', { name: 'काठी' }).click();
   await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
   await page.locator('.run-yes').evaluate((button) => {
@@ -93,7 +93,7 @@ test('a rapid second हो stores one confirmed row', async ({ page }) => {
 test('confirming काठी again after reload stores a second history row and a second trace', async ({ page }) => {
   test.setTimeout(90_000);
   await startTouch(page);
-  await openOffered(page, 'गरजा');
+  await openOffered(page, 'माझ्या गरजा');
   await page.getByRole('button', { name: 'काठी' }).click();
   await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
   await page.getByRole('button', { name: 'हो' }).click();

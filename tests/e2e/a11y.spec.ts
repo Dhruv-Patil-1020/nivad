@@ -27,7 +27,7 @@ test('communicate scanning has no serious axe violations', async ({ page }) => {
 
 test('communicate confirm has no serious axe violations', async ({ page }) => {
   await startTouch(page);
-  const needs = page.getByRole('button', { name: 'गरजा', exact: true });
+  const needs = page.getByRole('button', { name: 'माझ्या गरजा', exact: true });
   await expect(needs).toBeVisible({ timeout: 20_000 });
   await needs.click();
   await page.getByRole('button', { name: 'काठी' }).click();
@@ -38,7 +38,7 @@ test('communicate confirm has no serious axe violations', async ({ page }) => {
 
 test('result has no serious axe violations', async ({ page }) => {
   await startTouch(page);
-  const needs = page.getByRole('button', { name: 'गरजा', exact: true });
+  const needs = page.getByRole('button', { name: 'माझ्या गरजा', exact: true });
   await expect(needs).toBeVisible({ timeout: 20_000 });
   await needs.click();
   await page.getByRole('button', { name: 'काठी' }).click();
@@ -52,7 +52,7 @@ test('result has no serious axe violations', async ({ page }) => {
 test('inventory has no serious axe violations', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'वस्तू', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'गरजा' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'माझ्या गरजा' })).toBeVisible();
   await expectNoSeriousAxe(page);
 });
 
@@ -66,6 +66,8 @@ test('item editor has no serious axe violations', async ({ page }) => {
 
 test('calibration has no serious axe violations', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'आवाजाने निवड' }).click();
+  await expect(page.getByRole('button', { name: 'आवाजाने निवड' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'सेटिंग्ज' }).click();
   await page.getByRole('button', { name: 'पुन्हा कॅलिब्रेट करा' }).click();
   await expect(page.getByRole('heading', { name: '३ सेकंद शांत राहा' })).toBeVisible();
@@ -101,6 +103,8 @@ test('history has no serious axe violations at 320×640', async ({ page }) => {
 test('enrollment has no serious axe violations at 320×640', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/');
+  await page.getByRole('button', { name: 'आवाजाने निवड' }).click();
+  await expect(page.getByRole('button', { name: 'आवाजाने निवड' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '५ हा नोंदवा' }).click();
   await expect(page.getByRole('heading', { name: 'आबाचा हा नोंदवा' })).toBeVisible();
   await expectNoSeriousAxe(page);

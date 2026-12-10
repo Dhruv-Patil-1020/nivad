@@ -31,7 +31,8 @@ export async function listAnswerBacks(): Promise<AnswerBackClip[]> {
       label: mr[labelKey[id]],
       updatedAt: saved?.updatedAt ?? 0,
     };
-    if (saved?.recording) clip.recording = saved.recording;
+    // Keep legacy recordings in Dexie and exports, but never play them against a revised reply.
+    if (saved?.recording && saved.label === clip.label) clip.recording = saved.recording;
     if (saved?.recordingMime) clip.recordingMime = saved.recordingMime;
     return clip;
   });

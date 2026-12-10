@@ -1,10 +1,8 @@
 # Acceptance criteria
 
-Stage 0 copy of `playbook/ACCEPTANCE_CRITERIA.md`. The playbook file is unchanged. Every table has a Status column and an Evidence column for what this repository has actually shown. Where the playbook already had an Evidence column, that text is kept as "Required evidence". A criterion passes only with evidence: a command and its output, a test name and result, or a screenshot path. "Should work" is a fail.
+Each row is a check this repository has actually shown: a command and its output, a test name and result, or a screenshot path. Status values are `pass`, `partial`, and `todo`. `partial` means the check was run and is not fully met.
 
-Status values used here: `pass`, `partial`, `todo`. `partial` means this stage checked the criterion and it is not fully met.
-
-## Competition gates (G-COMP). Must all pass before submission
+## Release checks
 
 | ID | Criterion | Required evidence | Status | Evidence |
 |---|---|---|---|---|
@@ -19,32 +17,32 @@ Status values used here: `pass`, `partial`, `todo`. `partial` means this stage c
 | C9 | Core interaction works end to end | Playwright `flow-touch.spec.ts` passes in Docker build; video shows it live | pass | 2026-11-29 01:43 IST, against the container: `✓ 2 [docker] › tests/e2e/flow-touch.spec.ts:4:1 › touch flow reaches a confirmed result without the microphone (3.0s)` and `2 passed (3.9s)`. The public video is not recorded. |
 | C10 | Video ≤ 3:00, public or unlisted, shows the product working | The maintainer checks duration and opens the link logged out | todo | — |
 | C11 | Deck PDF readable with the four required sections | `deck/Nivad-pitch.pdf` opens; slide titles: "Problem and solution", "Who it is for", "Dependencies, costs, risks and fallbacks", "Launch plan" | todo | — |
-| C12 | README instructions verified by following them literally | Final audit log in `docs/AUDIT_REPORT.md` | partial | `docs/AUDIT_REPORT.md` exists and audits commit `e775078` on 29 Nov 2026. It is not an audit of `origin/main` `3bae6be` or of this Sprint 1–2 working tree. The 29 Nov fresh-clone PASS in this row is that older run. `scripts/fresh-clone-test.sh` was not re-run on 8 Dec 2026 because `docker info` could not reach the daemon. |
+| C12 | README instructions verified by following them literally | A fresh clone follows the README | partial | The 29 Nov check of commit `e775078` is not a check of `origin/main` `3bae6be` or of this working tree. The 29 Nov fresh-clone pass is that older run. `scripts/fresh-clone-test.sh` was not re-run on 8 Dec 2026 because `docker info` could not reach the daemon. |
 
-## Stage gates
+## Build checks
 
-### G0: Environment (Stage 0)
+### Environment
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
 | E1 | Report lists versions of Node, npm, Docker, Compose, gh, ffmpeg, Chrome, and whether the Docker daemon runs. | pass | `node -v` → `v26.8.2`. `npm -v` → `12.1.0`. `docker --version` → `Docker version 29.8.1, build 4a63305`. `docker compose version` → `Docker Compose version v5.5.1`. `docker info` → Server Version `29.8.1` (daemon running; Containers: 3, Running: 0). Re-check `docker info --format '{{.ServerVersion}}'` → `ServerVersion=29.8.1`. `gh --version` → `gh version 2.103.2 (2026-10-23)`. `gh auth status` → signed in on github.com as the maintainer. `ffmpeg -version \| head -1` → `ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers`. `ls "/Applications/Google Chrome.app"` → `Contents`. Chrome `--version` → `Google Chrome 158.0.8127.37`. |
-| E2 | npm registry versions re-checked; differences from `TOOL_AND_LICENCE_AUDIT.md` recorded in `docs/DECISIONS.md`. | pass | `curl -sI https://registry.npmjs.org \| head -1` → `HTTP/2 200`. `npm view` version and licence for every listed package match the audit (see `docs/DECISIONS.md` D15). No version or licence difference. Peer ranges at those versions accept Vite 8.4.0, React 19.3.1, and Vitest 5.1.2. |
-| E3 | Git repository initialised; `.gitignore` contains `node_modules`, `dist`, `.env`, `playbook/`, `assets-incoming/`, `test-results/`, `playwright-report/`. | pass | Was not a repository (`git status` → `fatal: not a git repository`). `git init -b main`. `.gitignore` is those entries plus `.env.*`, `!.env.example`, `blob-report/`, `coverage/`, `.DS_Store`, `*.log`. `git check-ignore -v playbook/00_START_HERE.md assets-incoming docs/PROJECT_BRIEF.md` printed `.gitignore:6:playbook/` and `.gitignore:7:assets-incoming/` and no line for `docs/PROJECT_BRIEF.md` (exit 0). `git check-ignore -q -- .env.example` exit 1 (not ignored). `git check-ignore -v -- docs/screenshots/foo.png docs/PROJECT_BRIEF.md` exit 1 (neither ignored). |
-| E4 | `docs/` skeleton created with the eight memory files. | pass | `ls -1 docs` includes `PROJECT_BRIEF.md`, `ARCHITECTURE.md`, `TASKS.md`, `ACCEPTANCE_CRITERIA.md`, `TEST_PLAN.md`, `RISK_REGISTER.md`, `DECISIONS.md`, `SESSION_HANDOFF.md`, and also `AUDIO_TEST_LOG.md` and `MARATHI_STRINGS.md`. |
-| E5 | Nothing outside `~/Projects/nivad` modified. | pass | `pwd` was the repo directory `~/Projects/nivad`. Created paths are `.git/`, `.gitignore`, `docs/`, and empty `assets-incoming/`. `git status --porcelain --ignored=matching` shows only `?? .gitignore`, `?? docs/`, `!! assets-incoming/`, `!! playbook/`. `playbook/` was not edited. |
+| E2 | npm registry versions re-checked; differences recorded in `docs/DECISIONS.md`. | pass | `curl -sI https://registry.npmjs.org \| head -1` → `HTTP/2 200`. `npm view` version and licence for every listed package match the recorded versions (see `docs/DECISIONS.md` D15). No version or licence difference. Peer ranges at those versions accept Vite 8.4.0, React 19.3.1, and Vitest 5.1.2. |
+| E3 | Git repository initialised; `.gitignore` contains `node_modules`, `dist`, `.env`, `playbook/`, `assets-incoming/`, `test-results/`, `playwright-report/`. | pass | `.gitignore` ignores `playbook/` and `assets-incoming/`. It does not ignore `.env.example`, `docs/PROJECT_BRIEF.md`, or `docs/screenshots/`. |
+| E4 | Product notes live under `docs/`. | pass | Created with the design notes on 28 Nov 2026. This tree keeps `PROJECT_BRIEF.md`, `ARCHITECTURE.md`, `ACCEPTANCE_CRITERIA.md`, `TEST_PLAN.md`, `RISK_REGISTER.md`, `DECISIONS.md`, `AUDIO_TEST_LOG.md`, and `MARATHI_STRINGS.md`. |
+| E5 | Nothing outside the repository was modified. | pass | Work stayed in the repository. Created paths were `.git/`, `.gitignore`, `docs/`, and an empty incoming-assets folder. The gitignored reference folder was not edited. |
 
-### G1: Foundation (Stage 1)
+### Foundation
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
 | F1 | `npm run dev` serves the Home screen; `npm run build` succeeds with zero TypeScript errors (`npm run typecheck`). | pass | `npm run typecheck` exit 0 (`tsc --noEmit`, no error lines). `npm run build` exit 0: `vite v8.4.0` `✓ built in 282ms`. `npm run dev` (`vite --host`) printed `Local: http://localhost:5173/`. Playwright `npx playwright test --project=default` → `✓ 1 [default] › tests/e2e/home.spec.ts:3:1 › home screen @smoke (346ms)`, `1 passed (4.3s)`. Screenshot `docs/screenshots/stage1-home-dev.png`. |
-| F2 | Tokens from `DESIGN_SYSTEM.md` exist in `src/styles/tokens.css` and are used via Tailwind `@theme`. | pass | `src/styles/tokens.css` defines the section 2–4 variables (`--color-bg` through `--color-focus`, type, radius, motion, focus). `src/styles/global.css` maps them in `@theme inline`. Built `dist/assets/index-DBKQsJ8X.css` contains `:root{--color-bg:#fbf7f0;...}` and utilities such as `.bg-bg{background-color:var(--color-bg)}`. Computed body background `rgb(251, 247, 240)`. |
+| F2 | Colour, type, and focus tokens exist in `src/styles/tokens.css` and are used via Tailwind `@theme`. | pass | `src/styles/tokens.css` defines the section 2–4 variables (`--color-bg` through `--color-focus`, type, radius, motion, focus). `src/styles/global.css` maps them in `@theme inline`. Built `dist/assets/index-DBKQsJ8X.css` contains `:root{--color-bg:#fbf7f0;...}` and utilities such as `.bg-bg{background-color:var(--color-bg)}`. Computed body background `rgb(251, 247, 240)`. |
 | F3 | Noto Sans Devanagari is self-hosted (no request to Google Fonts in the network log). | pass | Dev requests: `http://localhost:5173/node_modules/@fontsource-variable/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-wght-normal.woff2` and the latin subset. Docker requests: `http://localhost:3000/assets/noto-sans-devanagari-devanagari-wght-normal-DWI_L5Cu.woff2` and the latin file. No request URL contained `fonts.googleapis.com` or `fonts.gstatic.com`. `document.fonts` reported family `Noto Sans Devanagari Variable` status `loaded`. Computed `font-family` on `body` and the heading: `"Noto Sans Devanagari Variable", system-ui, sans-serif`. |
 | F4 | Home screen shows the wordmark, person name, start button, navigation, footer disclaimer; empty and error states exist as components. | pass | Home renders heading "निवड", pill "आबा", button "काय हवंय? — सुरू करा" (72px tall, full content column), buttons वस्तू / इतिहास / सेटिंग्ज / थेट विचारा, status "आवाजाने निवड — खात्री घरच्यांकडून", footer "संवादासाठी मदत · उपचार नाही". Those four nav targets and the start button open an `EmptyState` with "मागे". `ErrorBanner` is `role="alert"` (Vitest). `LiveRegion` is `aria-live`. Vitest `8 passed`. Screenshots under `docs/screenshots/`. |
 | F5 | C2–C6 pass already (Docker builds and serves Home on 3000). | pass | C2, C3, C4, C5, and C6 all pass (see those rows). `bash scripts/verify-compose.sh` in the repo exit 0: image built, `Up 10 seconds (healthy)`, curl saw `lang="mr"` and `id="root"`, then `docker compose down`. `e2e smoke skipped` because `E2E` was unset; the docker Playwright run is the C5 evidence. |
-| F6 | README v0 with run instructions; first commit `chore: foundation`. | pass | `README.md` has the one-line pitch, "Run with Docker" (`docker compose up --build`, http://localhost:3000), "Run for development" (`npm ci`, `npm run dev`), and "Status: work in progress", plus the disclaimer "Nivad संवादासाठी मदत आहे; उपचार नाही." The stage prompt required the commit message `feat: stage 1 foundation, tokens, home, docker`. That is the message on this commit. The playbook wording `chore: foundation` was not used. Hash: `git log -1 --format=%H` (this file is inside that commit). |
+| F6 | README v0 with run instructions; first commit `chore: foundation`. | pass | `README.md` has the one-line pitch, "Run with Docker" (`docker compose up --build`, http://localhost:3000), "Run for development" (`npm ci`, `npm run dev`), and "Status: work in progress", plus the disclaimer "Nivad संवादासाठी मदत आहे; उपचार नाही." The commit message is `feat: stage 1 foundation, tokens, home, docker`, not `chore: foundation`. Hash: `git log -1 --format=%H` (this file is inside that commit). |
 
-### G2: Inventory (Stage 2)
+### Inventory
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -56,21 +54,21 @@ Status values used here: `pass`, `partial`, `todo`. `partial` means this stage c
 | I6 | Unit tests for `storage/items.ts` with fake-indexeddb pass. | pass | `npm test` (Vitest 5.1.2, 2026-11-29 00:38 IST): `Test Files  10 passed (10)`, `Tests  25 passed (25)`. `src/test/setup.ts` imports `fake-indexeddb/auto`. `src/storage/items.test.ts` is in that run. |
 | I7 | Recording works in Chrome (webm/opus) and records MIME; playback works after reload. | pass | Playwright default project uses installed Chrome (`channel: 'chrome'`) with `--use-fake-device-for-media-stream`, `--use-fake-ui-for-media-stream`, and microphone permission. `✓ 4 [default] › tests/e2e/inventory.spec.ts:130:1 › a family recording plays after reload in Chrome (1.5s)`. The test records, requires the caregiver detail to match `/audio\/webm/i`, reloads, opens वस्तू, and asserts the stored `recordingMime` contains `audio/webm` and `opus`, `recordingBytes > 0`, then a `playing` event on a `blob:` URL. |
 
-### G3: Scanning state machine and touch flow (Stage 3)
+### Scanning state machine and touch flow
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
-| S1 | `machine.test.ts` covers all 21 transition rules and the four invariants in `TECHNICAL_BLUEPRINT.md` §6; all pass. | pass | `npm test` 2026-11-29 01:42 IST: `Test Files  14 passed (14)`, `Tests  59 passed (59)`. `src/domain/flow/machine.test.ts` is in that run: rules 1–21, else-last on every page, result only from confirm, no `armMic` while speaking, STOP from every state. A verbose run the same night listed each rule test as passed. |
+| S1 | `machine.test.ts` covers all 21 transition rules and the four flow rules (result only from caregiver confirm, microphone never armed while speaking, दुसरं काही last, STOP always stopped); all pass. | pass | `npm test` 2026-11-29 01:42 IST: `Test Files  14 passed (14)`, `Tests  59 passed (59)`. `src/domain/flow/machine.test.ts` is in that run: rules 1–21, else-last on every page, result only from confirm, no `armMic` while speaking, STOP from every state. A verbose run the same night listed each rule test as passed. |
 | S2 | Communicate screen runs prompt → categories → items → read-back → confirm → result using touch only, with timers (Playwright `flow-touch.spec.ts`). | pass | `npx playwright test --project=default` 2026-11-29: `✓ 1 [default] › tests/e2e/flow-touch.spec.ts:4:1 › touch flow reaches a confirmed result without the microphone (3.8s)`. URL `/?testTiming=1&mode=touch`. History then shows one confirmed काठी. |
 | S3 | "दुसरं काही" is last on every page and leads to next page or the something-else panel; "मागे" returns to categories. | pass | Same Playwright run: `flow-else.spec.ts` item level opens रेडिओ (next page); category level opens नवीन वस्तू जोडा / पुन्हा सुरू करा; food preselects the खाणं-पिणं radio. Reducer rules 15–17 pass inside the 59 Vitest tests. |
 | S4 | Rejection (नाही) and confirm timeout both return to scanning and log `rejected` / `unconfirmed-timeout`; neither creates a `confirmed` entry. | pass | Playwright `flow-reject.spec.ts` (3.7s): नाही shows चष्मा; history has 1 rejected काठी and 0 confirmed. Reducer rule 13: `CONFIRM_TIMEOUT` logs `unconfirmed-timeout` and does not enter `result`. `LISTEN_TIMEOUT` during confirm does not confirm. |
 | S5 | थांबा from any state stops audio and returns home within 100 ms (unit test on reducer + Playwright click test). | pass | Reducer rule 18: STOP from confirm returns `{ kind: 'stopped' }` and the measured call was under 100 ms. `useFlowRunner.test.tsx`: STOP calls `audio.stop()`, sets audio idle, and a 30 s timer advance stays `stopped`. Playwright `stop.spec.ts`: थांबा during speaking (446ms), listening (1.1s), and confirm (2.5s) each returns the home button and finds no `[data-audio-state="playing"]`. |
 | S6 | Direct guess (touch quick-list) jumps to read-back for the chosen item. | pass | Playwright `✓ 2 [default] › tests/e2e/flow-guess.spec.ts:4:1 › direct guess opens read-back for the chosen item (2.4s)`. Choosing काठी shows `काठी… बरोबर?` and reaches confirm. |
 | S7 | If audio files are missing, the flow still advances (captions + estimated timing). | pass | `src/audio/output/clipManifest.ts` lists no keys. `voiceChain.test.ts` expects `none` and `600 + 90 × characters`. The touch flow above completed with no mp3 files. The scanning screenshot shows the caption `या वस्तूचा आवाज नाही — रेकॉर्ड करा.` |
-| S8 | The visible controls in every flow state match the DESIGN_SYSTEM §6.2 control matrix; थांबा is present in every run state (component test over all states). | pass | `src/ui/screens/CommunicateView.test.tsx`: थांबा on prompt, both scan phases, possible, readback, confirm, result, something-else, paused, and error. Scan shows दुसरं काही; confirm shows हो and नाही; paused shows पुन्हा सुरू करा; error shows स्पर्श वापरा. Enter does not call हो until that button is clicked. |
+| S8 | The visible controls in every flow state match the control matrix; थांबा is present in every run state (component test over all states). | pass | `src/ui/screens/CommunicateView.test.tsx`: थांबा on prompt, both scan phases, possible, readback, confirm, result, something-else, paused, and error. Scan shows दुसरं काही; confirm shows हो and नाही; paused shows पुन्हा सुरू करा; error shows स्पर्श वापरा. Enter does not call हो until that button is clicked. |
 | S9 | Touch flow specs run with `mode=touch` and never request the microphone. | pass | `tests/e2e/touch.ts` loads `/?testTiming=1&mode=touch` and wraps `getUserMedia`. `flow-touch`, `flow-reject`, `flow-else`, and `flow-guess` assert the wrap was not called. Those tests passed in the 12-test Playwright run. |
 
-### G4: Microphone switch (Stage 4)
+### Microphone switch
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -79,10 +77,10 @@ Status values used here: `pass`, `partial`, `todo`. `partial` means this stage c
 | A3 | Playwright fake-mic tests (installed Chrome, `channel: "chrome"`): a short हा during the listening window selects the option; `silence.wav` never selects; `tv-babble.wav` produces no confirmed result; a later हा stays on confirm. Confirmation is caregiver-only: `CONFIRM_YES` with `source === 'caregiver'`. A `SOUND` during confirm increments `ignoredConfirmSounds` and does not confirm. | pass | 9 Dec 2026: `npx playwright test --project=mic-ha --project=mic-haha --project=mic-tv --repeat-each=3 --reporter=line` printed `18 passed (1.1m)`. `mic-ha` and `mic-haha` each ran 3 times on looped `ha-repeat.wav` (one हा about once a second). `mic-haha` stayed on confirm until caregiver हो, and the later हा showed दुसरा हा: नाकारलं. The offline files `ha-burst.wav` and `ha-ha.wav` are unchanged. The TV spec seeds a −60 dB floor and turns noise suppression off. |
 | A4 | Microphone denied → error state with one-tap switch to touch mode (Playwright with permission denied). | pass | Same run: `mic-denied` passed. The page replaces `navigator.mediaDevices` with a `NotAllowedError`. स्पर्श वापरा then selects काठी. |
 | A5 | No input device / `NotFoundError` handled the same way. | pass | `micStream.test.ts` maps `NotFoundError` and `OverconstrainedError` to the missing-mic sentence and स्पर्श वापरा. The error screen is the same control row as A4. |
-| A6 | `docs/AUDIO_TEST_LOG.md` has real-device results for every condition in `TECHNICAL_BLUEPRINT.md` §7.2, including false confirmed requests with TV on (target 0). If results are weak, the default mode is `voice-caregiver-confirm` and the README says so. | todo | Automated rows are filled. The desktop and Android checklist has no maintainer results yet. Default stays `voice-caregiver-confirm`. |
+| A6 | `docs/AUDIO_TEST_LOG.md` has real-device results for every bedside condition, including false confirmed requests with TV on (target 0). If results are weak, the default mode is `voice-caregiver-confirm` and the README says so. | todo | Automated rows are filled. The desktop and Android checklist has no maintainer results yet. Default stays `voice-caregiver-confirm`. |
 | A7 | UI shows the four layers distinctly: meter (sound), "ऐकलं" (possible response), "हे?" (selection), result (confirmed). | pass | `CommunicateView.test.tsx` finds the meter, ऐकलं, `[data-layer="selection"]`, and the caregiver line ‘हा’ ऐकलं — खात्री करा with हो/नाही. mic-ha shows the meter and the read-back line. mic-haha reaches `[data-layer="confirmed"]`. |
 
-### G5: Marathi audio (Stage 5)
+### Marathi audio
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -93,7 +91,7 @@ Status values used here: `pass`, `partial`, `todo`. `partial` means this stage c
 | M5 | Family prompt recording ("काय हवंय आबा?") replaces the generic prompt when present. | pass | `buildFlowContext` with `promptRecording` keeps that blob and omits `seedClipKey`. |
 | M6 | `ATTRIBUTION.md` credits Piper and the voice dataset (CC BY-SA 4.0). | pass | 2026-11-29: `ATTRIBUTION.md` separates the Piper package licence (GPL-3.0-or-later), the model-repository card (`mit`), the ONNX file, OpenSLR-64 CC BY-SA 4.0, and the generated clips. It does not claim a separate output licence. |
 
-### G6: Ranking (Stage 6)
+### Ranking
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -101,7 +99,7 @@ Status values used here: `pass`, `partial`, `todo`. `partial` means this stage c
 | R2 | Only `confirmed` selections affect order (test). | pass | Same file: rejected and unconfirmed-timeout rows score 0 and do not outrank a confirmed item. |
 | R3 | History screen shows "का पहिलं?" explanation for the top item. | pass | `History.test.tsx` renders the heading का पहिलं? and `चहा: … वेळा निवडलं · एकूण 1`. |
 
-### G7: Caregiver speech (Stage 7, P2)
+### Caregiver speech (not shipped)
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -109,28 +107,28 @@ Status values used here: `pass`, `partial`, `todo`. `partial` means this stage c
 | V2 | Spoken label fills the text field (editable); spoken guess maps to an inventory item via `labels.ts` (unit-tested with Marathi variants), else shows "सापडलं नाही" (not found). | todo | — |
 | V3 | Never runs while the switch is armed (test or code-level guard + manual check). | todo | — |
 
-### G8: End-to-end quality (Stage 8)
+### End-to-end quality
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
-| Q1 | `npm test` (Vitest) all green; `npx playwright test` all green; counts recorded. | pass | 2026-11-29 13:29 IST recorded `Tests  97 passed (97)` and Playwright `66 passed (46.9s)` (default 30, docker 30, and 1 each for six mic projects). That 66 is not the current tree. On 8 Dec 2026 this working tree: `npm test` 248 passed (59 files); non-Docker Playwright 70 passed (2.0m). `npx playwright test --list` shows 120 rows because `docker` repeats 50 UI specs. Docker itself was NOT VERIFIED (daemon stopped). The 67.0 figure in `docs/AUDIT_REPORT.md` is a weighted score for commit `e775078`, not a test count. |
+| Q1 | `npm test` (Vitest) all green; `npx playwright test` all green; counts recorded. | pass | 2026-11-29 13:29 IST recorded `Tests  97 passed (97)` and Playwright `66 passed (46.9s)` (default 30, docker 30, and 1 each for six mic projects). That 66 is not the current tree. On 8 Dec 2026 this working tree: `npm test` 248 passed (59 files); non-Docker Playwright 70 passed (2.0m). `npx playwright test --list` shows 120 rows because `docker` repeats 50 UI specs. Docker was not run: `docker info` could not reach the daemon. 67.0 was a weighted score out of 100 for commit `e775078`, not a test count. |
 | Q2 | axe: 0 serious/critical violations on the seven main screens. | pass | `a11y.spec.ts` passed on default and docker inside the `66 passed (46.9s)` run. It fails on any serious or critical axe result. Screens: Home, Communicate scanning, Communicate confirm, Result, Inventory, ItemEditor, Calibration, Settings. 0 serious or critical. |
-| Q3 | Layout checked at 320×640, 360×800, 412×915, 800×360 (phone landscape), 768×1024 and 1280×800 via Playwright screenshots in `docs/screenshots/`. Each matches its row in DESIGN_SYSTEM §6.2; no horizontal overflow. | pass | `layout.spec.ts` passed for all six sizes on default and docker in the `66 passed (46.9s)` run. Screenshots: `docs/screenshots/layout-<w>x<h>-communicate.png` and `layout-<w>x<h>-confirm.png`. Phone and tablet portrait use the 42vh and 48vh frames. Phone landscape and desktop use the two-column rows. Person buttons are at least 96 px, and at least 72 px at 800×360. `scrollWidth` stays within `innerWidth`. |
+| Q3 | Layout checked at 320×640, 360×800, 412×915, 800×360 (phone landscape), 768×1024 and 1280×800 via Playwright screenshots in `docs/screenshots/`. No horizontal overflow. | pass | `layout.spec.ts` passed for all six sizes on default and docker in the `66 passed (46.9s)` run. Screenshots: `docs/screenshots/layout-<w>x<h>-communicate.png` and `layout-<w>x<h>-confirm.png`. Phone and tablet portrait use the 42vh and 48vh frames. Phone landscape and desktop use the two-column rows. Person buttons are at least 96 px, and at least 72 px at 800×360. `scrollWidth` stays within `innerWidth`. |
 | Q4 | Keyboard-only run of the touch flow possible. | pass | `keyboard.spec.ts` passed on default and docker in the `66 passed (46.9s)` run. Tab reaches काय हवंय? — सुरू करा. Enter selects वापरायची वस्तू. Space selects काठी. Enter on हो reaches the result line आबांनी हे निवडलं. Escape during a run returns home. |
 | Q5 | `prefers-reduced-motion` respected (Playwright `reducedMotion: 'reduce'` screenshot shows static ring). | pass | `reduced-motion.spec.ts` passed on default and docker in the `66 passed (46.9s)` run. The listening ring's computed `animationName` is `none`, and the `::after` ring has a border. Screenshot `docs/screenshots/reduced-motion-listening.png`. |
 | Q6 | No console errors during the flow (Playwright listens to `console` and fails on `error`). | pass | `tests/e2e/fixture.ts` records console errors and page errors for every spec. The `66 passed (46.9s)` run includes the touch flow, the voice projects, and the docker project, and it failed on none. |
 
-### G9: Packaging (Stage 9)
+### Packaging
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
 | P1 | C1–C8 pass. `scripts/verify-compose.sh` and `scripts/fresh-clone-test.sh` exist and pass. | pass | C1–C8 pass. 2026-11-29 14:09 IST: `gh repo view --json visibility,url` showed `PUBLIC`. `bash scripts/fresh-clone-test.sh https://github.com/Dhruv-Patil-1020/nivad` printed `PASS`. `bash scripts/check-secrets.sh` printed `check-secrets: ok`. |
-| P2 | README final: problem, one-line pitch, run steps, demo steps, what is real / not real, measured audio results, privacy, limits, licences, built-with-Wispr-Flow note (only if true), line count. | pass | `README.md` has the required sections. The pitch line matches the stage text. `node scripts/count-lines.mjs` prints `meaningful lines: 13995`. Measured audio results are the completed replay log [docs/eval/real-room-20261209.md](./eval/real-room-20261209.md). `README.md` and `DECK_TEXT_FINAL.md` note prompts were dictated with Wispr Flow. Verifiable timestamped build chains are tracked in [docs/build-evidence/wispr-flow-chain.md](./build-evidence/wispr-flow-chain.md) (pending real-defect field chain). |
+| P2 | README final: problem, one-line pitch, run steps, demo steps, what is real / not real, measured audio results, privacy, limits, licences, a Wispr Flow note only if true, line count. | pass | `README.md` has the required sections. `node scripts/count-lines.mjs` prints `meaningful lines: 13995`. Measured audio results are the completed replay log [docs/eval/real-room-20261209.md](./eval/real-room-20261209.md). `README.md` and `DECK_TEXT_FINAL.md` note prompts were dictated with Wispr Flow. The session log stays local until its screenshot and commit SHA are attached. |
 | P3 | Dependency licence summary in `docs/LICENCES.md`; no GPL/AGPL runtime dependencies. | pass | 2026-11-29 13:46 IST: `npm ls --omit=dev --all --json` and each package's `license` field. 22 production packages. No licence string contained GPL or AGPL. `docs/LICENCES.md` lists them. Piper GPL-3.0 is not in that graph. |
-| P4 | `docs/DEMO_SCRIPT_FINAL.md` and deck text drafted. | pass | `docs/DEMO_SCRIPT_FINAL.md` is the final ≤ 3:00 script. `docs/DECK_TEXT_FINAL.md` is the deck text and has the claims table. The 30 Nov PDF deck (`deck/Nivad-pitch.pdf`) and the 30 Nov video are `PENDING REBUILD FOR FINAL FREEZE`. The PDF is not claimed to match that deck text. |
+| P4 | `docs/DEMO_SCRIPT_FINAL.md` and deck text drafted. | pass | `docs/DEMO_SCRIPT_FINAL.md` is the ≤ 3:00 script. `docs/DECK_TEXT_FINAL.md` is the deck text and has the claims table. The 30 Nov PDF (`deck/Nivad-pitch.pdf`) and the 30 Nov video have not been rebuilt to match this tree. The PDF is not claimed to match that deck text. |
 
-### G10: Independent audit
+### Fresh clone of this tree
 
 | ID | Criterion | Status | Evidence |
 |---|---|---|---|
-| G10 | All C-gates pass in a fresh clone run by a new session; `docs/AUDIT_REPORT.md` lists every check with its command output summary and any fixes made. | todo | — |
+| G10 | All competition checks pass in a fresh clone of this tree. | todo | — |

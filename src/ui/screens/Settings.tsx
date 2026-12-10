@@ -19,7 +19,7 @@ import type { PhotoSize, ResponseMode } from '../../domain/types';
 import { useSettings } from '../../hooks/useSettings';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { clearAnswerRecording, listAnswerBacks, saveAnswerRecording } from '../../storage/answerBacks';
-import { resetDemoData } from '../../storage/items';
+import { listItems, resetDemoData } from '../../storage/items';
 import { updateSettings } from '../../storage/settings';
 import { VoiceRecorder } from '../components/VoiceRecorder';
 import { setSessionTouch } from '../../storage/sessionMode';
@@ -35,25 +35,28 @@ type SettingsProps = {
   onEnroll: () => void;
 };
 
-const modes: ResponseMode[] = ['voice-caregiver-confirm', 'touch', 'caregiver'];
+const modes: ResponseMode[] = ['partner', 'touch', 'voice-caregiver-confirm'];
 
 const modeTitle: Record<ResponseMode, string> = {
   voice: mr['mode.voice'],
   'voice-caregiver-confirm': mr['mode.voice-care'],
   touch: mr['mode.touch'],
   caregiver: mr['mode.caregiver'],
+  partner: mr['mode.partner'],
 };
 
 const modeExplain: Record<ResponseMode, string> = {
   voice: mr['mode.explain.voice'],
-  'voice-caregiver-confirm': mr['mode.explain.voice-care'],
+  'voice-caregiver-confirm': `${mr['mode.explain.voice-care']} ${mr['mode.experimental']}`,
   touch: mr['mode.explain.touch'],
   caregiver: mr['mode.explain.caregiver'],
+  partner: mr['mode.explain.partner'],
 };
 
 export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps) {
   const settings = useSettings();
   const answerBacks = useLiveQuery(() => listAnswerBacks(), []) ?? [];
+  const library = useLiveQuery(() => listItems(), []) ?? [];
   const [draft, setDraft] = useState<string | null>(null);
   const [lineDraft, setLineDraft] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -143,6 +146,54 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
               </Radio>
             ))}
           </RadioGroup>
+          <h3 className="text-heading">{mr['layout.heading']}</h3>
+          <RadioGroup
+            aria-label={mr['layout.heading']}
+            value={settings.priorityLayout}
+            onChange={(value) => {
+              void patch({ priorityLayout: value === 'needs' ? 'needs' : 'preferences' });
+            }}
+            className="flex flex-col gap-3"
+          >
+            <Radio value="preferences" className="option-radio option-radio-stack">
+              <span className="text-body-lg font-[700]">{mr['layout.preferences']}</span>
+            </Radio>
+            <Radio value="needs" className="option-radio option-radio-stack">
+              <span className="text-body-lg font-[700]">{mr['layout.needs']}</span>
+            </Radio>
+          </RadioGroup>
+          <h3 className="text-heading">{mr['favorites.heading']}</h3>
+          <p className="text-caption text-ink-muted">{mr['favorites.hint']}</p>
+          <div className="flex flex-col gap-2">
+            {library.filter((item) => !item.archived).map((item) => {
+              const pinned = settings.favoriteIds.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="home-mode-choice"
+                  aria-pressed={pinned}
+                  onClick={() => {
+                    const next = pinned
+                      ? settings.favoriteIds.filter((id) => id !== item.id)
+                      : [...settings.favoriteIds, item.id].slice(0, 4);
+                    void patch({ favoriteIds: next });
+                  }}
+                >
+                  {item.labelMr}
+                </button>
+              );
+            })}
+          </div>
+          {settings.responseMode.startsWith('voice') && <>
+          <Switch isSelected={settings.callBellVoiceHoldEnabled}
+            onChange={(selected) => void patch({ callBellVoiceHoldEnabled: selected })} className="switch-row">
+            <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
+            <span className="flex flex-col">
+              <span>{mr['settings.callbell.voiceHold']}</span>
+              <span className="text-caption text-ink-muted">{mr['settings.callbell.voiceHoldHint']}</span>
+            </span>
+          </Switch>
           <Slider
             aria-label={mr['settings.listen']}
             minValue={2000}
@@ -202,6 +253,7 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
             </span>
             <span>{mr['settings.personal']}</span>
           </Switch>
+          </>}
         </section>
         <section className="support-card settings-group">
           <RadioGroup
@@ -233,19 +285,6 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
           </RadioGroup>
         </section>
         <section className="support-card settings-group">
-          <Switch
-            isSelected={settings.callBellVoiceHoldEnabled}
-            onChange={(selected) => void patch({ callBellVoiceHoldEnabled: selected })}
-            className="switch-row"
-          >
-            <span className="switch-track" aria-hidden="true">
-              <span className="switch-thumb" />
-            </span>
-            <span className="flex flex-col">
-              <span>{mr['settings.callbell.voiceHold']}</span>
-              <span className="text-caption text-ink-muted">{mr['settings.callbell.voiceHoldHint']}</span>
-            </span>
-          </Switch>
           <Switch
             isSelected={settings.badDayMode}
             onChange={(selected) => void patch({ badDayMode: selected })}
@@ -287,12 +326,14 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
               )
             }
           />
+          {settings.responseMode.startsWith('voice') && <>
           <BigButton variant="secondary" onPress={onCalibrate}>
             {mr['settings.recalibrate']}
           </BigButton>
           <BigButton variant="secondary" onPress={onEnroll}>
             {mr['settings.enroll']}
           </BigButton>
+          </>}
         </section>
         <DataCare />
         <BigButton variant="secondary" onPress={() => setConfirming(true)}>

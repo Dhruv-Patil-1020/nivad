@@ -17,12 +17,12 @@ beforeEach(async () => {
 });
 
 describe('settings', () => {
-  it('returns the blueprint defaults before anything is saved', async () => {
+  it('returns the shipped defaults before anything is saved', async () => {
     await expect(getSettings()).resolves.toMatchObject({
       id: 'settings',
       personName: 'आबा',
-      resultLine: 'आबांनी हे निवडलं',
-      responseMode: 'voice-caregiver-confirm',
+      resultLine: 'निवड नोंदवली',
+      responseMode: 'partner',
       listenMs: 3500,
       cycles: 2,
       itemsPerPage: 4,
@@ -33,6 +33,8 @@ describe('settings', () => {
       callBellLongPressOnly: true,
       callBellVoiceHoldEnabled: false,
       resultLineCustomized: false,
+      personalCheckEnabled: false,
+      yamnetEnabled: true,
     });
   });
 
@@ -72,7 +74,7 @@ describe('settings', () => {
     expect((await getSettings()).callBellVoiceHoldEnabled).toBe(true);
   });
 
-  it('migrates a pre-editor आबांनी हे निवडलं row to the stored name and follows a later rename', async () => {
+  it('migrates a pre-editor निवड नोंदवली row to the stored name and follows a later rename', async () => {
     await db.settings.put(
       withoutVoiceOptIn({
         ...defaultSettings,
@@ -82,12 +84,12 @@ describe('settings', () => {
     );
     const migrated = await getSettings();
     expect(migrated.personName).toBe('आई');
-    expect(migrated.resultLine).toBe('आई यांनी हे निवडलं');
+    expect(migrated.resultLine).toBe('आई · निवड नोंदवली');
     expect(migrated.resultLineCustomized).toBe(false);
     await updateSettings({ personName: 'मुलगा' });
     const renamed = await getSettings();
     expect(renamed.personName).toBe('मुलगा');
-    expect(renamed.resultLine).toBe('मुलगा यांनी हे निवडलं');
+    expect(renamed.resultLine).toBe('मुलगा · निवड नोंदवली');
     expect(renamed.resultLineCustomized).toBe(false);
   });
 

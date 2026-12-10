@@ -2,8 +2,8 @@ import Dexie, { type EntityTable } from 'dexie';
 import type { AnswerBackClip, EnrollmentRecord, Item, RunTrace, Selection, Settings, TodayCard } from '../domain/types';
 
 /**
- * IndexedDB keys cannot be booleans. `archived` is stored as 0 or 1 so the
- * blueprint index exists, and items.ts converts it back to boolean.
+ * IndexedDB keys cannot be booleans. `archived` is stored as 0 or 1 so it
+ * can be indexed, and items.ts converts it back to boolean.
  */
 export type StoredItem = Omit<Item, 'archived'> & { archived: 0 | 1 };
 

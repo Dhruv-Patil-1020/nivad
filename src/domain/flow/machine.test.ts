@@ -6,7 +6,7 @@ import { effectsFor, initialState, reduce, timerKey } from './machine';
 import { allPages, buildFlowContext, pageOptions } from './options';
 import { announcementFor, controlsFor, currentOption, keyAction, progress, readbackLine } from './selectors';
 import { readRunOverride } from './testOverride';
-import { estimateMs } from './timing';
+import { listenWindowId } from './vocalGate';
 
 function makeItem(id: string, categoryId: CategoryId, order: number, labelMr: string): Item {
   return {
@@ -193,11 +193,8 @@ describe('flow reducer rules 1–21', () => {
       ignoredConfirmSounds: 0,
       option: { id: 'stick' },
     });
-    expect(effectsFor(confirm, touch)).toContainEqual({
-      type: 'timer',
-      ms: 5000,
-      event: { type: 'CONFIRM_TIMEOUT' },
-    });
+    expect(effectsFor(confirm, touch).some((effect) => effect.type === 'timer')).toBe(false);
+    expect(effectsFor(confirm, touch).some((effect) => effect.type === 'armMic')).toBe(false);
   });
 
   it('rule 10: a sound during confirm never confirms, and each extra हा is counted', () => {
@@ -212,14 +209,11 @@ describe('flow reducer rules 1–21', () => {
 
     const waiting = confirmState(caregiverConfirm);
     const heard = step(waiting, { type: 'SOUND' }, caregiverConfirm);
-    expect(effectsFor(heard, caregiverConfirm).some((effect) => effect.type === 'armMic')).toBe(true);
-    expect(effectsFor(heard, caregiverConfirm).some((effect) => effect.type === 'disarmMic')).toBe(false);
+    expect(effectsFor(heard, caregiverConfirm).some((effect) => effect.type === 'armMic')).toBe(false);
+    expect(effectsFor(heard, caregiverConfirm).some((effect) => effect.type === 'disarmMic')).toBe(true);
     expect(step(waiting, { type: 'LISTEN_TIMEOUT' }, caregiverConfirm)).toBe(waiting);
     const timed = step(waiting, { type: 'CONFIRM_TIMEOUT' }, caregiverConfirm);
-    expect(timed.kind).not.toBe('result');
-    expect(timed).toMatchObject({
-      pendingLog: { outcome: 'unconfirmed-timeout', itemId: 'stick' },
-    });
+    expect(timed).toBe(waiting);
   });
 
   it('rule 11: only caregiver हो confirms; voice and touch हो do nothing', () => {
@@ -253,19 +247,12 @@ describe('flow reducer rules 1–21', () => {
     expect(logOf(next)?.type === 'log' && logOf(next)).not.toMatchObject({ selection: { outcome: 'confirmed' } });
   });
 
-  it('rule 13: confirm timeout logs unconfirmed-timeout and is not a yes', () => {
+  it('rule 13: an unresolved confirm waits, and STOP still leaves it', () => {
     const confirm = confirmState();
     expect(step(confirm, { type: 'LISTEN_TIMEOUT' })).toBe(confirm);
-    const next = step(confirm, { type: 'CONFIRM_TIMEOUT' });
-    expect(next).toMatchObject({
-      kind: 'scan',
-      phase: 'speaking',
-      index: 1,
-      notice: 'timeout',
-      pendingLog: { outcome: 'unconfirmed-timeout', method: 'touch', itemId: 'stick' },
-    });
-    expect(next.kind).not.toBe('result');
-    expect(logOf(next)).toMatchObject({ type: 'log', selection: { outcome: 'unconfirmed-timeout' } });
+    expect(step(confirm, { type: 'CONFIRM_TIMEOUT' })).toBe(confirm);
+    expect(effectsFor(confirm, touch).some((effect) => effect.type === 'timer')).toBe(false);
+    expect(step(confirm, { type: 'STOP' })).toEqual({ kind: 'stopped' });
   });
 
   it('rule 14: sustained noise does not select, and the third one suggests touch', () => {
@@ -340,17 +327,16 @@ describe('flow reducer rules 1–21', () => {
     expect(failed).toMatchObject({ kind: 'scan', phase: 'speaking', audioFailed: true, index: 0 });
     const effects = effectsFor(failed, touch);
     expect(effects.some((effect) => effect.type === 'play')).toBe(false);
-    expect(effects).toContainEqual({
-      type: 'timer',
-      ms: estimateMs(mr['cat.urgent']),
-      event: { type: 'CLIP_ENDED' },
-    });
-    expect(step(failed, { type: 'CLIP_ENDED' })).toMatchObject({ kind: 'scan', phase: 'listening', audioFailed: false });
+    expect(effects.some((effect) => effect.type === 'timer')).toBe(false);
+    expect(effects.some((effect) => effect.type === 'disarmMic')).toBe(true);
+    expect(controlsFor(failed).retry).toBe(true);
+    expect(controlsFor(failed).useTouch).toBe(true);
+    expect(step(failed, { type: 'RETRY_CLIP' })).toMatchObject({ kind: 'scan', phase: 'speaking', audioFailed: false });
     const prompt = step(step(initialState, { type: 'START' }), { type: 'AUDIO_ERROR', reason: 'decode' });
-    expect(step(prompt, { type: 'CLIP_ENDED' }).kind).toBe('scan');
+    expect(step(prompt, { type: 'CLIP_ENDED' })).toBe(prompt);
   });
 
-  it('rule 21: result plays the item clip and the category clip once, and restart returns to the prompt', () => {
+  it('rule 21: result plays the item clip and the recorded-selection clip once, and restart returns to the prompt', () => {
     const result = step(confirmState(), { type: 'CONFIRM_YES', source: 'caregiver' });
     expect(result).toMatchObject({ kind: 'result', play: 'item' });
     expect(effectsFor(result, touch)).toEqual(
@@ -363,12 +349,12 @@ describe('flow reducer rules 1–21', () => {
       ]),
     );
     const category = step(result, { type: 'CLIP_ENDED' });
-    expect(category).toMatchObject({ kind: 'result', play: 'category', resultClipKey: 'clip.want' });
+    expect(category).toMatchObject({ kind: 'result', play: 'category', resultClipKey: 'result.line' });
     expect(effectsFor(category, touch).some((effect) => effect.type === 'log')).toBe(false);
     expect(effectsFor(category, touch)).toContainEqual({
       type: 'play',
-      clip: { seedClipKey: 'clip.want' },
-      labelMr: mr['clip.want'],
+      clip: { seedClipKey: 'result.line' },
+      labelMr: mr['result.line'],
     });
     const done = step(category, { type: 'CLIP_ENDED' });
     expect(done).toMatchObject({ kind: 'result', play: 'done' });
@@ -378,7 +364,7 @@ describe('flow reducer rules 1–21', () => {
   });
 });
 
-describe('sprint 2 read-back, silence, bad day, and the call bell', () => {
+describe('read-back, silence, bad day, and the call bell', () => {
   it('plays the item clip and then बरोबर? on read-back when a clip exists', () => {
     const readback = step(step(itemSpeaking(), { type: 'TOUCH_SELECT', optionId: 'stick' }), { type: 'CLIP_ENDED' });
     const play = effectsFor(readback, touch).find((effect) => effect.type === 'play');
@@ -420,12 +406,9 @@ describe('sprint 2 read-back, silence, bad day, and the call bell', () => {
       badDayMode: true,
     });
     expect(quiet.listenMs).toBe(4500);
-    expect(quiet.rootOptions.map((option) => option.labelMr)).toEqual([
-      'तातडीचं',
-      'पाणी',
-      'बाथरूम',
-      'घरच्यांना बोलवा',
-    ]);
+    expect(quiet.rootOptions.map((option) => option.labelMr)).toEqual(['तातडीचं', 'पाणी', 'बाथरूम']);
+    expect(quiet.unvoiced?.map((option) => option.labelMr)).toEqual(['घरच्यांना बोलवा']);
+    expect(quiet.unvoiced?.[0]?.clip).toEqual({});
     const listening = categoryListening(quiet);
     expect(effectsFor(listening, quiet)).toContainEqual({
       type: 'timer',
@@ -526,18 +509,19 @@ describe('sprint 2 read-back, silence, bad day, and the call bell', () => {
     });
     expect(empty.rootOptions.map((option) => option.labelMr)).toEqual([
       mr['cat.urgent'],
-      mr['cat.today'],
-      mr['cat.heard'],
-      mr['cat.body'],
-      mr['cat.needs'],
-      mr['cat.person'],
+      mr['domain.people'],
+      mr['domain.activities'],
+      mr['domain.feelings'],
+      mr['domain.household'],
+      mr['domain.needs'],
+      mr['domain.say'],
       mr['cat.else'],
     ]);
     const opened = step(step(initialState, { type: 'START' }, empty), { type: 'OPEN_CATEGORY', categoryId: 'body' }, empty);
     expect(opened.kind).toBe('scan');
     if (opened.kind !== 'scan') return;
     const labels = pageOptions(empty, opened.level, opened.categoryIndex, opened.page).map((option) => option.labelMr);
-    expect(labels).toContain(mr['empty.category']);
+    expect(labels).not.toContain(mr['empty.category']);
     expect(labels).toContain(mr['confirm.back']);
     expect(labels).toContain(mr['cat.else']);
     expect(controlsFor(opened).stop).toBe(true);
@@ -610,14 +594,15 @@ describe('sprint 2 read-back, silence, bad day, and the call bell', () => {
   });
 });
 
-describe('flow invariants', () => {
+describe('flow rules', () => {
   it('puts दुसरं काही last on every page', () => {
     expect(touch.categories.map((category) => category.option.id)).toEqual([
-      'today',
-      'heard',
-      'body',
-      'needs',
       'person',
+      'activities',
+      'body',
+      'today',
+      'needs',
+      'say',
     ]);
     for (const page of allPages(touch)) {
       expect(page.length).toBeGreaterThan(0);
@@ -690,13 +675,44 @@ describe('flow invariants', () => {
           (next.kind === 'scan' && next.phase === 'speaking');
         if (speaking) expect(armed).toBe(false);
         if (armed) {
-          expect(next.kind === 'confirm' || (next.kind === 'scan' && next.phase === 'listening')).toBe(true);
+          expect(next.kind === 'scan' && next.phase === 'listening').toBe(true);
         }
         expect(step(next, { type: 'STOP' }, voice)).toEqual({ kind: 'stopped' });
         for (const page of allPages(voice)) expect(page.at(-1)?.kind).toBe('else');
         cursor = next;
       }
     }
+  });
+});
+
+describe('pending listen window', () => {
+  it('holds the originating option, then expires without selecting the next one', () => {
+    const listening = categoryListening(voice);
+    if (listening.kind !== 'scan') throw new Error('expected scan');
+    const held = step(listening, { type: 'HOLD_PENDING', at: 1_000 }, voice);
+    expect(held).toMatchObject({
+      kind: 'scan',
+      phase: 'listening',
+      pendingDecision: true,
+      index: listening.index,
+      pendingStartedAt: 1_000,
+      pendingDeadlineAt: 1_500,
+    });
+    expect(effectsFor(held, voice)).toContainEqual({ type: 'timer', ms: 500, event: { type: 'PENDING_EXPIRED' } });
+    const optionId = pageOptions(voice, listening.level, listening.categoryIndex, listening.page)[listening.index]?.id;
+    const windowId = listenWindowId(listening);
+    const atCap = step(held, { type: 'SOUND', windowId, optionId, at: 1_500 }, voice);
+    expect(atCap.kind).toBe('possible');
+    const late = step(held, { type: 'SOUND', windowId, optionId, at: 1_501 }, voice);
+    expect(late).toBe(held);
+    const expired = step(held, { type: 'PENDING_EXPIRED', at: 1_501 }, voice);
+    expect(expired.kind === 'scan' ? expired.expiredPendingDecisions : 0).toBe(1);
+    expect(expired.kind === 'scan' ? expired.boundaryMisses ?? 0 : 0).toBe(0);
+    expect(expired.kind === 'scan' ? expired.index : -1).not.toBe(listening.index);
+    const stale = step(expired, { type: 'SOUND', windowId, optionId, at: 1_800 }, voice);
+    expect(stale).toBe(expired);
+    expect(step(expired, { type: 'PENDING_EXPIRED', at: 1_900 }, voice)).toBe(expired);
+    expect(step(held, { type: 'STOP' }, voice)).toEqual({ kind: 'stopped' });
   });
 });
 
@@ -715,11 +731,11 @@ describe('selectors and the test override', () => {
     const confirm = confirmState();
     expect(controlsFor(confirm)).toMatchObject({ yes: true, no: true, stop: true, somethingElse: false });
     expect(announcementFor(confirm, touch, mr['result.line']).text).toContain(readbackLine('काठी'));
-    expect(announcementFor(confirm, touch, mr['result.line']).text).toContain(mr['confirm.choose']);
+    expect(announcementFor(confirm, touch, mr['result.line']).text).toContain(mr['confirm.family']);
     const heard = step(confirmState(caregiverConfirm), { type: 'SOUND' }, caregiverConfirm);
     const heardLine = announcementFor(heard, caregiverConfirm, mr['result.line']).text;
-    expect(heardLine).toContain('दुसरा हा: नाकारलं');
-    expect(heardLine).toContain(mr['confirm.heard-ha']);
+    expect(heardLine).toContain(mr['confirm.family']);
+    expect(heardLine).not.toContain(mr['confirm.heard-ha']);
     expect(keyAction('Enter', confirm, false, false)).toBe('ignore');
     expect(keyAction(' ', speaking, false, false)).toBe('select');
     expect(keyAction('Enter', speaking, false, true)).toBe('ignore');
@@ -733,12 +749,30 @@ describe('selectors and the test override', () => {
       clipCapMs: 300,
       listenMs: 2500,
       mode: 'touch',
-      cascade: false,
     });
-    expect(readRunOverride('?testTiming=1&cascade=1').cascade).toBe(true);
+    expect(readRunOverride('?testTiming=1&cascade=1')).not.toHaveProperty('cascade');
     expect(readRunOverride('?testTiming=1&mode=voice-caregiver-confirm').mode).toBe('voice-caregiver-confirm');
     expect(readRunOverride('?testTiming=1&mode=voice').mode).toBe('voice-caregiver-confirm');
     expect(readRunOverride('?testTiming=1&mode=nope').mode).toBeUndefined();
+  });
+
+  it('does not let testTiming or cascade select the required filter', () => {
+    const searches = [
+      '',
+      '?cascade=0',
+      '?cascade=1',
+      '?testTiming=1',
+      '?testTiming=1&mode=voice',
+      '?testTiming=1&mode=voice&cascade=0',
+      '?testTiming=1&mode=voice&cascade=1',
+      '?testTiming=1&mode=voice&audioDebug=1',
+      '?audioDebug=1',
+      '?micdebug=1',
+      '?lab=1',
+    ];
+    for (const search of searches) {
+      expect(readRunOverride(search)).not.toHaveProperty('cascade');
+    }
   });
 });
 

@@ -63,7 +63,7 @@ test('a failed noise model tells the caregiver and keeps voice from confirming',
   await page.goto('/?testTiming=1&mode=voice&cascade=1');
   await page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' }).click();
   await expect(page.locator('[data-filter="shown"]')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('आजूबाजूचा गोंगाट गाळता येत नाही. स्पर्शाने निवडा.')).toBeVisible();
+  await expect(page.locator('.filter-banner p')).toHaveText('आवाज तपासता येत नाही. स्पर्शाने निवडायला मदत करा.');
   await page.waitForTimeout(2_000);
   await expect(page.locator('[data-flow-state="confirm"]')).toHaveCount(0);
   await expect(page.locator('[data-flow-state="result"]')).toHaveCount(0);
@@ -72,15 +72,16 @@ test('a failed noise model tells the caregiver and keeps voice from confirming',
   await page.getByRole('button', { name: 'स्पर्श वापरा' }).first().click();
   await expect(page.locator('[data-filter="shown"]')).toHaveCount(0);
   await expect(page.locator('[data-response-mode="touch"]')).toBeVisible({ timeout: 5_000 });
-  await expect(page.getByRole('button', { name: 'गरजा', exact: true })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('button', { name: 'गरजा', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'माझ्या गरजा', exact: true })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'माझ्या गरजा', exact: true }).click();
   await expect(page.getByRole('button', { name: 'काठी' })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'काठी' }).click();
   await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible({ timeout: 15_000 });
   expect((await selectionRows(page)).filter((row) => row.outcome === 'confirmed')).toHaveLength(0);
   await page.getByRole('button', { name: 'हो' }).click();
   await expect(page.locator('[data-flow-state="result"]')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.result-line')).toHaveText('आबांनी हे निवडलं');
+  await expect(page.locator('[data-result="choice"]')).toHaveText('निवड नोंदवली');
+  await expect(page.locator('[data-result="affirmed"]')).toHaveText('घरच्यांनी निवडीची खात्री केली');
   const confirmed = (await selectionRows(page)).filter((row) => row.outcome === 'confirmed');
   expect(confirmed).toHaveLength(1);
   expect(confirmed[0]?.method).toBe('caregiver');
@@ -136,7 +137,7 @@ test('the degraded banner stays compact at 320×640 and keyboard touch still con
   await expect(page.locator('[data-filter="shown"]')).toHaveCount(0);
   await expectNoSeriousAxe(page);
 
-  await tabTo(page, 'गरजा');
+  await tabTo(page, 'माझ्या गरजा');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'काठी' })).toBeVisible({ timeout: 15_000 });
   await tabTo(page, 'काठी');
@@ -144,8 +145,9 @@ test('the degraded banner stays compact at 320×640 and keyboard touch still con
   await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible({ timeout: 15_000 });
   const card = page.locator('.bed-card');
   expect(await visibleHeight(card)).toBeGreaterThanOrEqual(120);
-  await tabTo(page, 'हो');
+  await tabTo(page, 'हो — बरोबर');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-flow-state="result"]')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.result-line')).toHaveText('आबांनी हे निवडलं');
+  await expect(page.locator('[data-result="choice"]')).toHaveText('निवड नोंदवली');
+  await expect(page.locator('[data-result="affirmed"]')).toHaveText('घरच्यांनी निवडीची खात्री केली');
 });

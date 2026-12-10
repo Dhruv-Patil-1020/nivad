@@ -181,13 +181,13 @@
   },
   "ans_ordered": {
     "file": "ans_ordered.mp3",
-    "text": "हो, ऑर्डर झाली आहे",
-    "ms": 1888
+    "text": "आपण याबद्दल बोलूया",
+    "ms": 1803
   },
   "ans_coming": {
     "file": "ans_coming.mp3",
-    "text": "मी लगेच येतो",
-    "ms": 1483
+    "text": "मी ऐकतोय",
+    "ms": 1248
   },
   "ans_later": {
     "file": "ans_later.mp3",
@@ -198,5 +198,155 @@
     "file": "ans_check.mp3",
     "text": "बघून सांगतो",
     "ms": 1419
+  },
+  "domain_people": {
+    "file": "domain_people.mp3",
+    "text": "माझी माणसं",
+    "ms": 1536
+  },
+  "domain_activities": {
+    "file": "domain_activities.mp3",
+    "text": "मला काय करायचंय",
+    "ms": 1632
+  },
+  "domain_feelings": {
+    "file": "domain_feelings.mp3",
+    "text": "मला कसं वाटतंय",
+    "ms": 1632
+  },
+  "domain_household": {
+    "file": "domain_household.mp3",
+    "text": "घरच्या गोष्टी",
+    "ms": 1589
+  },
+  "domain_needs": {
+    "file": "domain_needs.mp3",
+    "text": "माझ्या गरजा",
+    "ms": 1461
+  },
+  "domain_say": {
+    "file": "domain_say.mp3",
+    "text": "मला काही सांगायचंय",
+    "ms": 1803
+  },
+  "item_talk_grandson": {
+    "file": "item_talk_grandson.mp3",
+    "text": "मला नातवाशी बोलायचंय.",
+    "ms": 2123
+  },
+  "decision_prompt": {
+    "file": "decision_prompt.mp3",
+    "text": "आज संध्याकाळी काय करूया?",
+    "ms": 2027
+  },
+  "decision_none": {
+    "file": "decision_none.mp3",
+    "text": "यापैकी काही नाही",
+    "ms": 1728
+  },
+  "partner_register": {
+    "file": "partner_register.mp3",
+    "text": "ही निवड आहे",
+    "ms": 1131
+  },
+  "partner_replay": {
+    "file": "partner_replay.mp3",
+    "text": "पुन्हा ऐका",
+    "ms": 1045
+  },
+  "partner_next": {
+    "file": "partner_next.mp3",
+    "text": "पुढचा पर्याय",
+    "ms": 1259
+  },
+  "home_hello": {
+    "file": "home_hello.mp3",
+    "text": "चला, बोलूया.",
+    "ms": 1429
+  },
+  "home_ask": {
+    "file": "home_ask.mp3",
+    "text": "आज तुम्हाला काय सांगायचंय?",
+    "ms": 2144
+  },
+  "result_saved": {
+    "file": "result_saved.mp3",
+    "text": "निवड नोंदवली",
+    "ms": 1483
+  },
+  "item_talk_son": {
+    "file": "item_talk_son.mp3",
+    "text": "मला माझ्या मुलाशी बोलायचंय.",
+    "ms": 2336
+  },
+  "item_talk_daughter": {
+    "file": "item_talk_daughter.mp3",
+    "text": "मला माझ्या मुलीशी बोलायचंय.",
+    "ms": 2315
+  },
+  "item_sit_with_me": {
+    "file": "item_sit_with_me.mp3",
+    "text": "थोडं माझ्याजवळ बसा",
+    "ms": 2048
+  },
+  "item_handkerchief": {
+    "file": "item_handkerchief.mp3",
+    "text": "रुमाल",
+    "ms": 1152
+  },
+  "item_shawl": {
+    "file": "item_shawl.mp3",
+    "text": "शाल",
+    "ms": 928
+  },
+  "item_fan": {
+    "file": "item_fan.mp3",
+    "text": "पंखा",
+    "ms": 939
+  },
+  "item_light": {
+    "file": "item_light.mp3",
+    "text": "दिवा",
+    "ms": 832
+  },
+  "item_heater": {
+    "file": "item_heater.mp3",
+    "text": "हीटर",
+    "ms": 939
+  },
+  "item_tv_quiet": {
+    "file": "item_tv_quiet.mp3",
+    "text": "आवाज कमी करा",
+    "ms": 1536
+  },
+  "item_veranda": {
+    "file": "item_veranda.mp3",
+    "text": "अंगणात बसायचंय",
+    "ms": 1557
+  },
+  "item_newspaper": {
+    "file": "item_newspaper.mp3",
+    "text": "बातम्या वाचून दाखवा",
+    "ms": 1877
+  },
+  "item_evening_snack": {
+    "file": "item_evening_snack.mp3",
+    "text": "संध्याकाळचा चहा-खाऊ",
+    "ms": 2197
+  },
+  "item_medicine": {
+    "file": "item_medicine.mp3",
+    "text": "औषध",
+    "ms": 907
+  },
+  "item_uneasy": {
+    "file": "item_uneasy.mp3",
+    "text": "अस्वस्थ वाटतंय",
+    "ms": 1589
+  },
+  "item_headache": {
+    "file": "item_headache.mp3",
+    "text": "डोकं दुखतंय",
+    "ms": 1461
   }
 }

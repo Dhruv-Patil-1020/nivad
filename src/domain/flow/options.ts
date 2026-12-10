@@ -1,8 +1,10 @@
-import { categories } from '../categories';
+import { categoryById, orderedDomainCategories } from '../categories';
 import { clampCycles } from '../cycles';
+import { displayCategory, displayOrder } from '../domains';
+import { blobWithMime, recordingIsCurrent } from '../recordingBind';
 import { paginate, rankItems } from '../ranking';
 import { mr, type MarathiKey } from '../strings.mr';
-import type { CategoryId, Item, ResponseMode, Selection, TodayCard } from '../types';
+import type { CategoryId, DailyDecision, Item, PriorityLayout, ResponseMode, Selection, TodayCard } from '../types';
 import type { ClipRefs, FlowCategory, FlowContext, Option } from './events';
 
 export const ELSE_ID = 'else';
@@ -10,7 +12,10 @@ export const BACK_ID = 'back';
 export const CALL_BELL_ID = 'urgent';
 export const BAD_DAY_LISTEN_MS = 4500;
 
-export type FlowCard = Pick<TodayCard, 'id' | 'text' | 'bucket' | 'order' | 'recording'>;
+export type FlowCard = Pick<
+  TodayCard,
+  'id' | 'text' | 'bucket' | 'order' | 'recording' | 'recordingMime' | 'recordedText' | 'recordingReview'
+>;
 
 export function elseOption(): Option {
   return {
@@ -44,12 +49,16 @@ export function callBellOption(): Option {
   };
 }
 
-function categoryOption(category: (typeof categories)[number]): Option {
+function categoryOption(category: ReturnType<typeof categoryById>): Option {
   return {
     kind: 'category',
     id: category.id,
     labelMr: category.labelMr,
-    clip: { seedClipKey: `cat.${category.id}` },
+    clip: category.clipKey
+      ? { seedClipKey: category.clipKey }
+      : category.voiced
+        ? { seedClipKey: `cat.${category.id}` }
+        : {},
     icon: category.icon,
     categoryId: category.id,
     resultClipKey: category.resultClipKey,
@@ -58,8 +67,18 @@ function categoryOption(category: (typeof categories)[number]): Option {
 
 function itemOption(item: Item, resultClipKey: MarathiKey): Option {
   const clip: ClipRefs = {};
-  if (item.recording) clip.recording = item.recording;
-  if (item.seedClipKey) clip.seedClipKey = item.seedClipKey;
+  if (
+    recordingIsCurrent({
+      text: item.labelMr,
+      recording: item.recording,
+      recordedText: item.recordedText,
+      recordingReview: item.recordingReview,
+    }) &&
+    item.recording
+  ) {
+    clip.recording = blobWithMime(item.recording, item.recordingMime);
+  }
+  if (item.seedClipKey && (!item.seedClipKey.startsWith('seed.') || mr[item.seedClipKey as MarathiKey] === item.labelMr)) clip.seedClipKey = item.seedClipKey;
   const option: Option = {
     kind: 'item',
     id: item.id,
@@ -96,7 +115,17 @@ export function allPages(ctx: FlowContext): Option[][] {
 
 function cardOption(card: FlowCard, categoryId: CategoryId, resultClipKey: MarathiKey, icon: string): Option {
   const clip: ClipRefs = {};
-  if (card.recording && card.recording.size > 0) clip.recording = card.recording;
+  if (
+    recordingIsCurrent({
+      text: card.text,
+      recording: card.recording,
+      recordedText: card.recordedText,
+      recordingReview: card.recordingReview,
+    }) &&
+    card.recording
+  ) {
+    clip.recording = blobWithMime(card.recording, card.recordingMime);
+  }
   return {
     kind: 'item',
     id: card.id,
@@ -112,14 +141,6 @@ function cardOption(card: FlowCard, categoryId: CategoryId, resultClipKey: Marat
 function emptyCategoryPage(categoryId: CategoryId): Option[][] {
   const back = backOption(categoryId);
   return [[
-    {
-      kind: 'notice',
-      id: `empty.${categoryId}`,
-      labelMr: mr['empty.category'],
-      clip: {},
-      icon: 'Ellipsis',
-      categoryId,
-    },
     { ...back, labelMr: mr['confirm.back'] },
     elseOption(),
   ]];
@@ -132,12 +153,7 @@ function pagesForCards(cards: readonly FlowCard[], categoryId: CategoryId, resul
 }
 
 function heardCards(cards: readonly FlowCard[]): FlowCard[] {
-  const heard = cards.filter((card) => card.bucket === 'heard').slice().sort((a, b) => a.order - b.order);
-  if (heard.length > 0) return heard;
-  return [
-    { id: 'heard.starter.morning', text: mr['heard.starter.morning'], bucket: 'heard', order: 0 },
-    { id: 'heard.starter.visitor', text: mr['heard.starter.visitor'], bucket: 'heard', order: 1 },
-  ];
+  return cards.filter((card) => card.bucket === 'heard').slice().sort((a, b) => a.order - b.order);
 }
 
 function essentialOption(
@@ -163,22 +179,76 @@ function essentialOption(
   };
 }
 
+/**
+ * Touch-only until a clip exists whose spoken words name the family.
+ * `clip_call` says यांना बोलवा and is not that phrase, so it is not reused.
+ */
+export function badDayFamilyOption(): Option {
+  return {
+    kind: 'item',
+    id: 'bad-day.family',
+    labelMr: mr['badDay.family'],
+    clip: {},
+    icon: 'Users',
+    categoryId: 'person',
+    itemId: 'bad-day.family',
+    resultClipKey: 'clip.want',
+  };
+}
+
 function badDayOptions(items: readonly Item[]): Option[] {
   return [
     callBellOption(),
     essentialOption(items, 'seed.food.water', mr['seed.food.water'], 'needs', 'GlassWater', 'clip.want', 'bad-day.water'),
     essentialOption(items, 'seed.body.bathroom', mr['seed.body.bathroom'], 'body', 'Bath', 'clip.say', 'bad-day.bathroom'),
-    {
-      kind: 'item',
-      id: 'bad-day.family',
-      labelMr: mr['badDay.family'],
-      clip: {},
-      icon: 'Users',
-      categoryId: 'person',
-      itemId: 'bad-day.family',
-      resultClipKey: 'clip.call',
-    },
   ];
+}
+
+const TALK_GRANDSON = 'seed.person.talk-grandson';
+
+function rowsFor(categoryId: CategoryId, items: readonly Item[], retired: readonly string[]): Item[] {
+  const rows = items
+    .filter((item) => displayCategory(item) === categoryId)
+    .map((item) => ({ ...item, defaultOrder: displayOrder(item) }));
+  if (categoryId === 'person' && !retired.includes(TALK_GRANDSON) && !rows.some((item) => item.id === TALK_GRANDSON)) {
+    rows.push({
+      id: TALK_GRANDSON,
+      categoryId: 'person',
+      labelMr: mr['seed.person.talk-grandson'],
+      icon: 'Users',
+      defaultOrder: -1,
+      archived: false,
+      createdAt: 0,
+      updatedAt: 0,
+    });
+  }
+  return rows;
+}
+
+function decisionPages(decision: DailyDecision): Option[][] {
+  const choices: Option[] = decision.choices.slice(0, 4).map((choice) => {
+    const clip: ClipRefs = {};
+    if (choice.seedClipKey && mr[choice.seedClipKey as MarathiKey] === choice.text) clip.seedClipKey = choice.seedClipKey;
+    return {
+      kind: 'item',
+      id: choice.id,
+      labelMr: choice.text,
+      clip,
+      icon: 'Sun',
+      categoryId: 'decision',
+      itemId: choice.id,
+      resultClipKey: 'clip.want',
+    };
+  });
+  return [[
+    ...choices,
+    {
+      ...elseOption(),
+      id: 'decision.none',
+      labelMr: mr['decision.none'],
+      clip: { seedClipKey: 'decision.none' },
+    },
+  ]];
 }
 
 export function buildFlowContext(input: {
@@ -193,27 +263,30 @@ export function buildFlowContext(input: {
   promptRecording?: Blob;
   todayCards?: readonly FlowCard[];
   badDayMode?: boolean;
+  priorityLayout?: PriorityLayout;
+  decision?: DailyDecision;
+  retiredSeedIds?: readonly string[];
 }): FlowContext {
   const perPage = Math.max(1, input.itemsPerPage);
   const selections = input.selections ?? [];
   const now = input.now ?? new Date();
   const cards = input.todayCards ?? [];
   const badDayMode = input.badDayMode === true;
+  const retired = input.retiredSeedIds ?? [];
   const built: FlowCategory[] = [];
-  for (const category of categories) {
-    if (category.id === 'urgent') continue;
+  for (const category of orderedDomainCategories(input.priorityLayout)) {
     let pages: Option[][];
     if (category.id === 'today') {
-      const today = cards.filter((card) => card.bucket === 'today').slice().sort((a, b) => a.order - b.order);
-      pages = pagesForCards(today, 'today', category.resultClipKey, category.icon);
-    } else if (category.id === 'heard') {
-      pages = pagesForCards(heardCards(cards), 'heard', category.resultClipKey, category.icon);
+      const household = [
+        ...cards.filter((card) => card.bucket === 'today').slice().sort((a, b) => a.order - b.order),
+        ...heardCards(cards),
+      ];
+      const builtIns = rankItems(rowsFor('today', input.items, retired), selections, now)
+        .map((item) => itemOption(item, category.resultClipKey));
+      pages = pagesForCards(household, 'today', category.resultClipKey, category.icon);
+      if (builtIns.length) pages[0]!.splice(household.length, 0, ...builtIns);
     } else {
-      const rows = rankItems(
-        input.items.filter((item) => item.categoryId === category.id),
-        selections,
-        now,
-      );
+      const rows = rankItems(rowsFor(category.id, input.items, retired), selections, now);
       pages = rows.length === 0
         ? emptyCategoryPage(category.id)
         : paginate(rows, perPage).map((slots) =>
@@ -226,12 +299,16 @@ export function buildFlowContext(input: {
     }
     built.push({ option: categoryOption(category), pages });
   }
+  const domainCategories = built.slice();
+  if (input.decision && input.decision.choices.length >= 2) {
+    built.push({ option: categoryOption(categoryById('decision')), pages: decisionPages(input.decision) });
+  }
   const promptClip: ClipRefs = input.promptRecording
     ? { recording: input.promptRecording }
     : { seedClipKey: 'prompt.what' };
   const rootOptions = badDayMode
     ? badDayOptions(input.items)
-    : [callBellOption(), ...built.map((category) => category.option), elseOption()];
+    : [callBellOption(), ...domainCategories.map((category) => category.option), elseOption()];
   return {
     responseMode: input.responseMode,
     cycles: clampCycles(input.cycles),
@@ -243,5 +320,6 @@ export function buildFlowContext(input: {
     categories: built,
     promptClip,
     promptLabel: mr['prompt.what'],
+    ...(badDayMode ? { unvoiced: [badDayFamilyOption()] } : {}),
   };
 }

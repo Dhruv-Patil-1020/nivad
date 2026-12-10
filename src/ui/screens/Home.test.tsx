@@ -7,7 +7,7 @@ describe('Home', () => {
     render(<Home onNavigate={() => undefined} />);
 
     expect(screen.getByRole('heading', { name: 'निवड' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'सगळं विचारा — सुरू करा' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'मदतीने सगळं विचारा — सुरू करा' })).toBeInTheDocument();
     expect(screen.getByText('संवादासाठी मदत · उपचार नाही')).toBeInTheDocument();
   });
 });

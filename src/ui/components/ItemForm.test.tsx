@@ -19,8 +19,8 @@ describe('ItemForm', () => {
     const user = userEvent.setup();
     render(<ItemForm onSubmit={vi.fn()} onCancel={() => undefined} />);
 
-    const needs = screen.getByRole('radio', { name: 'गरजा' });
-    const body = screen.getByRole('radio', { name: 'शरीर' });
+    const needs = screen.getByRole('radio', { name: 'माझ्या गरजा' });
+    const body = screen.getByRole('radio', { name: 'मला कसं वाटतंय' });
     expect(needs).toBeChecked();
 
     await user.click(body);

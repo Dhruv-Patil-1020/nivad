@@ -30,11 +30,11 @@ describe('answer-back clips', () => {
     const cleared = (await listAnswerBacks()).find((clip) => clip.id === 'coming');
     expect(cleared?.recording).toBeUndefined();
     expect(resolveVoice(answerBackRequest(cleared!), manifestFrom([]), { voices: [{ lang: 'mr-IN', localService: true }] })).toMatchObject({
-      kind: 'speech',
-      text: mr['answer.coming'],
+      kind: 'unavailable',
+      caption: mr['err.no-voice'],
     });
     expect(resolveVoice(answerBackRequest(cleared!), manifestFrom([]), { voices: [{ lang: 'en-US' }] }).kind).toBe(
-      'tone',
+      'unavailable',
     );
   });
 

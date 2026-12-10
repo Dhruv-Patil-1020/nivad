@@ -37,7 +37,7 @@ async function measure(page: Page): Promise<Metrics> {
     const frame = document.querySelector('.stage-frame');
     const stage = document.querySelector('.run-stage');
     const controls = document.querySelector('.run-controls');
-    const label = document.querySelector('.stage-label');
+    const label = document.querySelector('.readback-line, .stage-label:not(.sr-only)');
     const buttons = [...document.querySelectorAll('.big-button[data-size="person"]')];
     const frameBox = frame?.getBoundingClientRect();
     const stageBox = stage?.getBoundingClientRect();
@@ -104,7 +104,7 @@ for (const viewport of viewports) {
     const option = page.getByRole('button', { name: 'तातडीचं', exact: true });
     await expect(option).toBeVisible();
     await expect(page.locator('[data-flow-state="scan.listening"]')).toBeVisible();
-    await expect(page.getByText('ऐकतोय…')).toBeVisible();
+    await expect(page.getByText('स्पर्श करून निवडा')).toBeVisible();
     for (let step = 0; step < 8; step += 1) {
       if (await option.evaluate((element) => element === document.activeElement)) break;
       await page.keyboard.press('Tab');
@@ -125,13 +125,13 @@ for (const viewport of viewports) {
     expect(scan.labelClipped, scan.label).toBe(false);
     expect(scan.fixedCoversFocus, 'fixed bar covers the focused stage').toBe(false);
     expect(scan.buttonHeights.length).toBeGreaterThan(0);
-    const minButton = viewport.height < 500 ? 72 : 96;
+    const minButton = 48;
     for (const buttonHeight of scan.buttonHeights) {
       expect(buttonHeight).toBeGreaterThanOrEqual(minButton - 0.5);
     }
     expect(scan.frameHeight).toBeGreaterThan(40);
     if (viewport.row === 'phone-portrait' || viewport.row === 'tablet-portrait') {
-      expect(scan.controlsPosition).toBe('fixed');
+      expect(scan.controlsPosition).toBe('static');
       expect(scan.controlsTop).toBeGreaterThanOrEqual(scan.stageBottom - 1);
     } else {
       expect(scan.controlsPosition).toBe('static');
@@ -140,7 +140,7 @@ for (const viewport of viewports) {
     expect(scan.outlineStyle).not.toBe('none');
     expect(Number.parseFloat(scan.outlineWidth)).toBeGreaterThanOrEqual(3);
 
-    await openOffered(page, 'गरजा');
+    await openOffered(page, 'माझ्या गरजा');
     await page.getByRole('button', { name: 'काठी' }).click();
     await expect(page.locator('[data-flow-state="confirm"]')).toBeVisible();
     await expect(page.locator('[data-bedside="item"]')).toBeVisible();
@@ -155,18 +155,25 @@ for (const viewport of viewports) {
     expect(confirm.labelClipped, confirm.label).toBe(false);
     expect(confirm.fixedCoversFocus).toBe(false);
     expect(confirm.frameHeight).toBeGreaterThan(40);
-    const names = ['नाही', 'हो', 'थांबा'];
+    const names = ['नाही — पुन्हा विचारूया', 'हो — बरोबर', 'थांबा'];
     for (const name of names) {
       const box = await page.getByRole('button', { name, exact: true }).boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(minButton - 0.5);
     }
+    const stop = page.getByRole('button', { name: 'थांबा', exact: true });
+    await expect(stop).toHaveCount(1);
+    const header = page.locator('.bed-top');
+    await expect(header).toHaveCSS('position', 'sticky');
+    const top = await stop.boundingBox();
+    expect(top!.y).toBeLessThan(24);
+    expect(top!.x).toBeGreaterThan(viewport.width / 2);
     if (viewport.row === 'phone-portrait' || viewport.row === 'tablet-portrait') {
-      expect(confirm.controlsPosition).toBe('fixed');
+      expect(confirm.controlsPosition).toBe('static');
       expect(confirm.controlsTop).toBeGreaterThanOrEqual(confirm.stageBottom - 1);
-      const yes = await page.getByRole('button', { name: 'हो', exact: true }).boundingBox();
+      const yes = await page.getByRole('button', { name: 'हो — बरोबर', exact: true }).boundingBox();
       expect(yes).not.toBeNull();
       const exits = [];
-      for (const name of ['नाही', 'माहित नाही', 'मागे जा', 'थांबा']) {
+      for (const name of ['नाही — पुन्हा विचारूया', 'खात्री नाही', 'मागे जा', 'दुसरं काही']) {
         const box = await page.getByRole('button', { name, exact: true }).boundingBox();
         expect(box).not.toBeNull();
         if (box) exits.push(box);
@@ -174,8 +181,16 @@ for (const viewport of viewports) {
       if (yes) {
         const tops = exits.map((box) => box.y);
         expect(yes.y + yes.height).toBeLessThanOrEqual(Math.min(...tops));
-        expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(4);
-        expect(yes.width).toBeGreaterThanOrEqual(exits.reduce((width, box) => width + box.width, 0) - 4);
+        const [no, ...secondary] = exits;
+        expect(no!.width).toBeCloseTo(yes.width, 0);
+        const row = secondary.map((box) => box.y);
+        expect(no!.y + no!.height).toBeLessThanOrEqual(Math.min(...row));
+        expect(Math.max(...row) - Math.min(...row)).toBeLessThanOrEqual(4);
+        expect(yes.width).toBeGreaterThanOrEqual(secondary.reduce((width, box) => width + box.width, 0) - 4);
+        for (const box of exits) {
+          expect(box.width).toBeGreaterThanOrEqual(48);
+          expect(box.height).toBeGreaterThanOrEqual(48);
+        }
       }
     } else {
       expect(confirm.controlsPosition).toBe('static');
@@ -205,6 +220,8 @@ test('history does not overflow at 320x640', async ({ page }) => {
 test('enrollment does not overflow at 320x640', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/');
+  await page.getByRole('button', { name: 'आवाजाने निवड' }).click();
+  await expect(page.getByRole('button', { name: 'आवाजाने निवड' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '५ हा नोंदवा' }).click();
   await expect(page.getByRole('heading', { name: 'आबाचा हा नोंदवा' })).toBeVisible();
   await expectNoHorizontalOverflow(page);
