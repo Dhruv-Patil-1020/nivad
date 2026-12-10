@@ -121,6 +121,7 @@ html:has(.welcome) { scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bo
 @media(max-width: 23.99em) {
   .domain-grid button { padding: 7px; }
   .domain-grid small { display: none; }
+  .domain-grid small.story-count { display: block; }
   .welcome main { gap: 10px; padding-block: 10px; }
 }
 @media(max-width: 19.5em) {

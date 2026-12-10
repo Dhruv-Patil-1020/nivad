@@ -19,6 +19,7 @@ import {
 import { getSettings } from '../../storage/settings';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AppShell } from '../components/AppShell';
+import { ScreenBackBar } from '../components/ScreenBackBar';
 import { BigButton } from '../components/BigButton';
 import { MicMeter } from '../components/MicMeter';
 
@@ -180,8 +181,8 @@ export function Enrollment({ onDone, onTapMode }: EnrollmentProps) {
 
   return (
     <AppShell personName={settings.personName} announcement={phase === 'quiet' ? mr['cal.quiet'] : mr['enroll.title']}>
-      <div className="enroll-screen support-card my-6 flex flex-col gap-5">
-        <h2 className="text-heading font-[700]">{mr['enroll.title']}</h2>
+      <ScreenBackBar title={mr['enroll.title']} onBack={onDone} />
+      <div className="enroll-screen support-card mb-6 flex flex-col gap-5">
         <p className="enroll-count" data-enrollment-count={count}>
           {count}/20
         </p>

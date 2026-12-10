@@ -40,7 +40,7 @@ export const seedSpecs: readonly SeedSpec[] = [
   { key: 'seed.home.talk-daughter', categoryId: 'person', labelEn: 'talk daughter', icon: 'MessageCircle', defaultOrder: 5 },
   { key: 'seed.home.sit-with-me', categoryId: 'person', labelEn: 'sit with me', icon: 'MessageCircle', defaultOrder: 6 },
   { key: 'seed.home.handkerchief', categoryId: 'needs', labelEn: 'handkerchief', icon: 'MessageCircle', defaultOrder: 120 },
-  { key: 'seed.home.shawl', categoryId: 'needs', labelEn: 'shawl', icon: 'MessageCircle', defaultOrder: 121 },
+  { key: 'seed.home.shawl', categoryId: 'needs', labelEn: 'shawl', icon: 'MessageCircle', photoFile: 'shawl.jpg', defaultOrder: 121 },
   { key: 'seed.home.fan', categoryId: 'today', labelEn: 'fan', icon: 'MessageCircle', defaultOrder: 0 },
   { key: 'seed.home.light', categoryId: 'today', labelEn: 'light', icon: 'MessageCircle', defaultOrder: 1 },
   { key: 'seed.home.heater', categoryId: 'today', labelEn: 'heater', icon: 'MessageCircle', defaultOrder: 2 },

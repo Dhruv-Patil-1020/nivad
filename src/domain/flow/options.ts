@@ -1,4 +1,4 @@
-import { categoryById, orderedDomainCategories } from '../categories';
+import { categoryById, orderedDomainCategories, type CategoryDefinition } from '../categories';
 import { clampCycles } from '../cycles';
 import { displayCategory, displayOrder, isListedItem } from '../domains';
 import { blobWithMime, recordingIsCurrent } from '../recordingBind';
@@ -190,6 +190,35 @@ export function badDayFamilyOption(): Option {
   };
 }
 
+/** Recorded today-cards lead. Phrases filed under this topic stay after them. */
+function storyTopicPages(
+  category: CategoryDefinition,
+  cards: readonly FlowCard[],
+  items: readonly Item[],
+  retired: readonly string[],
+  selections: readonly Selection[],
+  now: Date,
+  onePage: boolean,
+  perPage: number,
+): Option[][] {
+  const stories = cards
+    .filter((card) => card.bucket === 'today')
+    .slice()
+    .sort((a, b) => a.order - b.order)
+    .map((card) => cardOption(card, category.id, category.resultClipKey, category.icon));
+  const saved = rankItems(rowsFor(category.id, items, retired), selections, now).map((item) =>
+    itemOption(item, category.resultClipKey),
+  );
+  const options = [...stories, ...saved];
+  if (options.length === 0) return emptyCategoryPage(category.id);
+  const size = onePage ? options.length : Math.max(1, perPage);
+  const pages: Option[][] = [];
+  for (let start = 0; start < options.length; start += size) {
+    pages.push([...options.slice(start, start + size), backOption(category.id), elseOption()]);
+  }
+  return pages;
+}
+
 function badDayOptions(items: readonly Item[]): Option[] {
   return [
     essentialOption(items, 'seed.food.water', mr['seed.food.water'], 'needs', 'GlassWater', 'clip.want', 'bad-day.water'),
@@ -281,6 +310,8 @@ export function buildFlowContext(input: {
       pages = builtIns.length === 0 && storyOptions.length === 0
         ? emptyCategoryPage('today')
         : [[...builtIns, ...storyOptions, backOption('today'), elseOption()]];
+    } else if (category.id === 'say') {
+      pages = storyTopicPages(category, cards, input.items, retired, selections, now, onePage, perPage);
     } else {
       const rows = rankItems(rowsFor(category.id, input.items, retired), selections, now);
       const size = onePage ? Math.max(rows.length, 1) : perPage;

@@ -16,6 +16,7 @@ import {
 } from '../../storage/enrollment';
 import type { EnrollmentRecord } from '../../domain/types';
 import { AppShell } from '../components/AppShell';
+import { ScreenBackBar } from '../components/ScreenBackBar';
 import { BigButton } from '../components/BigButton';
 import { JudgeInspector } from '../components/JudgeInspector';
 import { MicMeter } from '../components/MicMeter';
@@ -162,10 +163,16 @@ export function MicDebug() {
 
   const floor = calibration?.noiseFloorDb ?? null;
 
+  function leave() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('micdebug');
+    window.location.assign(`${url.pathname}${url.search}${url.hash}`);
+  }
+
   return (
     <AppShell personName={mr['person.default']} announcement={mr['debug.title']}>
-      <div className="flex flex-col gap-4 py-6">
-        <h1 className="text-heading font-[700]">{mr['debug.title']}</h1>
+      <ScreenBackBar title={mr['debug.title']} onBack={leave} />
+      <div className="flex flex-col gap-4 pb-6">
         <BigButton onPress={() => void start()}>{mr['debug.start']}</BigButton>
         <section className="debug-metrics">
           <div className="support-card">

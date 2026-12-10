@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { Input, Label, TextField } from 'react-aria-components';
-import { ArrowLeft } from 'lucide-react';
 import { isVoiceMode, primeMic } from '../../audio/input/micStream';
 import { unlockAudio } from '../../audio/output/player';
 import { isListedItem } from '../../domain/domains';
@@ -13,6 +12,7 @@ import { useInventory } from '../../hooks/useInventory';
 import { useSettings } from '../../hooks/useSettings';
 import { resolveResponseMode } from '../../storage/sessionMode';
 import { AppShell } from '../components/AppShell';
+import { ScreenBackBar } from '../components/ScreenBackBar';
 import { BigButton } from '../components/BigButton';
 import { Illustration, itemArt } from '../components/CategoryArt';
 import { FallbackImage } from '../components/FallbackImage';
@@ -41,11 +41,8 @@ export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
 
   return (
     <AppShell personName={settings.personName} announcement={mr['nav.guess']}>
-      <div className="flex flex-col gap-4 py-6">
-        <BigButton variant="ghost" size="caregiver-sm" icon={ArrowLeft} onPress={onBack}>
-          {mr['nav.back']}
-        </BigButton>
-        <h2 className="text-heading">{mr['nav.guess']}</h2>
+      <ScreenBackBar title={mr['nav.guess']} onBack={onBack} />
+      <div className="flex flex-col gap-4 pb-6">
         <TextField value={query} onChange={setQuery} className="flex flex-col gap-2">
           <Label className="text-body font-[600]">{mr['guess.filter']}</Label>
           <Input className="field-input" />

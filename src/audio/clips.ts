@@ -85,7 +85,7 @@ function publicPath(relative: string): string {
 let manifest: ClipManifestFile = {};
 
 /** Retired categories and strings that are shown but never played. */
-const UNSPOKEN_ASCII = new Set(['cat_use', 'cat_food', 'ok_clip', 'ok_next']);
+const UNSPOKEN_ASCII = new Set(['cat_use', 'cat_food', 'domain_say', 'ok_clip', 'ok_next']);
 
 function requiredSpokenAscii(): string[] {
   return Object.values(asciiClipKey).filter((key) => !UNSPOKEN_ASCII.has(key));

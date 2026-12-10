@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Plus, Volume2, VolumeX } from 'lucide-react';
+import { Pencil, Plus, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Button } from 'react-aria-components';
 import { clipUrlFor } from '../../audio/clips';
@@ -13,8 +13,9 @@ import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { Illustration, itemArt } from '../components/CategoryArt';
+import { itemArt } from '../components/CategoryArt';
 import { FallbackImage } from '../components/FallbackImage';
+import { ScreenBackBar } from '../components/ScreenBackBar';
 import { iconFor } from '../icons';
 import { resolvePublicPath } from '../publicUrl';
 
@@ -57,17 +58,18 @@ export function Inventory({ onBack, onAdd, onEdit }: InventoryProps) {
 
   return (
     <AppShell personName={settings.personName} announcement={mr['nav.inventory']}>
-      <div className="flex flex-col gap-4 py-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <BigButton variant="ghost" size="caregiver-sm" icon={ArrowLeft} onPress={onBack}>
-            {mr['nav.back']}
-          </BigButton>
-          {items && items.length > 0 ? (
+      <ScreenBackBar
+        title={mr['nav.inventory']}
+        onBack={onBack}
+        extra={
+          items && items.length > 0 ? (
             <BigButton className="min-h-14" onPress={onAdd}>
               {mr['else.add-float']}
             </BigButton>
-          ) : null}
-        </div>
+          ) : null
+        }
+      />
+      <div className="flex flex-col gap-4 pb-6">
         {error ? (
           <ErrorBanner message={error} nextStep={mr['inventory.empty']} />
         ) : null}
@@ -112,6 +114,20 @@ function voiceBadge(item: Item): string {
   return mr['badge.no-voice'];
 }
 
+function ItemThumb({ item, fallbackIcon }: { item: Item; fallbackIcon: string }) {
+  const blobUrl = useBlobUrl(item.photo);
+  const photoSrc = blobUrl ?? (item.seedPhotoUrl ? resolvePublicPath(item.seedPhotoUrl) : undefined);
+  const artName = itemArt(item.labelMr);
+  const Icon = iconFor(item.icon ?? fallbackIcon);
+  const icon = <Icon aria-hidden="true" absoluteStrokeWidth size={28} strokeWidth={1.75} className="text-primary" />;
+  const art = artName ? <img alt="" src={resolvePublicPath(`illustrations/${artName}.webp`)} /> : icon;
+  return (
+    <div className="item-thumb">
+      {photoSrc ? <FallbackImage src={photoSrc} alt="" fallback={art} /> : art}
+    </div>
+  );
+}
+
 function ItemRow({
   item,
   fallbackIcon,
@@ -123,17 +139,9 @@ function ItemRow({
   onEdit: () => void;
   onPlay: () => void;
 }) {
-  const blobUrl = useBlobUrl(item.photo);
-  const src = blobUrl ?? (item.seedPhotoUrl ? resolvePublicPath(item.seedPhotoUrl) : undefined);
-  const art = itemArt(item.labelMr);
-  const Icon = iconFor(item.icon ?? fallbackIcon);
-  const icon = <Icon aria-hidden="true" absoluteStrokeWidth size={32} strokeWidth={1.75} className="text-primary" />;
-
   return (
     <li className="item-card">
-      <div className="item-photo">
-        {art && !blobUrl ? <Illustration file={art} /> : src ? <FallbackImage src={src} alt="" className="content-photo" fallback={icon} /> : icon}
-      </div>
+      <ItemThumb item={item} fallbackIcon={fallbackIcon} />
       <div className="min-w-0 flex-1">
         <p className="text-body-lg font-[700] break-words">{item.labelMr}</p>
         <p className="text-caption text-ink-muted">{voiceBadge(item)}</p>

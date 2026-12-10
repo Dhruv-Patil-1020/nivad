@@ -524,7 +524,7 @@ describe('read-back, silence, bad day, and the call bell', () => {
       mr['domain.feelings'],
       mr['domain.household'],
       mr['domain.needs'],
-      mr['domain.say'],
+      mr['today.drawer'],
       mr['cat.else'],
     ]);
     const opened = step(step(initialState, { type: 'START' }, empty), { type: 'OPEN_CATEGORY', categoryId: 'body' }, empty);
@@ -536,6 +536,32 @@ describe('read-back, silence, bad day, and the call bell', () => {
     expect(labels).toContain(mr['cat.else']);
     expect(controlsFor(opened).stop).toBe(true);
     expect(step(opened, { type: 'SOUND' }, empty).kind).not.toBe('result');
+  });
+
+  it('scans recorded today cards from आजच्या गोष्टी and leaves heard cards with the household', () => {
+    const ctx = buildFlowContext({
+      items: [],
+      todayCards: [
+        { id: 'later', text: 'पंखा लावा', bucket: 'today', order: 1 },
+        { id: 'first', text: 'दिवा लावा', bucket: 'today', order: 0 },
+        { id: 'heard-one', text: 'कोणी आलं होतं का?', bucket: 'heard', order: 0 },
+      ],
+      responseMode: 'touch',
+      cycles: 1,
+      itemsPerPage: 4,
+      listenMs: 2500,
+    });
+    const stories = ctx.categories.find((category) => category.option.id === 'say');
+    expect(stories?.option.labelMr).toBe(mr['today.drawer']);
+    expect(stories?.option.clip).toEqual({ seedClipKey: 'cat.today' });
+    expect(stories?.pages[0]?.map((option) => option.labelMr)).toEqual([
+      'दिवा लावा',
+      'पंखा लावा',
+      mr['nav.back'],
+      mr['cat.else'],
+    ]);
+    const household = ctx.categories.find((category) => category.option.id === 'today');
+    expect(household?.pages[0]?.map((option) => option.labelMr)).toContain('कोणी आलं होतं का?');
   });
 
   it('नाही, माहित नाही, and मागे जा leave read-back, and हो does not confirm it', () => {

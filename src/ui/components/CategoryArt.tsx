@@ -7,7 +7,7 @@ import { FallbackImage } from './FallbackImage';
 
 const categories: Partial<Record<CategoryId, string>> = {
   person: 'cat-family', activities: 'cat-activities', body: 'cat-feelings',
-  today: 'cat-household', needs: 'cat-needs', say: 'cat-other',
+  today: 'cat-household', needs: 'cat-needs', say: 'cat-today',
 };
 
 const items: Partial<Record<MarathiKey, string>> = {

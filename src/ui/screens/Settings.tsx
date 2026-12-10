@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import {
   Input,
   Label,
@@ -25,6 +24,7 @@ import { updateSettings } from '../../storage/settings';
 import { VoiceRecorder } from '../components/VoiceRecorder';
 import { setSessionTouch } from '../../storage/sessionMode';
 import { AppShell } from '../components/AppShell';
+import { ScreenBackBar } from '../components/ScreenBackBar';
 import { BigButton } from '../components/BigButton';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DataCare } from '../components/DataCare';
@@ -105,11 +105,8 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
 
   return (
     <AppShell personName={settings.personName} announcement={mr['nav.settings']}>
-      <div className="flex flex-col gap-6 py-6">
-        <BigButton variant="ghost" size="caregiver-sm" icon={ArrowLeft} onPress={onBack}>
-          {mr['nav.back']}
-        </BigButton>
-        <h2 className="text-heading font-[700]">{mr['nav.settings']}</h2>
+      <ScreenBackBar title={mr['nav.settings']} onBack={onBack} />
+      <div className="flex flex-col gap-6 pb-6">
         {error ? (
           <ErrorBanner message={error} nextStep={mr['editor.save']} />
         ) : null}

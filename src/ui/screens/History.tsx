@@ -1,5 +1,4 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft } from 'lucide-react';
 import { rankItems, whyFirst } from '../../domain/ranking';
 import { mr } from '../../domain/strings.mr';
 import type { Item, Selection, SelectionMethod } from '../../domain/types';
@@ -8,7 +7,7 @@ import { useSettings } from '../../hooks/useSettings';
 import { listSelections } from '../../storage/history';
 import { listItems } from '../../storage/items';
 import { AppShell } from '../components/AppShell';
-import { BigButton } from '../components/BigButton';
+import { ScreenBackBar } from '../components/ScreenBackBar';
 import { FallbackImage } from '../components/FallbackImage';
 import { iconFor } from '../icons';
 import { resolvePublicPath } from '../publicUrl';
@@ -47,10 +46,8 @@ export function HistoryScreen({ onBack }: HistoryProps) {
 
   return (
     <AppShell personName={settings.personName} announcement={mr['nav.history']}>
-      <div className="flex flex-col gap-8 py-6">
-        <BigButton variant="ghost" size="caregiver-sm" icon={ArrowLeft} onPress={onBack}>
-          {mr['nav.back']}
-        </BigButton>
+      <ScreenBackBar title={mr['nav.history']} onBack={onBack} />
+      <div className="flex flex-col gap-8 pb-6">
         <section aria-label={mr['history.confirmed']} className="flex flex-col gap-3">
           <h2 className="text-heading font-[700]">{mr['history.confirmed']}</h2>
           {today.length === 0 ? <p className="text-body text-ink-muted">{mr['history.empty']}</p> : null}

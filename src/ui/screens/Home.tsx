@@ -52,7 +52,8 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
   const [touchThisSession, setTouchThisSession] = useState(isSessionTouch);
   const [todayOpen, setTodayOpen] = useState(false);
 
-  const today = useLiveQuery(() => listTodayCards('today'), []) ?? [];
+  const todayQuery = useLiveQuery(() => listTodayCards('today'), []);
+  const today = todayQuery ?? [];
   const items = useLiveQuery(() => listItems(), []) ?? [];
   const layout = settings.priorityLayout ?? 'preferences';
   const domains = orderedDomainCategories(layout);
@@ -139,12 +140,34 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
           </section>
         )}
         <div className="domain-grid" data-layout={layout}>
-          {domains.map((category) => (
-            <button key={category.id} disabled={!loaded} onClick={() => begin(category.id)}>
-              <CategoryArt id={category.id} />
-              <span>{category.labelMr}<small aria-hidden="true">{category.supportMr}</small></span>
-            </button>
-          ))}
+          {domains.map((category) => {
+            const stories = category.id === 'say';
+            const support = stories
+              ? today.length > 0
+                ? `आजच्या ${today.length.toLocaleString('mr-IN-u-nu-deva')} गोष्टी`
+                : mr['today.emptyVoice']
+              : category.supportMr;
+            return (
+              <button
+                key={category.id}
+                disabled={!loaded || (stories && todayQuery === undefined)}
+                onClick={() => {
+                  if (!stories) {
+                    begin(category.id);
+                    return;
+                  }
+                  if (today.length > 0) begin('say');
+                  else setTodayOpen(true);
+                }}
+              >
+                <CategoryArt id={category.id} />
+                <span>
+                  {category.labelMr}
+                  <small className={stories ? 'story-count' : undefined} aria-hidden={stories ? undefined : true}>{support}</small>
+                </span>
+              </button>
+            );
+          })}
         </div>
         {decision && decision.choices.length >= 2 && !settings.badDayMode && (
           <button className="daily-question" disabled={!loaded} onClick={() => begin('decision')}>
@@ -174,7 +197,7 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
         <footer>{mr.footer}</footer>
       </main>
       <nav className="utility" aria-label="घरची साधनं">
-        <button onClick={() => setTodayOpen(true)}><NotebookPen aria-hidden />{mr['today.drawer']}</button>
+        <button onClick={() => setTodayOpen(true)}><NotebookPen aria-hidden />{mr['today.dock']}</button>
         <button onClick={() => onNavigate('directGuess')}><ListChecks aria-hidden />{mr['nav.guess']}</button>
         <button onClick={() => onNavigate('history')}><History aria-hidden />{mr['nav.history']}</button>
       </nav>

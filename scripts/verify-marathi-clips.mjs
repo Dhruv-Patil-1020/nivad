@@ -133,7 +133,7 @@ const liveKeys = categoryIds.flatMap((id) => {
 });
 const answerKeys = answerIds.map((id) => `answer.${id}`);
 const unusedNoPlayback = new Set(['ok.clip', 'ok.next']);
-const retiredKeys = new Set(['cat.use', 'cat.food']);
+const retiredKeys = new Set(['cat.use', 'cat.food', 'domain.say']);
 const reachable = [
   ...new Set([
     ...literalClipKeys,
@@ -172,7 +172,7 @@ for (const key of reachable) console.log(describe(key));
 console.log('answer-backs');
 for (const key of answerKeys) console.log(describe(key));
 console.log('retired-manifest-rows');
-for (const key of ['cat.use', 'cat.food']) console.log(describe(key));
+for (const key of ['cat.use', 'cat.food', 'domain.say']) console.log(describe(key));
 console.log('unused-no-active-mp3-path');
 for (const key of ['ok.clip', 'ok.next']) console.log(`${describe(key)}\tunused\tno-active-mp3-path`);
 if (orphans.length > 0) {

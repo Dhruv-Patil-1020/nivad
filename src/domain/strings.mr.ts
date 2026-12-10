@@ -33,6 +33,8 @@ export const mr = {
   "badDay.toggle": "कठीण दिवस",
   "badDay.family": "घरच्यांना बोलवा",
   "today.drawer": "आजच्या गोष्टी",
+  "today.dock": "+ आजची गोष्ट",
+  "today.emptyVoice": "आवाजात आजची गोष्ट जोडा",
   "today.tab": "आज",
   "heard.tab": "काही ऐकलं का?",
   "today.placeholder": "एका ओळीवर एक गोष्ट",
