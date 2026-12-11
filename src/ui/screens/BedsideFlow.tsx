@@ -367,7 +367,7 @@ export function BedsideFlow({
         {state.kind === 'scan' && state.pendingLog?.outcome === 'unsure' && <p className="run-note">खात्री झाली नाही</p>}
         {state.kind === 'scan' && state.notice ? <p className="run-note">{mr['ok.next']}</p> : null}
         {suggest ? <p className="run-note">{mr['noisy.suggest']}</p> : null}
-        {caption ? <p className="run-caption">{caption}</p> : null}
+        {caption ? <p className="run-caption" role="status">{caption}</p> : null}
       </div>
       {next && <div className="next-up">पुढे: <span>{next.labelMr}</span></div>}
     </>

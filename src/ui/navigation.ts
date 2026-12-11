@@ -84,7 +84,7 @@ export const viewTitle: Record<View, string> = {
   home: mr.wordmark,
   communicate: mr['prompt.what'],
   result: mr['result.line'],
-  inventory: mr['nav.inventory'],
+  inventory: mr['inventory.title'],
   editor: mr['else.add'],
   history: mr['nav.history'],
   settings: mr['nav.settings'],

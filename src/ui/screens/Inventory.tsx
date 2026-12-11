@@ -8,6 +8,7 @@ import { mr } from '../../domain/strings.mr';
 import type { Item } from '../../domain/types';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
 import { useInventory } from '../../hooks/useInventory';
+import { moveItem } from '../../storage/items';
 import { useSettings } from '../../hooks/useSettings';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
@@ -57,9 +58,9 @@ export function Inventory({ onBack, onAdd, onEdit }: InventoryProps) {
     .filter((group) => group.rows.length > 0);
 
   return (
-    <AppShell personName={settings.personName} announcement={mr['nav.inventory']}>
+    <AppShell personName={settings.personName} announcement={mr['inventory.title']}>
       <ScreenBackBar
-        title={mr['nav.inventory']}
+        title={mr['inventory.title']}
         onBack={onBack}
         extra={
           items && items.length > 0 ? (
@@ -75,7 +76,7 @@ export function Inventory({ onBack, onAdd, onEdit }: InventoryProps) {
         ) : null}
         {items && items.length === 0 ? (
           <EmptyState
-            title={mr['nav.inventory']}
+            title={mr['inventory.title']}
             action={
               <BigButton icon={Plus} onPress={onAdd}>
                 {mr['inventory.empty']}
@@ -87,11 +88,15 @@ export function Inventory({ onBack, onAdd, onEdit }: InventoryProps) {
           <section key={group.category.id} className="flex flex-col gap-1">
             <h2 className="text-heading font-[700]">{group.category.labelMr}</h2>
             <ul>
-              {group.rows.map((item) => (
+              {group.rows.map((item, index) => (
                 <ItemRow
                   key={item.id}
                   item={item}
                   fallbackIcon={group.category.icon}
+                  canMoveUp={index > 0}
+                  canMoveDown={index < group.rows.length - 1}
+                  onMoveUp={() => void moveItem(item.id, 'up')}
+                  onMoveDown={() => void moveItem(item.id, 'down')}
                   onEdit={() => onEdit(item.id)}
                   onPlay={() => {
                     if (item.recording) play(item.recording);
@@ -131,43 +136,71 @@ function ItemThumb({ item, fallbackIcon }: { item: Item; fallbackIcon: string })
 function ItemRow({
   item,
   fallbackIcon,
+  canMoveUp,
+  canMoveDown,
+  onMoveUp,
+  onMoveDown,
   onEdit,
   onPlay,
 }: {
   item: Item;
   fallbackIcon: string;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
   onEdit: () => void;
   onPlay: () => void;
 }) {
   return (
-    <li className="item-card">
+    <li className="item-card inventory-row">
       <ItemThumb item={item} fallbackIcon={fallbackIcon} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0">
         <p className="text-body-lg font-[700] break-words">{item.labelMr}</p>
         <p className="text-caption text-ink-muted">{voiceBadge(item)}</p>
       </div>
-      {item.recording && item.recordingReview !== 'needs-review' ? (
+      <div className="inventory-moves">
         <Button
-          aria-label={`${mr['inventory.play']} ${item.labelMr}`}
-          className="icon-button icon-button-primary"
-          onPress={onPlay}
+          aria-label={mr['inventory.move-up']}
+          className="icon-button reorder-button"
+          isDisabled={!canMoveUp}
+          onPress={onMoveUp}
         >
-          <Volume2 aria-hidden="true" absoluteStrokeWidth size={22} strokeWidth={2} />
-          <span>{mr['editor.play']}</span>
+          <span aria-hidden="true">↑</span>
         </Button>
-      ) : (
-        <span className="inline-flex size-14 shrink-0 items-center justify-center text-ink-muted" aria-hidden="true">
-          <VolumeX absoluteStrokeWidth size={22} strokeWidth={2} />
-        </span>
-      )}
-      <Button
-        aria-label={`${mr['inventory.edit']} ${item.labelMr}`}
-        className="icon-button"
-        onPress={onEdit}
-      >
-        <Pencil aria-hidden="true" absoluteStrokeWidth size={22} strokeWidth={2} />
-        <span>{mr['inventory.edit']}</span>
-      </Button>
+        <Button
+          aria-label={mr['inventory.move-down']}
+          className="icon-button reorder-button"
+          isDisabled={!canMoveDown}
+          onPress={onMoveDown}
+        >
+          <span aria-hidden="true">↓</span>
+        </Button>
+      </div>
+      <div className="inventory-actions">
+        {item.recording && item.recordingReview !== 'needs-review' ? (
+          <Button
+            aria-label={`${mr['inventory.play']} ${item.labelMr}`}
+            className="icon-button icon-button-primary"
+            onPress={onPlay}
+          >
+            <Volume2 aria-hidden="true" absoluteStrokeWidth size={22} strokeWidth={2} />
+            <span>{mr['editor.play']}</span>
+          </Button>
+        ) : (
+          <span className="inline-flex size-14 shrink-0 items-center justify-center text-ink-muted" aria-hidden="true">
+            <VolumeX absoluteStrokeWidth size={22} strokeWidth={2} />
+          </span>
+        )}
+        <Button
+          aria-label={`${mr['inventory.edit']} ${item.labelMr}`}
+          className="icon-button"
+          onPress={onEdit}
+        >
+          <Pencil aria-hidden="true" absoluteStrokeWidth size={22} strokeWidth={2} />
+          <span>{mr['inventory.edit']}</span>
+        </Button>
+      </div>
     </li>
   );
 }

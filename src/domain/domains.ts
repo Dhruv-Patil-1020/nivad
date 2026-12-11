@@ -83,8 +83,9 @@ export function displayCategory(item: Pick<Item, 'id' | 'categoryId'>): Category
   return 'needs';
 }
 
-/** Moved-in essentials stay after the rows that already lived in that category. */
-export function displayOrder(item: Pick<Item, 'id' | 'categoryId' | 'defaultOrder'>): number {
+/** Caregiver `sortOrder` wins. Otherwise the lead list, then the stored seed order. */
+export function displayOrder(item: Pick<Item, 'id' | 'categoryId' | 'defaultOrder' | 'sortOrder'>): number {
+  if (typeof item.sortOrder === 'number' && Number.isFinite(item.sortOrder)) return item.sortOrder;
   const lead = leadOrder[item.id];
   if (lead !== undefined) return lead;
   if (item.categoryId === displayCategory(item)) return item.defaultOrder;

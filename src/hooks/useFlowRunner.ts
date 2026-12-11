@@ -157,9 +157,15 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
   const onStoppedRef = useRef(options.onStopped);
   const guessRef = useRef(options.initialGuessId ?? null);
   const categoryRef = useRef(options.initialCategoryId ?? null);
+  const snapshotRef = useRef(options.snapshot);
+  const loadRef = useRef(options.load);
+  const searchRef = useRef(options.search);
   onStoppedRef.current = options.onStopped;
   guessRef.current = options.initialGuessId ?? null;
   categoryRef.current = options.initialCategoryId ?? null;
+  snapshotRef.current = options.snapshot;
+  loadRef.current = options.load;
+  searchRef.current = options.search;
 
   const clearTimers = useCallback(() => {
     for (const id of timers.current) clockRef.current.clearTimeout(id);
@@ -433,9 +439,9 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
 
   useEffect(() => {
     let cancel = false;
-    const search = options.search;
-    const snapshot = options.snapshot;
-    const load = options.load;
+    const search = searchRef.current;
+    const snapshot = snapshotRef.current;
+    const load = loadRef.current;
     void (async () => {
       const data = snapshot ?? (await (load ?? defaultLoad)());
       if (cancel) return;
@@ -482,11 +488,17 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       cancel = true;
       generation.current += 1;
       clearTimers();
-      audioRef.current.stop();
       speechRef.current.cancel();
       micRef.current.disarm();
+      const epoch = generation.current;
+      // StrictMode runs this cleanup and then the effect again before the
+      // first clip's play() microtask. Stopping immediately cancels item 0.
+      queueMicrotask(() => {
+        if (generation.current !== epoch) return;
+        audioRef.current.stop();
+      });
     };
-  }, [clearTimers, options.load, options.reloadToken, options.search, options.snapshot]);
+  }, [clearTimers, options.reloadToken]);
 
   /** Touch for this tab only. The saved response mode is not changed. */
   const switchToTouch = useCallback(() => {

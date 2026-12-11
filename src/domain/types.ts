@@ -130,6 +130,8 @@ export interface Item {
   recordingReview?: RecordingReview;
   seedClipKey?: string;
   defaultOrder: number;
+  /** Caregiver order inside one category. Missing on older rows; Dexie v3 indexes stay the same. */
+  sortOrder?: number;
   archived: boolean;
   createdAt: number;
   updatedAt: number;

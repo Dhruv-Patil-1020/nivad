@@ -10,13 +10,28 @@ type PlaySource = { url: string } | { blob: Blob; id?: string };
 
 type Listener = () => void;
 
+/** One silent sample. Played inside the tap so Android Chrome accepts later clips. */
+const SILENT_WAV =
+  'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+
+function playbackError(error: unknown): AudioPlaybackError {
+  if (error instanceof AudioPlaybackError) return error;
+  const name = error instanceof DOMException ? error.name : error instanceof Error ? error.name : '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return new AudioPlaybackError('NotAllowedError');
+  const message = error instanceof Error && error.message ? error.message : 'audio';
+  return new AudioPlaybackError(message);
+}
+
 /**
  * One AudioContext for the run. unlock() must run inside the Start click.
- * play() resolves when playback ends. stop() ends it immediately.
- * Fetch and decode failures reject with AudioPlaybackError.
+ * resume() and the silent element play() happen in that same turn, before any await.
+ * play() resolves when playback ends. stop() ends a started clip immediately.
+ * A clip that never started rejects. Fetch, decode, and autoplay blocks reject too.
  */
 export class AudioPlayer {
   private context: AudioContext | null = null;
+  private primed = false;
+  private gestureAudio: HTMLAudioElement | null = null;
   private readonly cache = new Map<string, AudioBuffer>();
   private readonly blobIds = new WeakMap<Blob, string>();
   private blobSeq = 0;
@@ -36,9 +51,16 @@ export class AudioPlayer {
     const Ctx =
       window.AudioContext ??
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    if (!this.context) this.context = new Ctx();
-    if (this.context.state === 'suspended') void this.context.resume();
+    if (Ctx) {
+      if (!this.context) this.context = new Ctx();
+      // Always call resume in this turn. The state can still say "running"
+      // for a moment on Android Chrome, and a missed resume blocks item 0.
+      void this.context.resume().catch(() => undefined);
+    }
+    if (this.primed) return;
+    this.primed = true;
+    if (this.context) this.tapSilentBuffer(this.context);
+    this.tapHtmlAudio();
   }
 
   on(event: 'playing' | 'ended', listener: Listener): () => void {
@@ -50,36 +72,68 @@ export class AudioPlayer {
     const id = ++this.playId;
     this.stopNode(false);
     const ctx = this.requireContext();
-    if (ctx.state === 'suspended') await ctx.resume();
-    if (id !== this.playId) return;
+    try {
+      if (ctx.state !== 'running') await ctx.resume();
+    } catch (error) {
+      if (id !== this.playId) throw new AudioPlaybackError('cancelled');
+      throw playbackError(error);
+    }
+    if (id !== this.playId) throw new AudioPlaybackError('cancelled');
+    if (ctx.state !== 'running') throw new AudioPlaybackError('NotAllowedError');
     const buffer = await this.bufferFor(source, ctx);
-    if (id !== this.playId) return;
+    if (id !== this.playId) throw new AudioPlaybackError('cancelled');
+    if (ctx.state !== 'running') throw new AudioPlaybackError('NotAllowedError');
     await new Promise<void>((resolve, reject) => {
       if (id !== this.playId) {
-        resolve();
+        reject(new AudioPlaybackError('cancelled'));
         return;
       }
+      let settled = false;
+      const succeed = () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+      const fail = (error: AudioPlaybackError) => {
+        if (settled) return;
+        settled = true;
+        this.finish = null;
+        this.node = null;
+        reject(error);
+      };
       const node = ctx.createBufferSource();
       node.buffer = buffer;
       node.connect(ctx.destination);
       this.node = node;
       this.finish = () => {
         this.finish = null;
-        resolve();
+        succeed();
       };
       node.onended = () => {
-        if (this.playId !== id) return;
+        if (this.playId !== id || settled) return;
         this.node = null;
         this.finish = null;
+        if (ctx.state !== 'running') {
+          fail(new AudioPlaybackError('NotAllowedError'));
+          return;
+        }
         this.emit('ended');
-        resolve();
+        succeed();
       };
       try {
         node.start();
-        this.emit('playing');
+        if (ctx.state !== 'running') {
+          try {
+            node.disconnect();
+          } catch {
+            /* already disconnected */
+          }
+          fail(new AudioPlaybackError('NotAllowedError'));
+          return;
+        }
+        if (!settled) this.emit('playing');
       } catch (error) {
-        this.finish = null;
-        reject(error instanceof AudioPlaybackError ? error : new AudioPlaybackError('start'));
+        fail(playbackError(error));
       }
     });
   }
@@ -212,6 +266,34 @@ export class AudioPlayer {
       osc.disconnect();
     } catch {
       /* already disconnected */
+    }
+  }
+
+  private tapSilentBuffer(ctx: AudioContext): void {
+    if (typeof ctx.createBuffer !== 'function' || typeof ctx.createBufferSource !== 'function') return;
+    try {
+      const buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+      const node = ctx.createBufferSource();
+      node.buffer = buffer;
+      node.connect(ctx.destination);
+      node.start();
+    } catch {
+      /* resume() was already requested in this turn. */
+    }
+  }
+
+  private tapHtmlAudio(): void {
+    if (typeof Audio === 'undefined') return;
+    try {
+      const el = this.gestureAudio ?? new Audio();
+      this.gestureAudio = el;
+      el.setAttribute('playsinline', '');
+      el.preload = 'auto';
+      if (!el.src) el.src = SILENT_WAV;
+      const pending = el.play();
+      void pending?.catch(() => undefined);
+    } catch {
+      /* The AudioContext resume still stands. */
     }
   }
 

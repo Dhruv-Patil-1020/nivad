@@ -337,6 +337,9 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
         <BigButton variant="secondary" onPress={() => setConfirming(true)}>
           {mr['settings.reset-demo']}
         </BigButton>
+        <footer className="text-center text-caption text-ink-muted">
+          <p>{mr['settings.colophon']}</p>
+        </footer>
       </div>
       <ConfirmDialog
         isOpen={confirming}

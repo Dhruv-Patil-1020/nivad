@@ -156,6 +156,7 @@ function prepareItem(value: unknown): StoredItem {
   if (typeof value.recordingId === 'string' && value.recordingId.trim()) item.recordingId = value.recordingId.trim().slice(0, 80);
   if (typeof value.recordedText === 'string' && value.recordedText.trim()) item.recordedText = value.recordedText.trim().slice(0, 200);
   if (value.recordingReview === 'current' || value.recordingReview === 'needs-review') item.recordingReview = value.recordingReview;
+  if (typeof value.sortOrder === 'number' && Number.isFinite(value.sortOrder)) item.sortOrder = value.sortOrder;
   return item;
 }
 
@@ -417,6 +418,7 @@ async function exportItem(row: StoredItem) {
     recordedText: row.recordedText,
     recordingReview: row.recordingReview,
     defaultOrder: row.defaultOrder,
+    sortOrder: row.sortOrder,
     archived: row.archived === 1,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

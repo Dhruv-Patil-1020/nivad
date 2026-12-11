@@ -9,7 +9,7 @@ test('home has no serious axe violations', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'निवड' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'सगळं विचारा — सुरू करा' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'वस्तू', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'पर्याय', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'इतिहास' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'सेटिंग्ज' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'थेट विचारा' })).toBeVisible();
@@ -51,14 +51,14 @@ test('result has no serious axe violations', async ({ page }) => {
 
 test('inventory has no serious axe violations', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'वस्तू', exact: true }).click();
+  await page.getByRole('button', { name: 'पर्याय', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'माझ्या गरजा' })).toBeVisible();
   await expectNoSeriousAxe(page);
 });
 
 test('item editor has no serious axe violations', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'वस्तू', exact: true }).click();
+  await page.getByRole('button', { name: 'पर्याय', exact: true }).click();
   await page.getByRole('button', { name: '+ नवीन वस्तू' }).click();
   await expect(page.getByRole('textbox', { name: 'नाव (मराठीत)' })).toBeVisible();
   await expectNoSeriousAxe(page);
@@ -117,8 +117,8 @@ test('today drawer has no serious axe violations at 320×640', async ({ page }) 
   await page.getByRole('button', { name: '+ आजची गोष्ट' }).click();
   const drawer = page.getByRole('dialog', { name: 'आजच्या गोष्टी' });
   await expect(drawer).toBeVisible();
-  await expect(drawer.getByText(/या फोनवरच साठवते/)).toBeVisible();
-  await expect(drawer.getByText(/सांगत नाही/)).toBeVisible();
+  await expect(drawer.getByText('तुमचा आवाज फक्त या फोनवरच जतन होतो.')).toBeVisible();
+  await expect(drawer.getByText(/Wispr/)).toHaveCount(0);
   await expectNoSeriousAxe(page);
   await expectNoHorizontalOverflow(page);
 });

@@ -129,7 +129,7 @@ test('export, clear, and import restore the family record', async ({ page }) => 
   await page.getByRole('button', { name: 'सेटिंग्ज' }).click();
   await expect(page.getByRole('textbox', { name: 'व्यक्तीचं नाव' })).toHaveValue('आई');
   await page.goto('/');
-  await page.getByRole('button', { name: 'वस्तू', exact: true }).click();
+  await page.getByRole('button', { name: 'पर्याय', exact: true }).click();
   const shawls = page.getByText('शाल', { exact: true });
   await expect(shawls).toHaveCount(2);
   await expect(shawls.nth(0)).toBeVisible();

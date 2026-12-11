@@ -206,7 +206,7 @@ function storyTopicPages(
     .slice()
     .sort((a, b) => a.order - b.order)
     .map((card) => cardOption(card, category.id, category.resultClipKey, category.icon));
-  const saved = rankItems(rowsFor(category.id, items, retired), selections, now).map((item) =>
+  const saved = scanItems(category.id, items, retired, selections, now).map((item) =>
     itemOption(item, category.resultClipKey),
   );
   const options = [...stories, ...saved];
@@ -245,6 +245,23 @@ function rowsFor(categoryId: CategoryId, items: readonly Item[], retired: readon
     });
   }
   return rows;
+}
+
+/** A saved `sortOrder` is the scan order. Untouched categories still follow confirm counts. */
+function scanItems(
+  categoryId: CategoryId,
+  items: readonly Item[],
+  retired: readonly string[],
+  selections: readonly Selection[],
+  now: Date,
+): Item[] {
+  const rows = rowsFor(categoryId, items, retired);
+  const saved = rows.some((item) => typeof item.sortOrder === 'number' && Number.isFinite(item.sortOrder));
+  if (!saved) return rankItems(rows, selections, now);
+  return rows
+    .filter((item) => !item.archived)
+    .slice()
+    .sort((a, b) => displayOrder(a) - displayOrder(b) || a.labelMr.localeCompare(b.labelMr, 'mr'));
 }
 
 function decisionPages(decision: DailyDecision): Option[][] {
@@ -304,7 +321,7 @@ export function buildFlowContext(input: {
         ...cards.filter((card) => card.bucket === 'today').slice().sort((a, b) => a.order - b.order),
         ...heardCards(cards),
       ];
-      const builtIns = rankItems(rowsFor('today', input.items, retired), selections, now)
+      const builtIns = scanItems('today', input.items, retired, selections, now)
         .map((item) => itemOption(item, category.resultClipKey));
       const storyOptions = stories.map((card) => cardOption(card, 'today', category.resultClipKey, category.icon));
       pages = builtIns.length === 0 && storyOptions.length === 0
@@ -313,7 +330,7 @@ export function buildFlowContext(input: {
     } else if (category.id === 'say') {
       pages = storyTopicPages(category, cards, input.items, retired, selections, now, onePage, perPage);
     } else {
-      const rows = rankItems(rowsFor(category.id, input.items, retired), selections, now);
+      const rows = scanItems(category.id, input.items, retired, selections, now);
       const size = onePage ? Math.max(rows.length, 1) : perPage;
       pages = rows.length === 0
         ? emptyCategoryPage(category.id)

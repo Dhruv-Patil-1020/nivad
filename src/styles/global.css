@@ -1084,6 +1084,43 @@ body {
   box-shadow: var(--shadow-lift);
 }
 
+.inventory-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 10px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.inventory-moves,
+.inventory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.inventory-actions {
+  grid-column: 1 / -1;
+}
+
+.reorder-button {
+  box-sizing: border-box;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.reorder-button[data-disabled] {
+  opacity: 0.4;
+}
+
 .settings-group,
 .debug-metrics {
   display: grid;

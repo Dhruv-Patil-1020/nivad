@@ -28,7 +28,7 @@ describe('App navigation', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'वस्तू' }));
+    await user.click(screen.getByRole('button', { name: 'पर्याय' }));
 
     expect(await screen.findByRole('button', { name: '+ नवीन वस्तू' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { level: 2, name: 'माझ्या गरजा' })).toBeInTheDocument();

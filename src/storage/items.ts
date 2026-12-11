@@ -1,3 +1,4 @@
+import { displayCategory, displayOrder, isListedItem } from '../domain/domains';
 import { canonicalCategoryId, type CategoryId, type Item } from '../domain/types';
 import { buildSeedItems } from '../domain/seed';
 import { db, omitUndefined, rememberWrite, type StoredItem } from './db';
@@ -54,6 +55,32 @@ function trimmedLabel(label: string): string {
 async function nextDefaultOrder(categoryId: CategoryId): Promise<number> {
   const rows = await db.items.where('categoryId').equals(categoryId).toArray();
   return rows.reduce((highest, row) => Math.max(highest, row.defaultOrder), -1) + 1;
+}
+
+/** Swap one listed row with its neighbour and store 0..n as `sortOrder`. `defaultOrder` stays put. */
+export async function moveItem(id: string, direction: 'up' | 'down'): Promise<void> {
+  const current = await getItem(id);
+  if (!current || current.archived || !isListedItem(current)) return;
+  const categoryId = displayCategory(current);
+  const rows = (await listItems())
+    .filter((item) => isListedItem(item) && displayCategory(item) === categoryId)
+    .sort((a, b) => displayOrder(a) - displayOrder(b) || a.labelMr.localeCompare(b.labelMr, 'mr'));
+  const index = rows.findIndex((item) => item.id === id);
+  const nextIndex = index + (direction === 'up' ? -1 : 1);
+  if (index < 0 || nextIndex < 0 || nextIndex >= rows.length) return;
+  const ordered = rows.slice();
+  const [moved] = ordered.splice(index, 1);
+  if (!moved) return;
+  ordered.splice(nextIndex, 0, moved);
+  const now = Date.now();
+  await db.transaction('rw', db.items, async () => {
+    for (let position = 0; position < ordered.length; position += 1) {
+      const item = ordered[position];
+      if (!item || item.sortOrder === position) continue;
+      await db.items.update(item.id, { sortOrder: position, updatedAt: now });
+    }
+  });
+  rememberWrite();
 }
 
 export async function listItems(categoryId?: CategoryId): Promise<Item[]> {

@@ -126,7 +126,7 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
           {modeCopy[activeMode]}
         </span>
         {settings.badDayMode && <p role="status">{mr['ui.badDayActive']}</p>}
-        <button className="start-session" onClick={() => begin()} disabled={!loaded}>
+        <button className="start-session" onPointerDown={() => unlockAudio()} onClick={() => begin()} disabled={!loaded}>
           <StartIcon size={24} aria-hidden />{startLabel} {mr['prompt.start']}
         </button>
         {offerVoiceAgain && <button onClick={() => { setSessionTouch(false); setTouchThisSession(false); }}>
@@ -151,6 +151,7 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
               <button
                 key={category.id}
                 disabled={!loaded || (stories && todayQuery === undefined)}
+                onPointerDown={() => unlockAudio()}
                 onClick={() => {
                   if (!stories) {
                     begin(category.id);
@@ -170,7 +171,7 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
           })}
         </div>
         {decision && decision.choices.length >= 2 && !settings.badDayMode && (
-          <button className="daily-question" disabled={!loaded} onClick={() => begin('decision')}>
+          <button className="daily-question" disabled={!loaded} onPointerDown={() => unlockAudio()} onClick={() => begin('decision')}>
             <span><small>{mr['decision.section']}</small>{decision.prompt}</span>
             <ChevronRight aria-hidden size={23} />
             <span className="daily-options">
@@ -188,7 +189,7 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
               {mr['badDay.toggle']}
             </button>
             <button onClick={() => onNavigate('inventory')}>{mr['nav.inventory']}</button>
-            {today.length > 0 && !settings.badDayMode && <button onClick={() => begin('today')}>{mr['ui.startToday']}</button>}
+            {today.length > 0 && !settings.badDayMode && <button onPointerDown={() => unlockAudio()} onClick={() => begin('today')}>{mr['ui.startToday']}</button>}
             {voice && <button data-enrollment-count={enrolled} onClick={() => onNavigate('enrollment')}>
               {enrolled >= 5 ? `${mr['enroll.home']} · ${enrolled}` : mr['enroll.need']}
             </button>}

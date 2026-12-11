@@ -85,14 +85,13 @@ const closeSpy = vi.fn();
 const reacquireSpy = vi.fn();
 
 describe('TodayDrawer privacy', () => {
-  it('stores typed text on the phone and does not claim a voice keyboard stays offline', async () => {
+  it('says the voice stays on this phone and does not name Wispr', async () => {
     const { recorder } = deferredRecorder();
     render(<TodayDrawer open onClose={() => undefined} recorder={recorder} />);
     expect(await screen.findByText(mr['today.privacy'])).toBeVisible();
-    expect(mr['today.privacy']).toContain('या फोनवरच साठवते');
-    expect(mr['today.privacy']).toContain('Wispr Flow');
-    expect(mr['today.privacy']).toContain('सांगत नाही');
-    expect(mr['today.privacy']).not.toContain('या फोनवरील टायपिंग');
+    expect(mr['today.privacy']).toBe('तुमचा आवाज फक्त या फोनवरच जतन होतो.');
+    expect(mr['today.privacy']).not.toContain('Wispr');
+    expect(screen.queryByText(/Wispr/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: mr['today.record'] })).toBeVisible();
     expect(screen.queryByRole('tab', { name: mr['heard.tab'] })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: mr['today.tab'] })).not.toBeInTheDocument();

@@ -48,7 +48,7 @@ On 8 Dec 2026 the shipped strings in `src/domain/strings.mr.ts` are ahead of som
 | noisy.suggest | आजूबाजूला आवाज जास्त आहे. स्पर्शाने निवडू या? | It is very noisy around. Shall we choose by touch? | Banner after three sustained-noise events | no | yes (maintainer, 29 Nov 2026) |
 | wordmark | निवड | Nivad wordmark | Home | no | yes (maintainer, 29 Nov 2026) |
 | person.default | आबा | Aaba (generic Marathi address) | Default person name | no | yes (maintainer, 29 Nov 2026) |
-| nav.inventory | वस्तू | Things | Home, inventory | no | yes (maintainer, 29 Nov 2026) |
+| nav.inventory | पर्याय | Choices | Home link to the full list | no | pending family review |
 | nav.history | इतिहास | History | Home | no | yes (maintainer, 29 Nov 2026) |
 | nav.settings | सेटिंग्ज | Settings | Home | no | yes (maintainer, 29 Nov 2026) |
 | nav.guess | थेट विचारा | Ask directly | Home, direct guess | no | yes (maintainer, 29 Nov 2026) |
@@ -83,6 +83,9 @@ On 8 Dec 2026 the shipped strings in `src/domain/strings.mr.ts` are ahead of som
 | editor.delete-title | ही वस्तू काढून टाकायची? | Remove this item? | Delete confirm dialog | no | yes (maintainer, 29 Nov 2026) |
 | editor.delete-body | फोटो आणि आवाजही जातील. | The photo and the recording go too. | Delete confirm dialog | no | yes (maintainer, 29 Nov 2026) |
 | editor.missing | ही वस्तू सापडली नाही. | This item was not found. | Item editor | no | yes (maintainer, 29 Nov 2026) |
+| inventory.title | सगळे पर्याय | All the choices | Inventory screen heading | no | pending family review |
+| inventory.move-up | वर न्या | Move up | Reorder control, spoken name | no | pending family review |
+| inventory.move-down | खाली न्या | Move down | Reorder control, spoken name | no | pending family review |
 | inventory.empty | पहिली वस्तू जोडा | Add the first item | Inventory empty state | no | yes (maintainer, 29 Nov 2026) |
 | inventory.play | आवाज ऐका | Play the voice | Inventory speaker button | no | yes (maintainer, 29 Nov 2026) |
 | inventory.edit | बदला | Edit | Inventory row | no | yes (maintainer, 29 Nov 2026) |
@@ -186,7 +189,8 @@ On 8 Dec 2026 the shipped strings in `src/domain/strings.mr.ts` are ahead of som
 | today.drawer | आजच्या गोष्टी | Today's things | Home button and drawer title. The “/ Today” suffix was removed. | no | pending family review |
 | today.tab | आज | Today | Today drawer tab. The “(Today)” suffix was removed. | no | pending family review |
 | heard.tab | काही ऐकलं का? | Did you hear something? | Today drawer tab. The English gloss was removed. | no | pending family review |
-| today.privacy | निवड लिहिलेला मजकूर या फोनवरच साठवते. Wispr Flow किंवा दुसरं आवाज-कीबोर्ड स्वतःच्या गोपनीयता आणि नेटवर्क धोरणाने चालतं. तो आवाज फोनवरच राहतो, असं निवड सांगत नाही. | Nivad stores typed text on this phone only. Wispr Flow or another voice keyboard follows its own privacy and network policy. Nivad does not claim that this audio stays on the phone. | Today drawer. `data-dictation="wispr"` stays on the field. Saved card text is local. The keyboard is not. | no | pending family review |
+| today.privacy | तुमचा आवाज फक्त या फोनवरच जतन होतो. | Your voice is saved only on this phone. | Today drawer. Names the on-phone recording. Does not name Wispr Flow. | no | pending family review |
+| settings.colophon | Wispr Flow ने बोलून घडवलेलं · फोनवर पूर्णपणे ऑफलाइन चालतं. | Shaped by speaking with Wispr Flow. It runs fully offline on the phone. | Settings footer. Builder attribution, not a runtime Wispr call. | no | pending family review |
 | settings.backup.heading | बॅकअप | Backup | Settings | no | pending family review |
 | settings.backup.hint | ही फाईल या फोनवर राहते. ती कुठे पाठवली जात नाही. | This file stays on this phone. It is not sent anywhere. | Settings, under the backup heading | no | pending family review |
 | settings.backup.privacy | JSON बॅकअप एन्क्रिप्ट केलेला नाही. त्यात स्थानिक रेकॉर्डिंग आणि फोटो आहेत. काळजीवाहकाने तो खाजगी ठेवावा. | The JSON backup is not encrypted. It contains local recordings and photos. The caregiver should keep it private. | Settings, above the backup export button | no | pending family review |

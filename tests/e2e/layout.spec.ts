@@ -233,7 +233,7 @@ test('today drawer does not overflow at 320x640', async ({ page }) => {
   await page.getByRole('button', { name: '+ आजची गोष्ट' }).click();
   const drawer = page.getByRole('dialog', { name: 'आजच्या गोष्टी' });
   await expect(drawer).toBeVisible();
-  await expect(drawer.getByText(/या फोनवरच साठवते/)).toBeVisible();
+  await expect(drawer.getByText('तुमचा आवाज फक्त या फोनवरच जतन होतो.')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
 
