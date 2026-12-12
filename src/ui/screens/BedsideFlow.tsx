@@ -213,11 +213,13 @@ export function BedsideFlow({
     if (state.kind !== 'confirm') return;
     questionRef.current?.focus();
   }, [state.kind, option?.id]);
-  const noiseNotice = 'noiseNotice' in state && state.noiseNotice;
   const controls = controlsFor(state, ctx);
   const voiceMode = ctx.responseMode === 'voice' || ctx.responseMode === 'voice-caregiver-confirm';
   const partnerMode = ctx.responseMode === 'partner';
-  const ambientLockout = voiceMode && lockoutReason === 'ambient_noise_lockout';
+  const quietVoice = voiceMode && micPreset === 'quiet_room';
+  const ambientLockout = quietVoice && lockoutReason === 'ambient_noise_lockout';
+  const noiseWarning = quietVoice && (state.kind === 'scan' || state.kind === 'prompt') &&
+    (ambientLockout || (state.kind === 'scan' && (state.noiseNotice || state.sustainedCount > 0)));
 
   const activity = Boolean(meter && meter.db > meter.floor + 8 && !heard);
   const listening = state.kind === 'scan' && state.phase === 'listening';
@@ -278,10 +280,9 @@ export function BedsideFlow({
     if (!voiceMode) return ctx.responseMode === 'caregiver' ? t('assisted', lang) : lang === 'en' ? 'Tap to select' : 'स्पर्श करून निवडा';
     if (micDenied) return t('mic.denied', lang);
     if (filterUnavailable || yamnetLoading) return '';
-    if (ambientLockout) return t('noisy', lang);
+    if (noiseWarning) return '';
     if (pendingDecision) return t('mic.checking', lang);
     if (heard) return t('mic.candidate', lang);
-    if (noiseNotice) return t('noisy', lang);
     if (readyToMark) return t('mic.ready', lang);
     if (micStale) return t('mic.stale', lang);
     return activity && liveFrames ? t('mic.activity', lang) : t('mic.starting', lang);
@@ -308,12 +309,11 @@ export function BedsideFlow({
   const shownCaption = displayMappedText(caption, lang);
   const announcement = announcementFor(state, ctx, [shownResultLine, voiceCandidate, affirmedCopy].filter(Boolean).join(' · '), lang);
   const activeAnswer = audioState === 'playing' ? answerPlaying : null;
-  const offerPartner = voiceMode && state.kind === 'scan' && state.sustainedCount > 0;
   const page = state.kind === 'scan' ? pageOptions(ctx, state.level, state.categoryIndex, state.page) : [];
   const next = state.kind === 'scan' && !direct && !audioFailed && !pendingDecision ? page[state.index + 1] : undefined;
   const canTapSelect = state.kind === 'scan' && option && (!partnerMode || option.kind === 'call-bell');
   const statusPill = statusWord ? (
-    <span className="status-pill" data-noise={noiseNotice || ambientLockout ? 'room' : undefined} data-layer={voiceMode && heard ? 'heard' : undefined}>{statusWord}</span>
+    <span className="status-pill" data-layer={voiceMode && heard ? 'heard' : undefined}>{statusWord}</span>
   ) : null;
   const loadingLine = yamnetLoading ? <YamnetLoadingLine uiLang={lang} /> : null;
   const filterBanner = filterUnavailable ? (
@@ -409,7 +409,7 @@ export function BedsideFlow({
         <LiveRegion text={t('cat.urgent', lang)} politeness="assertive" />
         <header className="bed-top"><span>{t('home.bell', lang)}</span><StopButton uiLang={lang} onPress={() => onCallBellStop?.()} size="caregiver" /></header>
         <h1 className="call-bell-title">{t('ui.callBell', lang)}</h1>
-        {state.noiseNotice ? <p className="call-bell-noise">{t('noisy', lang)}</p> : null}
+        {quietVoice && state.noiseNotice ? <p className="call-bell-noise">{t('noisy', lang)}</p> : null}
         {loadingLine}
         {filterBanner}
         <p>{t('home.bell.note', lang)}</p>
@@ -440,31 +440,26 @@ export function BedsideFlow({
         <span className="bed-mode"><ModeIcon aria-hidden size={18} />{badDayMode ? t('ui.badDayActive', lang) : modeLabel}</span>
         <StopButton size="caregiver" uiLang={lang} onPress={onStop} />
       </header>
-      {loadingLine}
-      {filterBanner}
-      {ambientLockout && (
-        <section className="noise-lockout-card" data-lockout="ambient_noise_lockout" role="alert">
-          <p className="noise-lockout-title">{t('noise.lockout', lang)}</p>
+      {noiseWarning && (
+        <section className="noise-lockout-card" data-lockout={lockoutReason ?? undefined} role="alert">
+          <p className="noise-lockout-title" data-noise="room">{t('noisy', lang)}</p>
+          <p className="sr-only">{t(ambientLockout ? 'noise.lockout' : 'noisy.partner', lang)}</p>
           <div className="noise-lockout-actions">
             {onUsePartner && (
-              <BigButton variant="primary" size="caregiver" onPress={onUsePartner}>
-                {t('noise.lockout.partner', lang)}
+              <BigButton size="caregiver-sm" onPress={onUsePartner}>
+                {t(ambientLockout ? 'noise.lockout.partner' : 'mode.partner', lang)}
               </BigButton>
             )}
             {onUseCloseMic && (
-              <BigButton variant="secondary" size="caregiver" onPress={onUseCloseMic}>
+              <BigButton variant="secondary" size="caregiver-sm" onPress={onUseCloseMic}>
                 {t('noise.lockout.closeMic', lang)}
               </BigButton>
             )}
           </div>
         </section>
       )}
-      {!ambientLockout && offerPartner && onUsePartner && (
-        <div className="filter-banner">
-          <p role="status">{t('noisy.partner', lang)}</p>
-          <BigButton onPress={onUsePartner}>{t('mode.partner', lang)}</BigButton>
-        </div>
-      )}
+      {loadingLine}
+      {filterBanner}
       {showLayers && voiceMode && meter && <MicMeter db={meter.db} threshold={meter.threshold} uiLang={lang} />}
       {debug ? (
         <aside className="audio-debug" data-audio-debug="true">

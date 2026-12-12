@@ -38,6 +38,8 @@ if find "$out" -iname 'son*.jpg' -o -iname 'grandson*.jpg' -o -iname 'daughter-i
   echo "family portrait leaked into the pages build" >&2
   exit 1
 fi
+# Validate the actual Pages artifact, including the worker's hashed entry point.
+VITE_BASE=/nivad/ node scripts/check-dist-invariants.mjs "$out"
 cp "$out/index.html" "$out/404.html"
 touch "$out/.nojekyll"
 

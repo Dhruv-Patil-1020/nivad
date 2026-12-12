@@ -6,7 +6,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
-const root = path.resolve('dist');
+const root = path.resolve(process.argv[2] ?? 'dist');
 const portraits = ['son.jpg', 'daughter-in-law.jpg', 'grandson.jpg'];
 const portraitFile = /^(?:son|daughter-in-law|grandson)(?:-[A-Za-z0-9_-]+)?\.jpg$/;
 const textExt = new Set(['.js', '.html', '.css', '.webmanifest', '.json', '.svg']);
@@ -56,23 +56,41 @@ const uniqueUrls = [...new Set(precacheUrls)];
 const duplicateUrls = precacheUrls.length - uniqueUrls.length;
 
 async function bytesFor(url) {
-  const relative = url.replace(/^\//, '');
   try {
-    return (await stat(path.join(root, relative))).size;
+    const file = await stat(path.join(root, url));
+    return file.isFile() ? file.size : 0;
   } catch {
     return 0;
   }
 }
 
+const problems = [];
+const base = process.env.VITE_BASE ?? '/';
+const manifest = JSON.parse(manifestText || '{}');
+if (manifest.scope !== base || manifest.start_url !== base) problems.push('manifest scope/start_url mismatch');
 let precacheBytes = 0;
-for (const url of uniqueUrls) precacheBytes += await bytesFor(url);
+for (const url of uniqueUrls) {
+  const size = await bytesFor(url);
+  if (!size || new URL(url, 'https://example.org' + base).pathname !== base + url) {
+    problems.push('missing or out-of-scope precache URL: ' + url);
+  }
+  precacheBytes += size;
+}
+const html = await readFile(path.join(root, 'index.html'), 'utf8');
+for (const [, url] of html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)) {
+  if (!url.startsWith(base) || !uniqueUrls.includes(url.slice(base.length))) {
+    problems.push('entry point missing from precache: ' + url);
+  }
+}
+for (const file of ['index.html', 'images/aaba-rest.png', 'images/radio.svg']) {
+  if (!uniqueUrls.includes(file)) problems.push('missing precache entry: ' + file);
+}
 
 const required = ['yamnet.tflite', 'audio_wasm_internal.wasm'];
 const missingPrecache = required.filter((name) => !uniqueUrls.some((url) => url.endsWith(name)));
 const precachePortraits = uniqueUrls.filter((url) => portraits.includes(url.split('/').pop() ?? ''));
 const mp3s = uniqueUrls.filter((url) => url.includes('audio/mr/') && url.endsWith('.mp3'));
 
-const problems = [];
 if (externalAssets.length) problems.push(`remote fonts or CDN assets: ${externalAssets.join(', ')}`);
 const illustrations = await readdir(path.join(root, 'illustrations'));
 if (illustrations.length !== 24 || illustrations.some((name) => !/^(cat|item)-[a-z-]+\.webp$/.test(name))) {
@@ -91,7 +109,7 @@ if (!swText) problems.push('dist/sw.js is missing');
 if (!manifestText) problems.push('dist/manifest.webmanifest is missing');
 if (missingPrecache.length) problems.push(`precache missing: ${missingPrecache.join(', ')}`);
 if (precachePortraits.length) problems.push(`precache portraits: ${precachePortraits.join(', ')}`);
-if (mp3s.length < 40) problems.push(`precache mp3s: ${mp3s.length} (expected at least 40)`);
+if (mp3s.length !== 70) problems.push(`precache mp3s: ${mp3s.length} (expected 70)`);
 if (duplicateUrls > 0) problems.push(`precache duplicate urls: ${duplicateUrls}`);
 
 if (problems.length) {

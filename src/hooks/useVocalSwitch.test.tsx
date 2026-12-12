@@ -381,6 +381,22 @@ describe('useVocalSwitch', () => {
     expect(onSound).not.toHaveBeenCalled();
   });
 
+  it.each(['touch', 'close_mic'] as const)('clears quiet-room lockout when switching to %s', async (mode) => {
+    const { result, rerender } = renderHook((quiet: boolean) => useVocalSwitch({
+      ...hookProps(),
+      enabled: quiet || mode !== 'touch',
+      micPreset: quiet || mode === 'touch' ? 'quiet_room' : mode,
+    }), { initialProps: true as boolean });
+    await waitFor(() => expect(result.current.track).not.toBeNull());
+    act(() => {
+      result.current.mic.arm();
+      pushDb(-26, 170);
+    });
+    expect(result.current.lockoutReason).toBe('ambient_noise_lockout');
+    rerender(false);
+    expect(result.current.lockoutReason).toBeNull();
+  });
+
   it('fails closed on sustained loud ambient noise with 0 admitted false choices', async () => {
     vi.mocked(classifySlice).mockReturnValue({
       status: 'ready',

@@ -153,19 +153,27 @@ html:has(.run) { scroll-padding-block: calc(5rem + env(safe-area-inset-top)) 1re
 .filter-banner { display: flex; gap: 8px; align-items: center; background: var(--color-danger-soft); padding: 8px; border-radius: 12px; margin-bottom: 8px; }
 .run .filter-banner .big-button { width: auto; flex: none; max-width: 42%; }
 .noise-lockout-card {
-  display: grid;
-  gap: 10px;
-  text-align: start;
-  background: var(--color-listen-soft);
-  border: 2px solid var(--color-spoken-border);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: #ffedc5;
+  border: 1px solid #a76124;
   color: var(--color-ink);
-  padding: 14px;
-  border-radius: 16px;
-  margin-bottom: 10px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  margin-bottom: 8px;
 }
-.noise-lockout-title { font-size: 1.15rem; font-weight: 700; color: var(--color-ink); }
-.noise-lockout-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.run .noise-lockout-actions .big-button { width: auto; flex: 1 1 180px; min-height: 52px; }
+.noise-lockout-title { flex: 1 1 135px; font-weight: 700; }
+.noise-lockout-actions { display: flex; flex: 1 1 260px; gap: 6px; }
+.run .noise-lockout-actions .big-button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px;
+  font-size: 1rem;
+  line-height: 1.25;
+}
 .yamnet-loading { margin-bottom: 8px; }
 .call-bell-title { margin-block: auto 16px; font-size: 2rem; font-weight: 700; }
 .call-bell-screen > p:last-child { margin-bottom: auto; }

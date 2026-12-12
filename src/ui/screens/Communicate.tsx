@@ -127,7 +127,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
       : vocal.judge.yamnetStatus === 'ready'
         ? 'ready'
         : 'unavailable';
-  const lockoutReason = vocal.lockoutReason ?? null;
+  const lockoutReason = isVoiceMode(mode) && micPreset === 'quiet_room' ? vocal.lockoutReason ?? null : null;
   diagnosticsRef.current = {
     mode: mode as ResponseMode,
     filterStatus,
@@ -236,6 +236,16 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
         ? (runner.ctx.categories[runner.state.categoryIndex]?.option.categoryId ?? null)
         : null;
 
+  function changePreset(next: MicPreset) {
+    setPresetNow(next);
+    void updateSettings({ micPreset: next });
+    vocal.clearLockout?.();
+    setMicEpoch((epoch) => epoch + 1);
+    if (lockoutReason || (runner.state.kind === 'scan' && runner.state.sustainedCount > 0)) {
+      runner.resumeFromLockout();
+    }
+  }
+
   const pictures = photosShown(settings);
 
   return (
@@ -270,14 +280,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
                 verdict: vocal.judge.verdict,
                 micPreset,
                 lockoutReason,
-                onToggleMicPreset: () => {
-                  const nextPreset: MicPreset = micPreset === 'close_mic' ? 'quiet_room' : 'close_mic';
-                  setPresetNow(nextPreset);
-                  void updateSettings({ micPreset: nextPreset });
-                  vocal.clearLockout?.();
-                  setMicEpoch((epoch) => epoch + 1);
-                  if (lockoutReason) runner.resumeFromLockout();
-                },
+                onToggleMicPreset: () => changePreset(micPreset === 'close_mic' ? 'quiet_room' : 'close_mic'),
                 calibrating,
                 traceLine: traceSummaryLine(traceStats(traces), uiLang),
                 exportError: traceExportError,
@@ -328,13 +331,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
           setModeNow('partner');
           vocal.clearLockout?.();
         }}
-        onUseCloseMic={() => {
-          setPresetNow('close_mic');
-          void updateSettings({ micPreset: 'close_mic' });
-          vocal.clearLockout?.();
-          setMicEpoch((epoch) => epoch + 1);
-          runner.resumeFromLockout();
-        }}
+        onUseCloseMic={() => changePreset('close_mic')}
         onToggleBadDay={() => {
           void updateSettings({ badDayMode: !settings.badDayMode }).then(() => {
             setReloadToken((token) => token + 1);
@@ -348,6 +345,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
         onRestart={runner.restart}
         onAddItem={() => onAddItem(categoryId)}
         onUseTouch={() => {
+          vocal.clearLockout?.();
           setModeNow('touch');
           runner.switchToTouch();
         }}

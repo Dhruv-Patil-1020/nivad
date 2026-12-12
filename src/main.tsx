@@ -8,7 +8,10 @@ import './styles/home.css';
 void loadClipManifest();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((error: unknown) => {
+  void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
+    scope: import.meta.env.BASE_URL,
+    updateViaCache: 'none',
+  }).catch((error: unknown) => {
     console.warn('Nivad service worker was not registered.', error);
   });
 }

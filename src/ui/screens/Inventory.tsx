@@ -15,7 +15,7 @@ import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { itemArt } from '../components/CategoryArt';
+import { illustrationUrl, itemArt } from '../components/CategoryArt';
 import { FallbackImage } from '../components/FallbackImage';
 import { ScreenBackBar } from '../components/ScreenBackBar';
 import { iconFor } from '../icons';
@@ -129,7 +129,7 @@ function ItemThumb({ item, fallbackIcon }: { item: Item; fallbackIcon: string })
   const artName = itemArt(item.labelMr);
   const Icon = iconFor(item.icon ?? fallbackIcon);
   const icon = <Icon aria-hidden="true" absoluteStrokeWidth size={28} strokeWidth={1.75} className="text-primary" />;
-  const art = artName ? <img alt="" src={resolvePublicPath(`illustrations/${artName}.webp`)} /> : icon;
+  const art = artName ? <img alt="" src={illustrationUrl(artName)} /> : icon;
   return (
     <div className="item-thumb">
       {photoSrc ? <FallbackImage src={photoSrc} alt="" fallback={art} /> : art}

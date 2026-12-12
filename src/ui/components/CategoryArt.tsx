@@ -17,7 +17,7 @@ const items: Partial<Record<MarathiKey, string>> = {
   'seed.use.stick': 'item-stick',
   'seed.use.specs': 'item-glasses',
   'seed.body.sleep': 'item-sleep',
-  'seed.use.radio': 'cat-activities',
+  'seed.use.radio': 'radio',
   'seed.food.water': 'cat-needs',
   'seed.home.talk-son': 'item-son',
   'seed.home.talk-daughter': 'item-daughter',
@@ -41,10 +41,14 @@ export function itemArt(label: string) {
   return key ? items[key] : undefined;
 }
 
+export function illustrationUrl(file: string) {
+  return resolvePublicPath(file === 'radio' ? 'images/radio.svg' : `illustrations/${file}.webp`);
+}
+
 export function Illustration({ file }: { file: string }) {
   return (
     <span className="art-halo" aria-hidden="true">
-      <FallbackImage src={resolvePublicPath(`illustrations/${file}.webp`)} alt="" fallback={null} />
+      <FallbackImage src={illustrationUrl(file)} alt="" fallback={null} />
     </span>
   );
 }

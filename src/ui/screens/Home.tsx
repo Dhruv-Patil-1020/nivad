@@ -15,6 +15,7 @@ import { enrollmentCount, getEnrollment } from '../../storage/enrollment';
 import { listItems } from '../../storage/items';
 import { listTodayCards } from '../../storage/today';
 import { updateSettings } from '../../storage/settings';
+import { offlineReady } from '../../offline';
 import { Logo } from '../components/Logo';
 import { CategoryArt, Illustration, itemArt } from '../components/CategoryArt';
 import { TodayDrawer } from '../components/TodayDrawer';
@@ -68,6 +69,28 @@ function homeModeChoices(lang: UiLang): { mode: ResponseMode; label: string; hin
 export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps) {
   const { settings, loaded } = useSettingsState();
   const uiLang: UiLang = useUiLang();
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+    const sw = navigator.serviceWorker;
+    const base = new URL(import.meta.env.BASE_URL, location.origin);
+    let active = true;
+    async function check() {
+      if (!active) return;
+      const controller = sw.controller;
+      if (controller?.state === 'activating') {
+        controller.addEventListener('statechange', check, { once: true });
+      }
+      const ready = await offlineReady(base, controller, caches).catch(() => false);
+      if (active && controller === sw.controller) setOffline(ready);
+    }
+    sw.addEventListener('controllerchange', check);
+    void sw.ready.then(check);
+    return () => {
+      active = false;
+      sw.removeEventListener('controllerchange', check);
+    };
+  }, []);
   const [touchThisSession, setTouchThisSession] = useState(isSessionTouch);
   const [todayOpen, setTodayOpen] = useState(false);
 
@@ -270,7 +293,10 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
             </button>}
           </div>
         </section>
-        <footer>{t('footer', uiLang)}</footer>
+        <footer>
+          {t('footer', uiLang)}
+          {offline && <span data-offline-ready="true"> · {uiLang === 'en' ? 'Ready offline' : 'ऑफलाइन वापरासाठी तयार'}</span>}
+        </footer>
       </main>
       <nav className="utility" aria-label={uiLang === 'en' ? 'Quick tools' : 'घरची साधनं'}>
         <button onClick={() => setTodayOpen(true)}><NotebookPen aria-hidden />{t('today.dock', uiLang)}</button>

@@ -545,21 +545,10 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       ) {
         const gen = generation.current;
         const aborted = () => cancel || generation.current !== gen || stateRef.current.kind === 'stopped';
-        const startedAt = clockRef.current.monotonicNow();
-        const cap = startWait(500);
-        await Promise.race([
-          micRef.current.awaitAttach().catch(() => undefined),
-          cap.promise,
-        ]);
-        cap.cancel();
-        if (aborted()) return;
-        const elapsed = Math.max(0, clockRef.current.monotonicNow() - startedAt);
-        const settleMs = Math.min(350, Math.max(0, 500 - elapsed));
-        if (settleMs > 0) {
-          const settle = startWait(settleMs);
-          const ok = await settle.promise;
-          if (!ok || aborted()) return;
-        }
+        // The permission dialog can stay open indefinitely. Only start the
+        // route guard once capture has attached. Stop and MIC_ERROR invalidate gen.
+        await micRef.current.awaitAttach();
+        if (aborted() || !(await startWait(350).promise) || aborted()) return;
       }
       applyRef.current(next);
     })();

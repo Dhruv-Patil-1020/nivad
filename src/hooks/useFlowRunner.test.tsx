@@ -588,13 +588,13 @@ describe('useFlowRunner', () => {
     expect(audio.play).not.toHaveBeenCalled();
     cancelled.unmount();
 
-    // 2. Normal settle window plays prompt_what right after 350 ms, and never hangs past 500 ms cap when attach stalls.
+    // 2. Stop while permission is pending must invalidate even a late grant.
     vi.mocked(audio.play).mockClear();
     const stalledMic: MicPort = {
       arm: vi.fn(),
       disarm: vi.fn(),
       stopNow: vi.fn(),
-      awaitAttach: () => new Promise<void>(() => undefined),
+      awaitAttach: () => new Promise<void>((resolve) => { resolveAttach = resolve; }),
     };
     const normal = renderHook(() =>
       useFlowRunner({
@@ -614,19 +614,18 @@ describe('useFlowRunner', () => {
     expect(audio.play).not.toHaveBeenCalled();
 
     await act(async () => {
-      await advance(499);
+      await advance(5000);
     });
     expect(audio.play).not.toHaveBeenCalled();
-
     await act(async () => {
-      await advance(1);
-      await Promise.resolve();
-      await Promise.resolve();
+      normal.result.current.stop();
+      resolveAttach();
+      await advance(1000);
     });
-    expect(audio.play).toHaveBeenCalledWith({ url: '/audio/mr/prompt_what.mp3' });
+    expect(audio.play).not.toHaveBeenCalled();
     normal.unmount();
 
-    // 3. Fast attach resolves at 50 ms, waits 350 ms settle (400 ms total), then plays prompt_what.
+    // 3. A five-second permission dialog still gets the full 350 ms route guard.
     vi.mocked(audio.play).mockClear();
     let resolveFast: () => void = () => undefined;
     const fastMic: MicPort = {
@@ -652,7 +651,8 @@ describe('useFlowRunner', () => {
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
-      await advance(50);
+      await advance(5000);
+      expect(audio.play).not.toHaveBeenCalled();
       resolveFast();
       await Promise.resolve();
       await Promise.resolve();

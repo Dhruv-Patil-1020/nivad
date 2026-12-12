@@ -173,6 +173,8 @@ describe('Communicate hall-noise armor', () => {
     });
 
     const card = await screen.findByRole('alert');
+    expect(card.previousElementSibling).toHaveClass('bed-top');
+    expect(card.querySelector('[data-noise="room"]')).toHaveTextContent(mr.noisy);
     expect(card).toHaveAttribute('data-lockout', 'ambient_noise_lockout');
     expect(card).toHaveTextContent(mr['noise.lockout']);
     expect(screen.getByTestId('judge-lockout')).toHaveTextContent('ambient_noise_lockout');
@@ -184,6 +186,7 @@ describe('Communicate hall-noise armor', () => {
     await waitFor(() => {
       expect(document.querySelector('[data-response-mode="partner"]')).not.toBeNull();
     });
+    expect(document.querySelector('[data-noise=room]')).toBeNull();
     expect(audioMock.stop).toHaveBeenCalled();
     expect(micMock.tracks.length).toBeGreaterThan(0);
     expect(micMock.tracks.every((track) => track.readyState === 'ended')).toBe(true);
@@ -221,6 +224,7 @@ describe('Communicate hall-noise armor', () => {
     await waitFor(() => expect(PcmCapture.start).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(document.querySelector('[data-flow-state="scan.listening"]')).not.toBeNull());
     expect(document.querySelector('[data-lockout="ambient_noise_lockout"]')).toBeNull();
+    expect(document.querySelector('[data-noise=room]')).toBeNull();
     expect(document.querySelector('[data-judge-preset="close_mic"]')).not.toBeNull();
 
     for (let step = 0; step < 5; step += 1) {

@@ -244,7 +244,10 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
   );
 
   useEffect(() => {
-    if (!options.enabled || options.suspended) return undefined;
+    if (!options.enabled || options.suspended) {
+      clearLockout();
+      return;
+    }
     attachSettledRef.current = false;
     const session = openSwitchSession();
     sessionRef.current = session;
@@ -673,14 +676,13 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
     })();
     trackedStartup = startup.finally(() => {
       if (session.inFlight === trackedStartup) session.inFlight = null;
-      settleAttach();
     });
     session.inFlight = trackedStartup;
 
     return () => {
       teardown();
     };
-  }, [options.cascade, options.echoCancellation, options.enabled, options.micEpoch, options.micPreset, options.noiseSuppression, options.suspended, settleAttach]);
+  }, [clearLockout, options.cascade, options.echoCancellation, options.enabled, options.micEpoch, options.micPreset, options.noiseSuppression, options.suspended, settleAttach]);
 
   const listenGate: ListenGate = {
     owned: currentMicOwner() === 'switch',
