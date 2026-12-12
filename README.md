@@ -109,7 +109,9 @@ npm test && npm run test:e2e:safe
 
 **Dr. Lokesh Nehete · Independent practitioner review of the live app.** This is early feedback, not a clinical trial. The benefits described are his assessment, not measured outcomes.
 
-**Marathi · verbatim**
+**[▶ Dr. Nehete’s video feedback (1:02)](docs/evidence/dr-lokesh-nehete-feedback.mp4)** · [Download original MP4 (12.4 MB)](https://raw.githubusercontent.com/Dhruv-Patil-1020/nivad/main/docs/evidence/dr-lokesh-nehete-feedback.mp4)
+
+**Written feedback · Marathi · verbatim**
 
 > "बोलण्यास अडचण असलेल्या (Slurred Speech) रुग्णांसाठी हे ॲप खरोखरच वरदान ठरेल. अनेकदा रुग्णांना नेमके काय हवे आहे, त्रास होत आहे की मदतीची गरज आहे, हे स्पष्टपणे सांगता येत नाही; अशा वेळी हे ॲप रुग्ण आणि त्यांची काळजी घेणारे (Attendant) यांच्यातील संवादाचा उत्तम दुवा बनते. या ॲपचा वापर करणे अत्यंत सोपे असून, रुग्ण अगदी सहजपणे आपल्या गरजा समोरच्या व्यक्तीपर्यंत पोहोचवू शकतात. यामुळे रुग्णांची चिडचिड कमी होते आणि त्यांना मानसिक आधारही मिळतो. रुग्ण आणि नातेवाईक दोघांचाही ताण हलका करणारे हे एक अत्यंत उपयुक्त आणि स्तुत्य ॲप आहे. नक्कीच वापरून पहावे!"
 

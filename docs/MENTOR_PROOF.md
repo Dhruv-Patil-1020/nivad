@@ -2,6 +2,8 @@
 
 [Open Nivad](https://dhruv-patil-1020.github.io/nivad/) · [Phone walkthrough](../README.md#-try-breaking-it-in-60-seconds) · [Test results](../README.md#verified-engineering-and-test-evidence)
 
+**Practitioner perspective:** [Watch Dr. Lokesh Nehete’s feedback (1:02)](evidence/dr-lokesh-nehete-feedback.mp4) · [Read his Marathi comments and English translation](../README.md#field-testing-and-practitioner-input). This is an independent review of the live app, not a clinical trial.
+
 **Start here:** Choose English, enable **Settings → Voice inspector**, then select **Voice ('Ha')**. Each card gives one short check from the stated starting point. Prepare long scans and the offline cache first. The linked tests cover cases a phone demo cannot isolate.
 
 ## 1 · Deterministic scan and two-cycle fatigue pause
