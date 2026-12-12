@@ -6,16 +6,7 @@
 
 **Start here:** Choose English, enable **Settings → Voice inspector**, then select **Voice ('Ha')**. Each card gives one short check from the stated starting point. Prepare long scans and the offline cache first. The linked tests cover cases a phone demo cannot isolate.
 
-<details>
-<summary>JudgeInspector · how to read the voice inspector</summary>
-
-<img src="showcase/04-judge-inspector-en.png" width="260" alt="Voice inspector during scan.speaking with the mic preset, signal levels and classifier fields">
-
-1. During playback, check the scan state. A moving meter alone cannot select an option.
-2. During listening, compare the peak with the room floor and threshold. Check the classifier verdict for the burst.
-3. At read-back, repeat the cue. The caregiver should still have to tap **Yes — Correct**.
-
-</details>
+[Read the live voice inspector and exported logs](#judgeinspector)
 
 ## 1 · Deterministic scan and two-cycle fatigue pause
 
@@ -40,6 +31,8 @@
 | **30-second live proof** | With the filter ready, clap once during listening. Check whether the burst reached classification. In a new window, say a short **हा**. Compare the state and verdict, not just the peak level. |
 | **Verified tests** | [Synthetic हा and melody through live YAMNet](../tests/e2e/mic-yamnet.spec.ts) · [Steady vowel vs moving tune](../src/audio/input/cascadeGate.test.ts) · [Continuous babble](../tests/e2e/mic-tv.spec.ts) |
 | **Known limit** | YAMNet labels sounds, not Marathi words or intent. Nearby speech can pass. The babble fixture checks that nothing is confirmed; it does not establish a rejection rate. |
+
+**What happened in a real room?** In the [9 December offline replay](eval/real-room-20261209.md), YAMNet retained one of six bursts from a cough clip because it labeled that burst Speech. This was a candidate in a replay, not a confirmed request. The single-bedroom recording set also informed tuning.
 
 ## 3 · Speaker disarm and serialized audio restart
 
@@ -104,6 +97,29 @@
 ```sh
 npx playwright test tests/e2e/sw-manifest.spec.ts --project=default --workers=1
 ```
+
+<a id="judgeinspector"></a>
+
+## Card 08 — JudgeInspector: Live Engineering Observability
+
+**30-second check.** Start with **Voice inspector** enabled and **My needs** open in voice mode. Watch **State** move from speaking to listening. Say **हा** during the intended item. At read-back, repeat the cue and wait. Tap **Yes — Correct** and check History. Reopen the inspector and use **Export logs** to inspect the latest run.
+
+<details>
+<summary>Inspect the screen and interpret the numbers</summary>
+
+<img src="showcase/04-judge-inspector-en.png" width="260" alt="Voice inspector during scan.speaking with the mic preset, signal levels and classifier fields">
+
+| Signal | How to interpret it |
+| --- | --- |
+| Live state | [Communicate](../src/ui/screens/Communicate.tsx) supplies the current scan state, effective mic preset and lockout reason to [JudgeInspector](../src/ui/components/JudgeInspector.tsx). Compare level, floor, threshold and detector events with the latest filter verdict. A verdict alone cannot confirm a choice. |
+| Model status | The inspector exposes `data-yamnet-status`. **Top classes** shows scores when available or **Unavailable** on failure. A dash alone does not establish readiness. |
+| Detector frames | [useVocalSwitch](../src/hooks/useVocalSwitch.ts) times burst processing. [CascadeLatency](../src/audio/input/cascadeGate.ts) retains up to 80 timings. The screen omits this sample count and can show zero before the first sample. |
+| Completed sessions | [Trace statistics](../src/domain/traceStats.ts) use confirmed runs only, including retries. Read median and p95 in milliseconds alongside the completed count. No completions gives a dash. Pauses, stops, errors and timeouts fall under incomplete. Timeouts also have a separate count. |
+| Export | The [runner](../src/hooks/useFlowRunner.ts) folds states into [run summaries](../src/domain/runTrace.ts). [Storage](../src/storage/traces.ts) keeps up to 30. Check `nivad-traces.json` for outcome, elapsed time, retries and ignored confirmation sounds. Use outcome to distinguish pauses from errors. The export omits raw audio and a full event timeline. |
+
+**Tests** · [Preset and lockout](../src/ui/screens/Communicate.hall.test.tsx) · [Caregiver confirmation](../tests/e2e/mic-haha.spec.ts) · [Run boundaries](../src/domain/runTrace.test.ts) · [Percentile denominators](../src/domain/traceStats.test.ts) · [Export](../src/storage/traces.test.ts)
+
+</details>
 
 ## Reproduce the build and browser checks
 

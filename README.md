@@ -17,7 +17,7 @@ Nivad reads choices aloud in Marathi. Aaba can signal once for **My needs**, the
 
 *Nivad* means *choice*. All 70 Marathi clips work offline after the first download. Families can add their own recordings or guide the scan without a microphone.
 
-**[Open the app](https://dhruv-patil-1020.github.io/nivad/)** · [Try it offline](#try-it-offline) · [Mentor proof cards](docs/MENTOR_PROOF.md) · [Test results](#verification)
+**[Open the app](https://dhruv-patil-1020.github.io/nivad/)** · [Try it offline](#try-it-offline) · [Engineering](#engineering) · [Mentor proof cards](docs/MENTOR_PROOF.md) · [Test results](#verification)
 
 ## A handkerchief in 35 seconds
 
@@ -31,10 +31,11 @@ https://github.com/user-attachments/assets/6dea0174-83d5-4943-9660-72ba802efd16
 
 | Time | What happened |
 | --- | --- |
-| 0–16 s | Four categories passed without a false selection. |
-| 19.7 s | A soft cue opened **माझ्या गरजा** (My needs). |
-| 22.1 s | The next cue stopped the scan at **रुमाल** (handkerchief). |
-| 24–35 s | The caregiver tapped **हो** (Yes). Only then did Nivad record the choice as confirmed. |
+| 0–16 s | The scan passed four categories without opening any of them. |
+| ~20 s | A soft cue opened **माझ्या गरजा** (My needs). |
+| 22.1 s | The next cue proposed **रुमाल** (handkerchief). |
+| 24–31 s | The phone read the choice back. Continued speech did not confirm it. |
+| ~32 s | The caregiver tapped **हो** (Yes). The phone showed the recorded choice. |
 
 ## Try it offline
 
@@ -51,18 +52,24 @@ For a mic-free demo, choose **Partner assisted**. Tap **Next** to hear each opti
   <tr>
     <th>Home</th>
     <th>Auditory scanning</th>
-    <th>Explicit confirmation</th>
-    <th>Quiet pause</th>
   </tr>
   <tr>
-    <td width="25%"><img src="docs/showcase/01-home-bottom-en.png" alt="Home with Partner assisted and Voice modes above everyday categories"></td>
-    <td width="25%"><img src="docs/showcase/listening-en.png" alt="Walking stick with a Signal now prompt and Spectacles coming next"></td>
-    <td width="25%"><img src="docs/showcase/confirm-en.png" alt="Walking stick read-back with Yes, No and Not sure buttons"></td>
-    <td width="25%"><img src="docs/showcase/02-pause-all-quiet-en.png" alt="All quiet screen with Restart and Stop controls"></td>
+    <td width="50%" align="center"><img width="250" src="docs/showcase/01-home-bottom-en.png" alt="Home with Partner assisted and Voice modes above everyday categories"></td>
+    <td width="50%" align="center"><img width="250" src="docs/showcase/listening-en.png" alt="Walking stick with a Signal now prompt and Spectacles coming next"></td>
   </tr>
   <tr>
     <td>Choose how to signal.</td>
     <td>Listen for one item at a time.</td>
+  </tr>
+  <tr>
+    <th>Explicit confirmation</th>
+    <th>Quiet pause</th>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img width="250" src="docs/showcase/confirm-en.png" alt="Walking stick read-back with Yes, No and Not sure buttons"></td>
+    <td width="50%" align="center"><img width="250" src="docs/showcase/02-pause-all-quiet-en.png" alt="All quiet screen with Restart and Stop controls"></td>
+  </tr>
+  <tr>
     <td>Check the choice together.</td>
     <td>Rest after two silent category scans.</td>
   </tr>
@@ -83,6 +90,8 @@ For a mic-free demo, choose **Partner assisted**. Tap **Next** to hear each opti
 </table>
 
 ## Field testing and practitioner input
+
+The home session shows one completed request. We haven’t measured time or effort against guessing, gestures or communication boards.
 
 **Dr. Sonal Chitnis** advised us on everyday choices, pacing, the two-cycle pause and caregiver confirmation.
 
@@ -124,14 +133,15 @@ Demo reviews and follow-ups are still underway. No formal partnership or clinica
 
 ## Engineering
 
-**How does one sound become a choice?** The app knows which option it just read. It only needs to detect a vocal cue during that option’s listening window.
+**How does one sound become a choice?** We built a [deterministic state machine](src/domain/flow/machine.ts) that ties each cue to one spoken option. [YAMNet](src/audio/input/yamnetClassifier.ts) classifies sounds locally through MediaPipe WASM. Our code decides when a sound can count.
 
 | Step | What Nivad does |
 | --- | --- |
 | Speak | The [audio player](src/audio/output/player.ts) plays a Marathi clip. [Input stays disarmed](src/hooks/useVocalSwitch.ts) during playback and for 400 ms afterward. |
-| Listen | The [detector](src/audio/input/detector.ts) compares a burst with room noise. The [vocal filter](src/audio/input/cascadeGate.ts) checks sound labels from [on-device YAMNet](src/audio/input/yamnetClassifier.ts). |
-| Confirm | The [state machine](src/domain/flow/machine.ts) waits for caregiver input. Only confirmed choices affect [ranking](src/domain/ranking.ts). |
-| Remember | [IndexedDB](src/storage/db.ts) stores family recordings and selections locally. A [service worker](vite.config.ts) caches the app, audio and model. Scans use no cloud APIs. |
+| Listen | The [detector](src/audio/input/detector.ts) can pause in sustained noise or require a strong near-field cue in Close mic mode. Our [vocal gate](src/audio/input/cascadeGate.ts) checks for a steady vowel when the model reports music. |
+| Restart | [Mic startup](src/audio/input/micStream.ts) waits up to 400 ms for teardown. The [input gate](src/domain/flow/vocalGate.ts) rejects results from earlier sessions or listening windows. |
+| Confirm | A caregiver taps Yes after read-back. Only confirmed choices affect [time-of-day ranking](src/domain/ranking.ts). |
+| Remember | [IndexedDB](src/storage/db.ts) stores family recordings and selections locally. A [service worker](vite.config.ts) caches the app, audio and model. An [online retry](src/audio/clips.ts) can repair the cached audio index without clearing family data. Scans use no cloud APIs. |
 
 [Inspect a live decision, test noise recovery or reproduce the offline checks](docs/MENTOR_PROOF.md)
 
