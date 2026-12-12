@@ -3,6 +3,14 @@
   Nivad (निवड)
 </h1>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/PWA-Offline--First-2F6F4E?style=flat-square" alt="Offline-First PWA">
+  <img src="https://img.shields.io/badge/Cloud_APIs-Zero_at_Runtime-1F2937?style=flat-square" alt="Zero Cloud APIs at Runtime">
+  <img src="https://img.shields.io/badge/Unit_Tests-374_Passing-2F6F4E?style=flat-square" alt="374 Unit Tests Passing">
+  <img src="https://img.shields.io/badge/E2E_Tests-92_Passing-2F6F4E?style=flat-square" alt="92 E2E Tests Passing">
+  <img src="https://img.shields.io/badge/Scope-Communication_Aid_%C2%B7_Not_Therapy-9A6B2F?style=flat-square" alt="Communication Aid, Not Therapy">
+</p>
+
 **Aaba, our 85-year-old grandfather, can say one sound, “हा” (ha). How can he ask for a handkerchief?**
 
 Nivad reads choices aloud in Marathi. Aaba can signal once for **My needs**, then again for **handkerchief**. The phone reads his choice back. A family member checks with him and taps **Yes** to confirm.
