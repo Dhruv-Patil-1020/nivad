@@ -1,0 +1,352 @@
+{
+  "prompt_what": {
+    "file": "prompt_what.mp3",
+    "text": "काय हवंय?",
+    "ms": 1013
+  },
+  "cat_use": {
+    "file": "cat_use.mp3",
+    "text": "वापरायची वस्तू",
+    "ms": 1643
+  },
+  "cat_food": {
+    "file": "cat_food.mp3",
+    "text": "खाणं-पिणं",
+    "ms": 1269
+  },
+  "cat_urgent": {
+    "file": "cat_urgent.mp3",
+    "text": "तातडीचं",
+    "ms": 1195
+  },
+  "cat_today": {
+    "file": "cat_today.mp3",
+    "text": "आज",
+    "ms": 736
+  },
+  "cat_heard": {
+    "file": "cat_heard.mp3",
+    "text": "काही ऐकलं का?",
+    "ms": 1419
+  },
+  "cat_body": {
+    "file": "cat_body.mp3",
+    "text": "शरीर",
+    "ms": 1013
+  },
+  "cat_needs": {
+    "file": "cat_needs.mp3",
+    "text": "गरजा",
+    "ms": 1067
+  },
+  "cat_person": {
+    "file": "cat_person.mp3",
+    "text": "माणूस",
+    "ms": 896
+  },
+  "cat_else": {
+    "file": "cat_else.mp3",
+    "text": "दुसरं काही",
+    "ms": 1323
+  },
+  "nav_back": {
+    "file": "nav_back.mp3",
+    "text": "मागे",
+    "ms": 949
+  },
+  "rb_correct": {
+    "file": "rb_correct.mp3",
+    "text": "बरोबर?",
+    "ms": 1099
+  },
+  "ok_clip": {
+    "file": "ok_clip.mp3",
+    "text": "ठीक आहे",
+    "ms": 1045
+  },
+  "ok_next": {
+    "file": "ok_next.mp3",
+    "text": "ठीक आहे, पुढे पाहू",
+    "ms": 1749
+  },
+  "clip_want": {
+    "file": "clip_want.mp3",
+    "text": "हे हवंय",
+    "ms": 971
+  },
+  "clip_call": {
+    "file": "clip_call.mp3",
+    "text": "यांना बोलवा",
+    "ms": 1323
+  },
+  "clip_say": {
+    "file": "clip_say.mp3",
+    "text": "हे सांगायचंय",
+    "ms": 1280
+  },
+  "item_stick": {
+    "file": "item_stick.mp3",
+    "text": "काठी",
+    "ms": 928
+  },
+  "item_specs": {
+    "file": "item_specs.mp3",
+    "text": "चष्मा",
+    "ms": 949
+  },
+  "item_remote": {
+    "file": "item_remote.mp3",
+    "text": "रिमोट",
+    "ms": 1067
+  },
+  "item_phone": {
+    "file": "item_phone.mp3",
+    "text": "फोन",
+    "ms": 789
+  },
+  "item_radio": {
+    "file": "item_radio.mp3",
+    "text": "रेडिओ",
+    "ms": 1013
+  },
+  "item_water": {
+    "file": "item_water.mp3",
+    "text": "पाणी",
+    "ms": 875
+  },
+  "item_tea": {
+    "file": "item_tea.mp3",
+    "text": "चहा",
+    "ms": 832
+  },
+  "item_meal": {
+    "file": "item_meal.mp3",
+    "text": "जेवण",
+    "ms": 1067
+  },
+  "item_fruit": {
+    "file": "item_fruit.mp3",
+    "text": "फळं",
+    "ms": 757
+  },
+  "item_hurts": {
+    "file": "item_hurts.mp3",
+    "text": "दुखतंय",
+    "ms": 1035
+  },
+  "item_turn": {
+    "file": "item_turn.mp3",
+    "text": "कूस बदलायची",
+    "ms": 1387
+  },
+  "item_bathroom": {
+    "file": "item_bathroom.mp3",
+    "text": "बाथरूम",
+    "ms": 1088
+  },
+  "item_cold": {
+    "file": "item_cold.mp3",
+    "text": "थंडी वाजते",
+    "ms": 1323
+  },
+  "item_hot": {
+    "file": "item_hot.mp3",
+    "text": "गरम होतंय",
+    "ms": 1312
+  },
+  "item_sleep": {
+    "file": "item_sleep.mp3",
+    "text": "झोपायचंय",
+    "ms": 1365
+  },
+  "item_son": {
+    "file": "item_son.mp3",
+    "text": "मुलगा",
+    "ms": 1120
+  },
+  "item_daughter_in_law": {
+    "file": "item_daughter_in_law.mp3",
+    "text": "सून",
+    "ms": 928
+  },
+  "item_grandson": {
+    "file": "item_grandson.mp3",
+    "text": "नातू",
+    "ms": 992
+  },
+  "item_doctor": {
+    "file": "item_doctor.mp3",
+    "text": "डॉक्टर",
+    "ms": 1067
+  },
+  "ans_ordered": {
+    "file": "ans_ordered.mp3",
+    "text": "आपण याबद्दल बोलूया",
+    "ms": 1803
+  },
+  "ans_coming": {
+    "file": "ans_coming.mp3",
+    "text": "मी ऐकतोय",
+    "ms": 1248
+  },
+  "ans_later": {
+    "file": "ans_later.mp3",
+    "text": "थोड्या वेळाने करूया",
+    "ms": 1632
+  },
+  "ans_check": {
+    "file": "ans_check.mp3",
+    "text": "बघून सांगतो",
+    "ms": 1419
+  },
+  "domain_people": {
+    "file": "domain_people.mp3",
+    "text": "माझी माणसं",
+    "ms": 1536
+  },
+  "domain_activities": {
+    "file": "domain_activities.mp3",
+    "text": "मला काय करायचंय",
+    "ms": 1632
+  },
+  "domain_feelings": {
+    "file": "domain_feelings.mp3",
+    "text": "मला कसं वाटतंय",
+    "ms": 1632
+  },
+  "domain_household": {
+    "file": "domain_household.mp3",
+    "text": "घरच्या गोष्टी",
+    "ms": 1589
+  },
+  "domain_needs": {
+    "file": "domain_needs.mp3",
+    "text": "माझ्या गरजा",
+    "ms": 1461
+  },
+  "domain_say": {
+    "file": "domain_say.mp3",
+    "text": "मला काही सांगायचंय",
+    "ms": 1803
+  },
+  "item_talk_grandson": {
+    "file": "item_talk_grandson.mp3",
+    "text": "मला नातवाशी बोलायचंय.",
+    "ms": 2123
+  },
+  "decision_prompt": {
+    "file": "decision_prompt.mp3",
+    "text": "आज संध्याकाळी काय करूया?",
+    "ms": 2027
+  },
+  "decision_none": {
+    "file": "decision_none.mp3",
+    "text": "यापैकी काही नाही",
+    "ms": 1728
+  },
+  "partner_register": {
+    "file": "partner_register.mp3",
+    "text": "ही निवड आहे",
+    "ms": 1131
+  },
+  "partner_replay": {
+    "file": "partner_replay.mp3",
+    "text": "पुन्हा ऐका",
+    "ms": 1045
+  },
+  "partner_next": {
+    "file": "partner_next.mp3",
+    "text": "पुढचा पर्याय",
+    "ms": 1259
+  },
+  "home_hello": {
+    "file": "home_hello.mp3",
+    "text": "चला, बोलूया.",
+    "ms": 1429
+  },
+  "home_ask": {
+    "file": "home_ask.mp3",
+    "text": "आज तुम्हाला काय सांगायचंय?",
+    "ms": 2144
+  },
+  "result_saved": {
+    "file": "result_saved.mp3",
+    "text": "निवड नोंदवली",
+    "ms": 1483
+  },
+  "item_talk_son": {
+    "file": "item_talk_son.mp3",
+    "text": "मला माझ्या मुलाशी बोलायचंय.",
+    "ms": 2336
+  },
+  "item_talk_daughter": {
+    "file": "item_talk_daughter.mp3",
+    "text": "मला माझ्या मुलीशी बोलायचंय.",
+    "ms": 2315
+  },
+  "item_sit_with_me": {
+    "file": "item_sit_with_me.mp3",
+    "text": "थोडं माझ्याजवळ बसा",
+    "ms": 2048
+  },
+  "item_handkerchief": {
+    "file": "item_handkerchief.mp3",
+    "text": "रुमाल",
+    "ms": 1152
+  },
+  "item_shawl": {
+    "file": "item_shawl.mp3",
+    "text": "शाल",
+    "ms": 928
+  },
+  "item_fan": {
+    "file": "item_fan.mp3",
+    "text": "पंखा",
+    "ms": 939
+  },
+  "item_light": {
+    "file": "item_light.mp3",
+    "text": "दिवा",
+    "ms": 832
+  },
+  "item_heater": {
+    "file": "item_heater.mp3",
+    "text": "हीटर",
+    "ms": 939
+  },
+  "item_tv_quiet": {
+    "file": "item_tv_quiet.mp3",
+    "text": "आवाज कमी करा",
+    "ms": 1536
+  },
+  "item_veranda": {
+    "file": "item_veranda.mp3",
+    "text": "अंगणात बसायचंय",
+    "ms": 1557
+  },
+  "item_newspaper": {
+    "file": "item_newspaper.mp3",
+    "text": "बातम्या वाचून दाखवा",
+    "ms": 1877
+  },
+  "item_evening_snack": {
+    "file": "item_evening_snack.mp3",
+    "text": "संध्याकाळचा चहा-खाऊ",
+    "ms": 2197
+  },
+  "item_medicine": {
+    "file": "item_medicine.mp3",
+    "text": "औषध",
+    "ms": 907
+  },
+  "item_uneasy": {
+    "file": "item_uneasy.mp3",
+    "text": "अस्वस्थ वाटतंय",
+    "ms": 1589
+  },
+  "item_headache": {
+    "file": "item_headache.mp3",
+    "text": "डोकं दुखतंय",
+    "ms": 1461
+  }
+}
