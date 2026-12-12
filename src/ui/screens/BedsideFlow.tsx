@@ -35,6 +35,12 @@ import { iconFor } from '../icons';
 import { resolvePublicPath } from '../publicUrl';
 import './bedside.css';
 
+function voicePresetLabel(preset: MicPreset, lang: UiLang): string {
+  const key = preset === 'close_mic' ? 'micPreset.close_mic' : 'micPreset.quiet_room';
+  const name = t(key, lang).replace(/\s*\((?:default|डिफॉल्ट)\)\s*$/u, '');
+  return `${name} · ${t('mode.offline', lang)}`;
+}
+
 export function YamnetLoadingLine({ uiLang }: { uiLang?: UiLang }) {
   const activeLang = useUiLang();
   const lang = uiLang ?? activeLang;
@@ -256,11 +262,7 @@ export function BedsideFlow({
   const modeLabel = partnerMode
     ? t('mode.partner', lang)
     : voiceMode
-      ? micPreset === 'close_mic'
-        ? `${t('micPreset.close_mic', lang)} · ${lang === 'en' ? 'Experimental' : 'प्रायोगिक'}`
-        : lang === 'en'
-          ? 'Voice · Experimental'
-          : 'आवाज · प्रायोगिक'
+      ? voicePresetLabel(micPreset, lang)
       : ctx.responseMode === 'caregiver'
         ? t('mode.caregiver', lang)
         : t('mode.touch', lang);

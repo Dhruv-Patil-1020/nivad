@@ -9,10 +9,12 @@
 }
 .art-halo > img { width: 100%; height: 100%; object-fit: contain; }
 .welcome {
+  --dock: calc(4.75rem + max(10px, env(safe-area-inset-bottom)));
   max-width: 48rem;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
+  min-height: 100vh;
   min-height: 100dvh;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -100,7 +102,13 @@
   white-space: nowrap;
 }
 .welcome svg { flex-shrink: 0; stroke-width: 1.8px; }
-.welcome main { flex: 1; display: grid; align-content: start; gap: clamp(12px,1.8dvh,18px); padding: 16px var(--edge); }
+.welcome main {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: clamp(12px,1.8dvh,18px);
+  padding: 16px var(--edge) calc(16px + var(--dock));
+}
 .welcome h2 { font-size: 2rem; font-weight: 700; }
 .welcome h2 + p { font-size: 1.15rem; }
 .mode-picker, .utility { display: grid; }
@@ -158,13 +166,18 @@
 .quick-picks [aria-pressed=true] { background: var(--color-primary); color: white; }
 .welcome footer { text-align: center; }
 .utility {
-  position: sticky;
+  position: fixed;
+  z-index: 20;
   bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
   grid-template-columns: repeat(3,minmax(0,1fr));
-  border-top: var(--hairline);
-  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--color-line);
   background: var(--color-bg);
-  box-shadow: 0 -4px 16px #37210408;
+  padding: 6px 8px max(10px, env(safe-area-inset-bottom));
 }
 .utility button { flex-direction: column; justify-content: center; font-size: .93rem; gap: 4px; padding: 8px 2px; }
 .utility button:focus-visible { outline-offset: -4px; }
@@ -178,15 +191,13 @@ html:has(.welcome) { scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bo
   .domain-grid button { padding: 7px; }
   .domain-grid small { display: none; }
   .domain-grid small.story-count { display: block; }
-  .welcome main { gap: 10px; padding-block: 10px; }
+  .welcome main { gap: 10px; padding-top: 10px; padding-bottom: calc(10px + var(--dock)); }
 }
 @media(max-width: 19.5em) {
   .mode-picker button svg { display: none; }
   .domain-grid button { min-height: 72px; }
-  .utility { position: static; }
   .utility button { flex-direction: row; }
 }
-@media(max-height: 460px) { .utility { position: static; } }
 
 body:has(.today-drawer[open]) { overflow: hidden; }
 dialog.today-drawer {

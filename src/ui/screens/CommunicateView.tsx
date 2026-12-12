@@ -20,6 +20,7 @@ import { JudgeInspector, type AudioDebugInfo } from '../components/JudgeInspecto
 import { LiveRegion } from '../components/LiveRegion';
 import { StopButton } from '../components/StopButton';
 import type { VoiceLevelSource } from '../components/VoiceCanvas';
+import { resolvePublicPath } from '../publicUrl';
 import { BedsideFlow, YamnetLoadingLine } from './BedsideFlow';
 
 export type CommunicateActions = {
@@ -335,7 +336,17 @@ export function CommunicateView({
             </div>
           ) : null}
           {state.kind === 'paused' ? (
-            <h1 className="prompt-title">{state.reason === 'silent' ? t('paused.silent', lang) : t('paused.ask', lang)}</h1>
+            state.reason === 'silent' ? (
+              <div className="pause-rest">
+                <h1 className="prompt-title">{t('paused.silent', lang)}</h1>
+                <div className="rest-frame">
+                  <img src={resolvePublicPath('images/aaba-rest.png')} alt="" width={512} height={512} />
+                </div>
+                <p className="pause-rest-note">{t('paused.rest', lang)}</p>
+              </div>
+            ) : (
+              <h1 className="prompt-title">{t('paused.ask', lang)}</h1>
+            )
           ) : null}
           {state.kind === 'error' ? (
             <ErrorBanner message={errorSentence(state.reason, lang)} nextStep={t('touch.switch', lang)} />
