@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:safe": "playwright test --workers=1 --project=default --project=a11y --project=offline-pwa --project=audio-recovery --project=filter-url --project=filter-unavailable --project=\"mic-*\"",
     "test:e2e:docker": "playwright test --project=docker",
     "lines": "node scripts/count-lines.mjs",
     "verify:clips": "node scripts/verify-marathi-clips.mjs",

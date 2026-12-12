@@ -90,6 +90,11 @@ import { vocalListenReady } from '../audio/input/micFreshness';
 
 const unavailable = { status: 'unavailable' as const, top: [], topClass: null, rejected: false, fault: 'model' as const };
 
+function pushDb(db: number, frames: number) {
+  const sample = db <= -120 ? 0 : 10 ** (db / 20);
+  for (let i = 0; i < frames; i += 1) pcm.onPcm(0, new Float32Array(320).fill(sample));
+}
+
 function push(kind: 'loud' | 'quiet', frames: number) {
   const sample = kind === 'loud' ? 0.5 : 0;
   for (let i = 0; i < frames; i += 1) pcm.onPcm(0, new Float32Array(320).fill(sample));
@@ -374,6 +379,74 @@ describe('useVocalSwitch', () => {
     push('loud', 110);
     expect(onLongSound).not.toHaveBeenCalled();
     expect(onSound).not.toHaveBeenCalled();
+  });
+
+  it('fails closed on sustained loud ambient noise with 0 admitted false choices', async () => {
+    vi.mocked(classifySlice).mockReturnValue({
+      status: 'ready',
+      top: [{ label: 'Speech', score: 0.9 }],
+      topClass: 'Speech',
+      rejected: false,
+      fault: 'none',
+    });
+    const onSound = vi.fn();
+    const { result } = renderHook(() => useVocalSwitch(hookProps({ onSound })));
+    await waitFor(() => expect(result.current.track).not.toBeNull());
+    act(() => {
+      result.current.mic.arm();
+    });
+    // 3.4s of loud -26 dBFS ambient noise in quiet_room mode -> ambient_noise_lockout
+    await act(async () => {
+      pushDb(-26, 170);
+    });
+    expect(result.current.lockoutReason).toBe('ambient_noise_lockout');
+    expect(result.current.listenGate.accepting).toBe(false);
+    expect(onSound).not.toHaveBeenCalled();
+
+    // Subsequent burst while locked out admits 0 choices
+    await act(async () => {
+      pushDb(-70, 30);
+      pushDb(-14, 16);
+      pushDb(-70, 12);
+    });
+    expect(onSound).not.toHaveBeenCalled();
+  });
+
+  it('close_mic rejects distant room chatter (-26 dBFS near -35 dBFS floor) and admits near-field हा (-14 dBFS)', async () => {
+    vi.mocked(getEnrollment).mockResolvedValue(null);
+    vi.mocked(classifySlice).mockReturnValue({
+      status: 'ready',
+      top: [{ label: 'Speech', score: 0.9 }],
+      topClass: 'Speech',
+      rejected: false,
+      fault: 'none',
+    });
+    const onSound = vi.fn();
+    const { result } = renderHook(() =>
+      useVocalSwitch({
+        ...hookProps({ onSound }),
+        micPreset: 'close_mic',
+      }),
+    );
+    await waitFor(() => expect(result.current.track).not.toBeNull());
+    act(() => {
+      result.current.mic.arm();
+    });
+    // Warm up live hall floor at -35 dBFS, then feed -26 dBFS distant chatter -> rejected
+    await act(async () => {
+      pushDb(-35, 30);
+      pushDb(-26, 16);
+      pushDb(-35, 16);
+    });
+    expect(onSound).not.toHaveBeenCalled();
+    expect(result.current.lockoutReason).toBeNull();
+
+    // Feed strong near-field हा at -14 dBFS (+21 dB over -35 dBFS floor) -> admitted
+    await act(async () => {
+      pushDb(-14, 16);
+      pushDb(-35, 12);
+    });
+    expect(onSound).toHaveBeenCalledTimes(1);
   });
 });
 

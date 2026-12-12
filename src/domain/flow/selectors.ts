@@ -80,7 +80,7 @@ export function progress(state: FlowState, ctx: FlowContext): { index: number; t
 }
 
 export function levelLabel(state: FlowState, ctx: FlowContext): string {
-  if (state.kind === 'scan' && state.level === 'item') {
+  if (state.kind === 'categoryExhausted' || (state.kind === 'scan' && state.level === 'item')) {
     return ctx.categories[state.categoryIndex]?.option.labelMr ?? mr['prompt.what'];
   }
   if (state.kind === 'possible' || state.kind === 'readback' || state.kind === 'confirm') {
@@ -151,6 +151,7 @@ export function controlsFor(state: FlowState, ctx?: { badDayMode?: boolean }): C
       };
     case 'callBell':
       return { ...noControls, stop: true, indicator: 'confirm' };
+    case 'categoryExhausted':
     case 'somethingElse':
       return { ...noControls, stop: true };
     case 'paused':
@@ -190,6 +191,8 @@ export function announcementFor(
       return { text: `${state.option.labelMr}. ${resultLine}`, politeness: 'assertive' };
     case 'somethingElse':
       return { text: mr['cat.else'], politeness: 'polite' };
+    case 'categoryExhausted':
+      return { text: mr['exhausted.heading'], politeness: 'polite' };
     case 'paused':
       return { text: state.reason === 'silent' ? mr['paused.silent'] : mr['paused.ask'], politeness: 'polite' };
     case 'callBell':

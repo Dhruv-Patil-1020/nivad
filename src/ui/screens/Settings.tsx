@@ -184,6 +184,24 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
             })}
           </div>
           {settings.responseMode.startsWith('voice') && <>
+          <h3 className="text-heading">{mr['settings.micPreset']}</h3>
+          <RadioGroup
+            aria-label={mr['settings.micPreset']}
+            value={settings.micPreset}
+            onChange={(value) => {
+              void patch({ micPreset: value === 'close_mic' ? 'close_mic' : 'quiet_room' });
+            }}
+            className="flex flex-col gap-3"
+          >
+            <Radio value="quiet_room" className="option-radio option-radio-stack">
+              <span className="text-body-lg font-[700]">{mr['micPreset.quiet_room']}</span>
+              <span className="text-caption text-ink-muted">{mr['micPreset.quiet_room.hint']}</span>
+            </Radio>
+            <Radio value="close_mic" className="option-radio option-radio-stack">
+              <span className="text-body-lg font-[700]">{mr['micPreset.close_mic']}</span>
+              <span className="text-caption text-ink-muted">{mr['micPreset.close_mic.hint']}</span>
+            </Radio>
+          </RadioGroup>
           <Switch isSelected={settings.callBellVoiceHoldEnabled}
             onChange={(selected) => void patch({ callBellVoiceHoldEnabled: selected })} className="switch-row">
             <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>

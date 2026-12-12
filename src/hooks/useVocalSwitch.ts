@@ -31,7 +31,7 @@ import {
 import type { MicErrorReason } from '../domain/flow/events';
 import { effectiveThreshold, enrollmentCount, getEnrollment, saveNoiseFloor } from '../storage/enrollment';
 import { getSettings } from '../storage/settings';
-import type { EnrollmentRecord } from '../domain/types';
+import type { EnrollmentRecord, LockoutReason, MicPreset } from '../domain/types';
 import type { MicPort } from './useFlowRunner';
 
 export type MeterReading = { db: number; threshold: number; floor: number };
@@ -72,6 +72,10 @@ const idleJudge: JudgeReading = {
 type VocalSwitchOptions = {
   enabled: boolean;
   noiseSuppression: boolean;
+  /** `'quiet_room'` default or `'close_mic'` near-field hall preset. */
+  micPreset?: MicPreset;
+  /** Returns true while scanning/listening so confirm waits don't trip non-listen lockout. */
+  canMonitorLockout?: () => boolean;
   /** Browser tests pass false. A bedside run leaves echo cancellation on. */
   echoCancellation?: boolean;
   /** Drawer recording owns the mic. The switch stays mounted and reacquires on close. */
@@ -105,6 +109,9 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
   playbackTail: boolean;
   track: MicTrackReport | null;
   listenGate: ListenGate;
+  lockoutReason: LockoutReason | null;
+  micPreset: MicPreset;
+  clearLockout: () => void;
 } {
   const onSoundRef = useRef(options.onSound);
   const onSustainedRef = useRef(options.onSustained);
@@ -113,6 +120,7 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
   const onVocalRef = useRef(options.onVocal);
   const onCandidateRef = useRef(options.onCandidate);
   const describeRef = useRef(options.describeWindow);
+  const canMonitorLockoutRef = useRef(options.canMonitorLockout ?? (() => true));
   onSoundRef.current = options.onSound;
   onSustainedRef.current = options.onSustained;
   onLongSoundRef.current = options.onLongSound;
@@ -120,6 +128,7 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
   onVocalRef.current = options.onVocal;
   onCandidateRef.current = options.onCandidate;
   describeRef.current = options.describeWindow;
+  canMonitorLockoutRef.current = options.canMonitorLockout ?? (() => true);
   const [liveFrames, setLiveFrames] = useState(false);
   const [playbackTail, setPlaybackTail] = useState(false);
   const [track, setTrack] = useState<MicTrackReport | null>(null);
@@ -128,6 +137,9 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
   const [captureFailed, setCaptureFailed] = useState(false);
   const [accepting, setAccepting] = useState(false);
   const [sessionEpoch, setSessionEpoch] = useState<number | null>(null);
+  const [lockoutReason, setLockoutReason] = useState<LockoutReason | null>(null);
+  const [activePreset, setActivePreset] = useState<MicPreset>(options.micPreset ?? 'quiet_room');
+  const lockoutRef = useRef<LockoutReason | null>(null);
 
   const armRef = useRef(false);
   const detectorRef = useRef<VocalDetector | null>(null);
@@ -168,11 +180,17 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
     });
   }, []);
 
+  const clearLockout = useCallback(() => {
+    lockoutRef.current = null;
+    setLockoutReason(null);
+    detectorRef.current?.clearLockout();
+  }, []);
+
   const mic = useMemo<MicPort>(
     () => ({
       arm() {
         armRef.current = true;
-        detectorRef.current?.arm();
+        if (!lockoutRef.current) detectorRef.current?.arm();
       },
       disarm() {
         armRef.current = false;
@@ -188,6 +206,9 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
     sessionRef.current = session;
     liveCapture.current = false;
     setLiveFrames(false);
+    lockoutRef.current = null;
+    setLockoutReason(null);
+    if (options.micPreset) setActivePreset(options.micPreset);
     const heardTimer = { id: 0 };
     const graph = { stopMeter: () => undefined as void };
     const useCascade = options.cascade !== false;
@@ -265,13 +286,23 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
         const yamnetEnabled = stored.yamnetEnabled !== false;
         const personalEnabled = stored.personalCheckEnabled === true;
         const offset = Number.isFinite(stored.personalThresholdOffset) ? stored.personalThresholdOffset : 0;
+        const preset: MicPreset = options.micPreset ?? stored.micPreset ?? 'quiet_room';
+        setActivePreset(preset);
         const detector = new VocalDetector({
-          noiseFloorDb: stored.calibration?.noiseFloorDb,
-          marginDb: stored.calibration?.marginDb,
+          ...(preset === 'quiet_room'
+            ? {
+                noiseFloorDb: stored.calibration?.noiseFloorDb,
+                marginDb: stored.calibration?.marginDb,
+                ambientLockout: true,
+              }
+            : {
+                preset: 'close_mic',
+                ambientLockout: false,
+              }),
           longHaThresholdMs: 2000,
         });
         detectorRef.current = detector;
-        if (armRef.current) detector.arm();
+        if (armRef.current && !lockoutRef.current) detector.arm();
         const framer = new LevelFramer();
         let pushed = 0;
         let wasOpen = false;
@@ -319,7 +350,7 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
           return local.samples;
         };
         const deliver = (captureEnd: number) => {
-          if (!acceptingRef.current || epochRef.current !== sessionEpoch) return;
+          if (!acceptingRef.current || lockoutRef.current || epochRef.current !== sessionEpoch) return;
           if (onVocalRef.current) {
             if (!latched) return;
             onVocalRef.current({ ...latched, captureEnd });
@@ -340,7 +371,7 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
             return;
           }
           lastFrameAt = performance.now();
-          if (!acceptingRef.current) {
+          if (!acceptingRef.current && !lockoutRef.current) {
             acceptingRef.current = true;
             setAccepting(true);
             if (armRef.current) detectorRef.current?.arm();
@@ -354,8 +385,9 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
             setCaptureFailed(false);
           }
           const capture = box.capture;
+            detector.setLockoutTracking(canMonitorLockoutRef.current());
             const found = detector.push(frame);
-            const open = detector.candidateOpen();
+            const open = !lockoutRef.current && detector.candidateOpen();
             if (open && !wasOpen) {
               const described = describeRef.current?.() ?? null;
               if (described) {
@@ -375,6 +407,17 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
             setMeter({ db: frame.db, threshold: detector.thresholdDb(), floor: detector.floorDb() });
             calibrateSink.current?.(frame.db);
             for (const event of found) {
+              if (event.type === 'lockout') {
+                lockoutRef.current = event.reason;
+                setLockoutReason(event.reason);
+                acceptingRef.current = false;
+                setAccepting(false);
+                latched = null;
+                onCandidateRef.current?.(false);
+                note(event.reason);
+                continue;
+              }
+              if (lockoutRef.current || detector.isLockedOut()) continue;
               if (event.type === 'longSound') {
                 const noisyRoom = detector.environmentalHold();
                 if (noisyRoom) {
@@ -567,7 +610,7 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
       const leftover = takePrimedMic();
       if (leftover) void leftover.then((live) => releaseStream(live)).catch(() => undefined);
     };
-  }, [options.cascade, options.echoCancellation, options.enabled, options.micEpoch, options.noiseSuppression, options.suspended]);
+  }, [options.cascade, options.echoCancellation, options.enabled, options.micEpoch, options.micPreset, options.noiseSuppression, options.suspended]);
 
   const listenGate: ListenGate = {
     owned: currentMicOwner() === 'switch',
@@ -575,10 +618,25 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
     trackLive,
     fresh,
     captureFailed,
-    accepting,
+    accepting: accepting && lockoutReason === null,
   };
 
-  return { mic, meter, heard, events, judge, calibrateRoom, readLevel, liveFrames, playbackTail, track, listenGate };
+  return {
+    mic,
+    meter,
+    heard,
+    events,
+    judge,
+    calibrateRoom,
+    readLevel,
+    liveFrames,
+    playbackTail,
+    track,
+    listenGate,
+    lockoutReason,
+    micPreset: activePreset,
+    clearLockout,
+  };
 }
 
 export { CASCADE_VERDICTS };

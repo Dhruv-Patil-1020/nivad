@@ -276,3 +276,70 @@ describe('VocalDetector', () => {
     expect(bursts(events)).toEqual([]);
   });
 });
+
+describe('hall-noise armor', () => {
+  it('fails closed with ambient_noise_lockout on sustained loud ambient noise and ignores subsequent bursts', () => {
+    const detector = new VocalDetector({ noiseFloorDb: -60, ambientLockout: true });
+    detector.arm();
+    const loudEvents: DetectorEvent[] = [];
+    for (let t = 0; t <= 3200; t += 20) {
+      // Simulate loud hall ambient floor (-28 dBFS) with speech-like spikes (-18 dBFS)
+      const db = t % 500 < 200 ? -18 : -28;
+      loudEvents.push(...detector.push({ t, db }));
+    }
+    expect(bursts(loudEvents)).toEqual([]);
+    const lockouts = loudEvents.filter((event) => event.type === 'lockout');
+    expect(lockouts).toHaveLength(1);
+    expect(lockouts[0]).toMatchObject({ type: 'lockout', reason: 'ambient_noise_lockout', detail: 'ambient_ceiling' });
+    expect(detector.isLockedOut()).toBe(true);
+
+    // Even if room goes quiet and arm() is called again, fail-closed lockout stays latched until cleared.
+    detector.arm();
+    const after = [...push(detector, 3400, 4500, -70), ...push(detector, 4520, 4820, -14), ...push(detector, 4840, 5200, -70)];
+    expect(bursts(after)).toEqual([]);
+  });
+
+  it('locks out when speech-energy bursts keep firing during non-listen/playback windows', () => {
+    const detector = new VocalDetector({ noiseFloorDb: -60, ambientLockout: true });
+    detector.notifyPlaybackStart(0, 'clip');
+    const events: DetectorEvent[] = [];
+    for (const start of [0, 500, 1000]) {
+      events.push(...push(detector, start, start + 240, -20));
+      events.push(...push(detector, start + 260, start + 480, -70));
+    }
+    const lockouts = events.filter((event) => event.type === 'lockout');
+    expect(lockouts).toHaveLength(1);
+    expect(lockouts[0]).toMatchObject({ type: 'lockout', reason: 'ambient_noise_lockout', detail: 'playback_chatter' });
+    expect(detector.isLockedOut()).toBe(true);
+
+    detector.notifyPlaybackEnd(1500, 'clip');
+    detector.arm();
+    const listen = [...push(detector, 2000, 2300, -14), ...push(detector, 2320, 2600, -70)];
+    expect(bursts(listen)).toEqual([]);
+  });
+
+  it('close_mic rejects distant room chatter (-26 dBFS near -35 dBFS floor) and admits strong near-field हा (>= -14 dBFS, +15 dB over floor)', () => {
+    const fixed = new VocalDetector({ preset: 'close_mic', noiseFloorDb: -35 });
+    fixed.arm();
+    const chatter = [...push(fixed, 0, 320, -26), ...push(fixed, 340, 600, -35), ...push(fixed, 620, 920, -20), ...push(fixed, 940, 1200, -35)];
+    expect(bursts(chatter)).toEqual([]);
+    const nearHa = [...push(fixed, 1220, 1520, -14), ...push(fixed, 1540, 1800, -35)];
+    expect(bursts(nearHa)).toHaveLength(1);
+    expect(bursts(nearHa)[0]?.peakDb).toBe(-14);
+
+    // Live adaptive floor at -29 dBFS: -14 dBFS (+15 dB SNR, >= -16 dBFS) is admitted; -26 dBFS chatter is rejected.
+    const live = new VocalDetector({ preset: 'close_mic' });
+    live.arm();
+    const warmup = push(live, 0, 800, -29);
+    const liveChatter = [...push(live, 820, 1140, -26), ...push(live, 1160, 1500, -29)];
+    const liveHa = [...push(live, 1520, 1820, -14), ...push(live, 1840, 2200, -29)];
+    expect(bursts([...warmup, ...liveChatter])).toEqual([]);
+    expect(bursts(liveHa)).toHaveLength(1);
+
+    // Very loud floor (-25 dBFS) rejects -15 dBFS (+10 dB < +12 dB SNR) even though peak >= -16 dBFS.
+    const loudFloor = new VocalDetector({ preset: 'close_mic', noiseFloorDb: -25 });
+    loudFloor.arm();
+    const lowSnr = [...push(loudFloor, 0, 320, -15), ...push(loudFloor, 340, 600, -25)];
+    expect(bursts(lowSnr)).toEqual([]);
+  });
+});

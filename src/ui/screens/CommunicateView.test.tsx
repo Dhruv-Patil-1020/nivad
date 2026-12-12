@@ -40,6 +40,8 @@ function actions(over: Partial<CommunicateActions> = {}): CommunicateActions {
     onCallBell: () => undefined,
     onCallBellStop: () => undefined,
     onAnswerBack: () => undefined,
+    onReplayCategory: vi.fn(),
+    onUsePartner: vi.fn(),
     onOpenToday: () => undefined,
     onToggleBadDay: () => undefined,
     badDayMode: false,
@@ -108,6 +110,24 @@ function offerBell(base: typeof ctx) {
 }
 
 describe('Communicate controls', () => {
+  it('lists only the skipped Marathi items and wires each checkpoint action', async () => {
+    const user = userEvent.setup();
+    const categoryIndex = ctx.categories.findIndex(category => category.option.id === 'needs');
+    const replay = vi.fn(), back = vi.fn(), today = vi.fn(), stop = vi.fn();
+    renderState({ kind: 'categoryExhausted', categoryIndex }, {
+      onReplayCategory: replay, onBack: back, onOpenToday: today, onStop: stop,
+    });
+    expect(screen.getByRole('heading', { name: mr['exhausted.heading'] })).toBeVisible();
+    expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual(['काठी']);
+    for (const [label, action] of [
+      [mr['exhausted.replay'], replay], [mr['exhausted.other'], back],
+      [mr['exhausted.today'], today], [mr.stop, stop],
+    ] as const) {
+      await user.click(screen.getByRole('button', { name: label }));
+      expect(action).toHaveBeenCalledOnce();
+    }
+  });
+
   it('focuses the full confirm question and not the yes button', () => {
     renderState(confirmState());
     const question = screen.getByText('काठी… बरोबर?');

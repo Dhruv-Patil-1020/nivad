@@ -1,4 +1,5 @@
 import { mr } from '../../domain/strings.mr';
+import type { LockoutReason, MicPreset } from '../../domain/types';
 import { CASCADE_VERDICTS } from '../../audio/input/cascadeGate';
 import { ErrorBanner } from './ErrorBanner';
 
@@ -13,6 +14,9 @@ export type AudioDebugInfo = {
   p50?: number | null;
   p95?: number | null;
   verdict?: string | null;
+  micPreset?: MicPreset;
+  onToggleMicPreset?: () => void;
+  lockoutReason?: LockoutReason | null;
   onCalibrate?: () => void;
   calibrating?: boolean;
   traceLine?: string | null;
@@ -32,6 +36,9 @@ type JudgeInspectorProps = {
   p95?: number | null;
   fsm?: string;
   verdict?: string | null;
+  micPreset?: MicPreset;
+  onToggleMicPreset?: () => void;
+  lockoutReason?: LockoutReason | null;
   events?: readonly string[];
   onCalibrate?: () => void;
   calibrating?: boolean;
@@ -57,6 +64,9 @@ export function JudgeInspector({
   p95 = null,
   fsm = '',
   verdict = null,
+  micPreset,
+  onToggleMicPreset,
+  lockoutReason = null,
   events = [],
   onCalibrate,
   calibrating = false,
@@ -110,12 +120,27 @@ export function JudgeInspector({
       <p data-judge-fsm={fsm || 'idle'}>
         {mr['debug.fsm']} {fsm || '—'}
       </p>
+      {micPreset ? (
+        <p data-judge-preset={micPreset}>
+          {mr['debug.preset']} {micPreset === 'close_mic' ? mr['micPreset.close_mic'] : mr['micPreset.quiet_room']} ({micPreset})
+        </p>
+      ) : null}
+      {lockoutReason ? (
+        <p data-judge-lockout={lockoutReason} data-testid="judge-lockout">
+          {mr['debug.lockout']} {lockoutReason}
+        </p>
+      ) : null}
       {events.length > 0 ? (
         <p>
           {mr['debug.events']} {events.join(', ')}
         </p>
       ) : null}
       {traceLine ? <p data-testid="trace-summary">{traceLine}</p> : null}
+      {onToggleMicPreset ? (
+        <button type="button" className="judge-calibrate" onClick={onToggleMicPreset}>
+          {micPreset === 'close_mic' ? mr['micPreset.quiet_room'] : mr['micPreset.close_mic']}
+        </button>
+      ) : null}
       {onCalibrate ? (
         <button type="button" className="judge-calibrate" onClick={onCalibrate} disabled={calibrating}>
           {mr['debug.calibrate']}

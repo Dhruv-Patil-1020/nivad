@@ -116,3 +116,18 @@
   align-items: stretch;
 }
 
+
+.exhausted-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: 0;
+  list-style: none;
+}
+.exhausted-items li {
+  padding: .25rem .75rem;
+  border: 1px solid var(--color-ink-muted);
+  border-radius: 1rem;
+  background: var(--color-surface-sunk);
+  color: var(--color-ink);
+}

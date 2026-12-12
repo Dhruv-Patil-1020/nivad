@@ -190,7 +190,7 @@ On 8 Dec 2026 the shipped strings in `src/domain/strings.mr.ts` are ahead of som
 | today.tab | आज | Today | Today drawer tab. The “(Today)” suffix was removed. | no | pending family review |
 | heard.tab | काही ऐकलं का? | Did you hear something? | Today drawer tab. The English gloss was removed. | no | pending family review |
 | today.privacy | तुमचा आवाज फक्त या फोनवरच जतन होतो. | Your voice is saved only on this phone. | Today drawer. Names the on-phone recording. Does not name Wispr Flow. | no | pending family review |
-| settings.colophon | Wispr Flow ने बोलून घडवलेलं · फोनवर पूर्णपणे ऑफलाइन चालतं. | Shaped by speaking with Wispr Flow. It runs fully offline on the phone. | Settings footer. Builder attribution, not a runtime Wispr call. | no | pending family review |
+| settings.colophon | फोनवर पूर्णपणे ऑफलाइन चालतं. | It runs fully offline on the phone. | Settings footer. | no | pending family review |
 | settings.backup.heading | बॅकअप | Backup | Settings | no | pending family review |
 | settings.backup.hint | ही फाईल या फोनवर राहते. ती कुठे पाठवली जात नाही. | This file stays on this phone. It is not sent anywhere. | Settings, under the backup heading | no | pending family review |
 | settings.backup.privacy | JSON बॅकअप एन्क्रिप्ट केलेला नाही. त्यात स्थानिक रेकॉर्डिंग आणि फोटो आहेत. काळजीवाहकाने तो खाजगी ठेवावा. | The JSON backup is not encrypted. It contains local recordings and photos. The caregiver should keep it private. | Settings, above the backup export button | no | pending family review |

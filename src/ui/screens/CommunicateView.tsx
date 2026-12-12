@@ -10,7 +10,7 @@ import {
 } from '../../domain/flow/selectors';
 import { isVoiceMode } from '../../audio/input/micStream';
 import { mr } from '../../domain/strings.mr';
-import type { AnswerBackId, PhotoSize } from '../../domain/types';
+import type { AnswerBackId, LockoutReason, MicPreset, PhotoSize } from '../../domain/types';
 import { BigButton } from '../components/BigButton';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { MicMeter } from '../components/MicMeter';
@@ -34,6 +34,8 @@ export type CommunicateActions = {
   onRetry?: () => void;
   liveFrames?: boolean;
   playbackTail?: boolean;
+  lockoutReason?: LockoutReason | null;
+  micPreset?: MicPreset;
   micGate?: ListenGate;
   micDenied?: boolean;
   onBack: () => void;
@@ -42,6 +44,9 @@ export type CommunicateActions = {
   onAnswerBack: (id: AnswerBackId) => void;
   familyAnswers?: readonly AnswerBackId[];
   answerPlaying?: AnswerBackId | null;
+  onUsePartner: () => void;
+  onUseCloseMic?: () => void;
+  onReplayCategory: () => void;
   onOpenToday: () => void;
   onToggleBadDay: () => void;
   badDayMode: boolean;
@@ -132,6 +137,9 @@ export function CommunicateView({
   onAnswerBack,
   familyAnswers,
   answerPlaying,
+  onUsePartner,
+  onUseCloseMic,
+  onReplayCategory,
   onOpenToday,
   onToggleBadDay,
   badDayMode,
@@ -144,6 +152,8 @@ export function CommunicateView({
   onRetry,
   liveFrames = false,
   playbackTail = false,
+  lockoutReason = null,
+  micPreset = 'quiet_room',
   micGate,
   micDenied = false,
   confirmPointerGuardMs: guardMs = CONFIRM_POINTER_GUARD_MS,
@@ -209,10 +219,14 @@ export function CommunicateView({
         photoSize={photoSize}
         onStop={onStop}
         onRestart={onRestart}
+        onUsePartner={onUsePartner}
+        onUseCloseMic={onUseCloseMic}
         onUseTouch={onUseTouch}
         onRetry={onRetry}
         liveFrames={liveFrames}
         playbackTail={playbackTail}
+        lockoutReason={lockoutReason}
+        micPreset={micPreset}
         micGate={micGate}
         micDenied={micDenied}
         filterUnavailable={filterUnavailable}
@@ -225,7 +239,7 @@ export function CommunicateView({
 
   const announcement = announcementFor(state, ctx, resultLine);
   // These states render their own visible heading; every other state uses the level label as the page heading.
-  const ownHeading = state.kind === 'somethingElse' || state.kind === 'paused';
+  const ownHeading = state.kind === 'categoryExhausted' || state.kind === 'somethingElse' || state.kind === 'paused';
   const levelName = levelLabel(state, ctx);
 
   return (
@@ -237,7 +251,7 @@ export function CommunicateView({
     >
       <LiveRegion text={announcement.text} politeness={announcement.politeness} />
       {showYamnetLoading ? <YamnetLoadingLine /> : null}
-      {filterUnavailable ? (
+      {state.kind !== 'categoryExhausted' && filterUnavailable ? (
         <div className="filter-banner" data-filter="unavailable" role="status">
           <p>{mr['filter.unavailable']}</p>
           <BigButton variant="sand" size="caregiver-sm" className="run-action" onPress={onUseTouch}>
@@ -270,6 +284,9 @@ export function CommunicateView({
             p95={debug.p95}
             fsm={debug.fsm}
             verdict={debug.verdict}
+            micPreset={debug.micPreset}
+            onToggleMicPreset={debug.onToggleMicPreset}
+            lockoutReason={debug.lockoutReason}
             events={debug.events}
             onCalibrate={debug.onCalibrate}
             calibrating={debug.calibrating}
@@ -281,6 +298,19 @@ export function CommunicateView({
       ) : null}
       <div className="run-main">
         <div className="run-stage">
+          {state.kind === 'categoryExhausted' && (
+            <section className="caregiver-panel">
+              <h1 className="prompt-title">{mr['exhausted.heading']}</h1>
+              <ul className="exhausted-items">
+                {ctx.categories[state.categoryIndex]?.pages.flat().filter(option => option.kind === 'item').map(option =>
+                  <li key={option.id}>{option.labelMr}</li>
+                )}
+              </ul>
+              <BigButton onPress={onReplayCategory}>{mr['exhausted.replay']}</BigButton>
+              <BigButton variant="secondary" onPress={onBack}>{mr['exhausted.other']}</BigButton>
+              <BigButton variant="sand" onPress={onOpenToday}>{mr['exhausted.today']}</BigButton>
+            </section>
+          )}
           {state.kind === 'somethingElse' ? (
             <div className="caregiver-panel">
               <h1 className="prompt-title">{mr['cat.else']}</h1>

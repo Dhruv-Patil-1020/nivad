@@ -156,4 +156,4 @@ nginx serves `/models/` and `/audio/` with `Cache-Control: public, max-age=25920
 
 A root preview registers `/sw.js`. A build with `VITE_BASE=/nivad/` registers `/nivad/sw.js`, and the manifest `scope` and `start_url` are `/nivad/`. The precache URLs stay relative to that scope.
 
-Prompts for this build were dictated with Wispr Flow.
+Wispr Flow dictation is planned for the final sprint. Session evidence will be recorded in [the build log](docs/WISPR_FLOW_TRACES.md).

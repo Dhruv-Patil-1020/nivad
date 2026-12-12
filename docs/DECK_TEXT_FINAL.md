@@ -189,7 +189,6 @@ We do not claim to be first. The products were checked on 27–28 Nov 2026 again
 
 - Code: the repository above. Run `docker compose up --build`, then open localhost:3000.
 - Live: the link above.
-- Prompts for this build were dictated with Wispr Flow.
 
 ## 12. Sources
 

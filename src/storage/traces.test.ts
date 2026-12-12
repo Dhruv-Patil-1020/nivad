@@ -69,4 +69,17 @@ describe('trace ring', () => {
     expect(exported[0]?.elapsedMs).toBeGreaterThan(0);
     expect(exported[0]).toEqual(partnerTrace);
   });
+
+  it('preserves micPreset and lockoutReason across redactTrace and IndexedDB storage', async () => {
+    const locked: RunTrace = {
+      ...row(9),
+      mode: 'voice-caregiver-confirm',
+      outcome: 'stopped',
+      micPreset: 'quiet_room',
+      lockoutReason: 'ambient_noise_lockout',
+    };
+    await saveTrace(locked);
+    const stored = await listTraces();
+    expect(stored).toEqual([locked]);
+  });
 });

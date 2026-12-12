@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Check, Hand, Mic, RotateCcw, Users, Volume2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Button, type PressEvent } from 'react-aria-components';
 import type { FlowContext, FlowState, Option } from '../../domain/flow/events';
 import { pageOptions } from '../../domain/flow/options';
@@ -14,7 +14,7 @@ import {
 } from '../../domain/flow/selectors';
 import { photosShown } from '../../domain/photos';
 import { mr } from '../../domain/strings.mr';
-import type { AnswerBackId, PhotoSize } from '../../domain/types';
+import type { AnswerBackId, LockoutReason, MicPreset, PhotoSize } from '../../domain/types';
 import { answerBackIds } from '../../storage/answerBacks';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
 import { filterAdmissionAllowed, vocalListenReady, type YamnetGateStatus } from '../../audio/input/micFreshness';
@@ -65,10 +65,14 @@ type BedsideFlowProps = {
   onBack: (event: PressEvent) => void;
   onStop: () => void;
   onRestart: () => void;
+  onUsePartner?: () => void;
+  onUseCloseMic?: () => void;
   onUseTouch: () => void;
   onRetry?: () => void;
   liveFrames?: boolean;
   playbackTail?: boolean;
+  lockoutReason?: LockoutReason | null;
+  micPreset?: MicPreset;
   /** Microphone facts from the live capture. Ready text needs every one of them. */
   micGate?: {
     owned: boolean;
@@ -156,10 +160,14 @@ export function BedsideFlow({
   onBack,
   onStop,
   onRestart,
+  onUsePartner,
+  onUseCloseMic,
   onUseTouch,
   onRetry,
   liveFrames = false,
   playbackTail = false,
+  lockoutReason = null,
+  micPreset = 'quiet_room',
   micGate,
   micDenied = false,
   filterUnavailable = false,
@@ -181,7 +189,6 @@ export function BedsideFlow({
   const holdFired = useRef(false);
   const questionRef = useRef<HTMLParagraphElement>(null);
   const option = currentOption(state, ctx);
-  const [noiseHeld, setNoiseHeld] = useState(false);
   useEffect(() => {
     return () => {
       if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
@@ -192,17 +199,10 @@ export function BedsideFlow({
     questionRef.current?.focus();
   }, [state.kind, option?.id]);
   const noiseNotice = 'noiseNotice' in state && state.noiseNotice;
-  useEffect(() => {
-    if (!noiseNotice) {
-      setNoiseHeld(false);
-      return undefined;
-    }
-    const timer = window.setTimeout(() => setNoiseHeld(true), 800);
-    return () => window.clearTimeout(timer);
-  }, [noiseNotice]);
   const controls = controlsFor(state, ctx);
   const voiceMode = ctx.responseMode === 'voice' || ctx.responseMode === 'voice-caregiver-confirm';
   const partnerMode = ctx.responseMode === 'partner';
+  const ambientLockout = voiceMode && lockoutReason === 'ambient_noise_lockout';
 
   const activity = Boolean(meter && meter.db > meter.floor + 8 && !heard);
   const listening = state.kind === 'scan' && state.phase === 'listening';
@@ -215,25 +215,27 @@ export function BedsideFlow({
     : !filterUnavailable && !yamnetLoading;
   const pendingDecision = state.kind === 'scan' && state.pendingDecision === true;
   const audioFailed = 'audioFailed' in state && state.audioFailed;
-  const readyToMark = micGate
-    ? vocalListenReady({
-        micOwned: micGate.owned,
-        epochCurrent: micGate.epochCurrent,
-        trackLive: micGate.trackLive,
-        framesFresh: micGate.fresh,
-        listeningWindow: listening,
-        filterReady,
-        playbackTailClear: !playbackTail,
-        pendingDecision,
-        captureFailed: micGate.captureFailed,
-      })
-    : liveFrames && listening && filterReady && !playbackTail && !pendingDecision;
+  const readyToMark =
+    !ambientLockout &&
+    (micGate
+      ? vocalListenReady({
+          micOwned: micGate.owned,
+          epochCurrent: micGate.epochCurrent,
+          trackLive: micGate.trackLive,
+          framesFresh: micGate.fresh,
+          listeningWindow: listening,
+          filterReady,
+          playbackTailClear: !playbackTail,
+          pendingDecision,
+          captureFailed: micGate.captureFailed,
+        })
+      : liveFrames && listening && filterReady && !playbackTail && !pendingDecision);
   const micStale = Boolean(
     micGate &&
       !pendingDecision &&
       (micGate.captureFailed || !micGate.fresh || !micGate.trackLive || !micGate.owned),
   );
-  const showMicAssist = voiceMode && listening && micStale && !audioFailed;
+  const showMicAssist = voiceMode && listening && micStale && !audioFailed && !ambientLockout;
   const direct = Boolean(
     ctx.responseMode === 'touch' &&
     !badDayMode &&
@@ -242,8 +244,15 @@ export function BedsideFlow({
     (ctx.directTouch || state.level === 'item'),
   );
   const ModeIcon = partnerMode ? Users : voiceMode ? Mic : Hand;
-  const modeLabel = partnerMode ? mr['mode.partner'] : voiceMode ? 'आवाज · प्रायोगिक' :
-    ctx.responseMode === 'caregiver' ? mr['mode.caregiver'] : mr['mode.touch'];
+  const modeLabel = partnerMode
+    ? mr['mode.partner']
+    : voiceMode
+      ? micPreset === 'close_mic'
+        ? `${mr['micPreset.close_mic']} · प्रायोगिक`
+        : 'आवाज · प्रायोगिक'
+      : ctx.responseMode === 'caregiver'
+        ? mr['mode.caregiver']
+        : mr['mode.touch'];
   function status() {
     if (audioFailed) return 'आवाज उपलब्ध नाही';
     if (state.kind === 'confirm') return confirmHint(state.heardHa, ctx.responseMode);
@@ -256,9 +265,10 @@ export function BedsideFlow({
     if (!voiceMode) return ctx.responseMode === 'caregiver' ? mr.assisted : 'स्पर्श करून निवडा';
     if (micDenied) return mr['mic.denied'];
     if (filterUnavailable || yamnetLoading) return '';
+    if (ambientLockout) return mr.noisy;
     if (pendingDecision) return mr['mic.checking'];
     if (heard) return mr['mic.candidate'];
-    if (noiseHeld || noiseNotice) return mr['noisy.persistent'];
+    if (noiseNotice) return mr.noisy;
     if (readyToMark) return mr['mic.ready'];
     if (micStale) return mr['mic.stale'];
     return activity && liveFrames ? mr['mic.activity'] : mr['mic.starting'];
@@ -267,7 +277,7 @@ export function BedsideFlow({
   const announcedStatus =
     statusWord === mr['mic.denied'] ||
     statusWord === mr['mic.ready'] ||
-    statusWord === mr['noisy.persistent'] ||
+    statusWord === mr.noisy ||
     statusWord === mr['mic.starting'] ||
     statusWord === mr['mic.candidate'] ||
     statusWord === mr['mic.checking'] ||
@@ -280,12 +290,12 @@ export function BedsideFlow({
   const voiceCandidate = state.kind === 'result' && state.candidateSource === 'voice' ? 'आवाजावरून शक्य निवड' : '';
   const announcement = announcementFor(state, ctx, [resultLine, voiceCandidate, affirmedCopy].filter(Boolean).join(' · '));
   const activeAnswer = audioState === 'playing' ? answerPlaying : null;
-  const suggest = 'suggestTouch' in state && state.suggestTouch;
+  const offerPartner = voiceMode && state.kind === 'scan' && state.sustainedCount > 0;
   const page = state.kind === 'scan' ? pageOptions(ctx, state.level, state.categoryIndex, state.page) : [];
   const next = state.kind === 'scan' && !direct && !audioFailed && !pendingDecision ? page[state.index + 1] : undefined;
   const canTapSelect = state.kind === 'scan' && option && (!partnerMode || option.kind === 'call-bell');
   const statusPill = statusWord ? (
-    <span className="status-pill" data-layer={voiceMode && heard ? 'heard' : undefined}>{statusWord}</span>
+    <span className="status-pill" data-noise={noiseNotice || ambientLockout ? 'room' : undefined} data-layer={voiceMode && heard ? 'heard' : undefined}>{statusWord}</span>
   ) : null;
   const loadingLine = yamnetLoading ? <YamnetLoadingLine /> : null;
   const filterBanner = filterUnavailable ? (
@@ -356,17 +366,11 @@ export function BedsideFlow({
           <p className="result-line" data-result="affirmed">{affirmedCopy}</p>
         </>}
         {statusPill}
-        {noiseNotice ? (
-          <p className="run-note" data-noise="room">
-            {mr.noisy}
-          </p>
-        ) : null}
         {option && state.kind === 'scan' && !option.clip.recording && !option.clip.seedClipKey ? (
           <p className="run-note" data-voice="text-only">{mr['partner.read']}</p>
         ) : null}
         {state.kind === 'scan' && state.pendingLog?.outcome === 'unsure' && <p className="run-note">खात्री झाली नाही</p>}
         {state.kind === 'scan' && state.notice ? <p className="run-note">{mr['ok.next']}</p> : null}
-        {suggest ? <p className="run-note">{mr['noisy.suggest']}</p> : null}
         {caption ? <p className="run-caption" role="status">{caption}</p> : null}
       </div>
       {next && <div className="next-up">पुढे: <span>{next.labelMr}</span></div>}
@@ -419,6 +423,29 @@ export function BedsideFlow({
       </header>
       {loadingLine}
       {filterBanner}
+      {ambientLockout && (
+        <section className="noise-lockout-card" data-lockout="ambient_noise_lockout" role="alert">
+          <p className="noise-lockout-title">{mr['noise.lockout']}</p>
+          <div className="noise-lockout-actions">
+            {onUsePartner && (
+              <BigButton variant="primary" size="caregiver" onPress={onUsePartner}>
+                {mr['noise.lockout.partner']}
+              </BigButton>
+            )}
+            {onUseCloseMic && (
+              <BigButton variant="secondary" size="caregiver" onPress={onUseCloseMic}>
+                {mr['noise.lockout.closeMic']}
+              </BigButton>
+            )}
+          </div>
+        </section>
+      )}
+      {!ambientLockout && offerPartner && onUsePartner && (
+        <div className="filter-banner">
+          <p role="status">{mr['noisy.partner']}</p>
+          <BigButton onPress={onUsePartner}>{mr['mode.partner']}</BigButton>
+        </div>
+      )}
       {showLayers && voiceMode && meter && <MicMeter db={meter.db} threshold={meter.threshold} />}
       {debug ? (
         <aside className="audio-debug" data-audio-debug="true">
@@ -435,6 +462,9 @@ export function BedsideFlow({
             p95={debug.p95}
             fsm={debug.fsm}
             verdict={debug.verdict}
+            micPreset={debug.micPreset}
+            onToggleMicPreset={debug.onToggleMicPreset}
+            lockoutReason={debug.lockoutReason}
             events={debug.events}
             onCalibrate={voiceMode ? debug.onCalibrate : undefined}
             calibrating={debug.calibrating}

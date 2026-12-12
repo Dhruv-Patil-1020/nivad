@@ -60,6 +60,10 @@ export type TraceOutcome =
 /** What the on-device filter was doing. No audio and no names. */
 export type FilterStatus = 'ready' | 'disabled' | 'unavailable';
 
+export type MicPreset = 'quiet_room' | 'close_mic';
+
+export type LockoutReason = 'ambient_noise_lockout';
+
 /** Redacted diagnostic row. Dexie keeps the latest 30. */
 export type RunTrace = {
   id: string;
@@ -80,6 +84,10 @@ export type RunTrace = {
   personalEnabled?: boolean;
   /** How many हा takes were stored. Not a score and not a recording. */
   personalEnrolled?: number;
+  /** Active microphone preset during the run. */
+  micPreset?: MicPreset;
+  /** Fail-closed lockout reason if voice admission disarmed automatically. */
+  lockoutReason?: LockoutReason;
   /** Granted microphone facts. No audio, names, or enrollment. */
   mic?: {
     backend?: 'worklet' | 'script' | 'meter' | 'none';
@@ -170,6 +178,8 @@ export interface Settings {
   calibration?: Calibration;
   /** Default on. Stored so a device can compare noise suppression on and off. */
   noiseSuppression: boolean;
+  /** Default `'quiet_room'`. Opt-in `'close_mic'` requires near-field peak and SNR jump. */
+  micPreset: MicPreset;
   /** Caregiver overlay. Off unless someone turns on आवाज तपासणी. */
   audioDebug: boolean;
   promptRecording?: Blob;

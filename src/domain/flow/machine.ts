@@ -123,15 +123,21 @@ function advance(
   if (state.index + 1 < options.length) {
     return speakingAt(state, { index: state.index + 1 }, extra);
   }
+  const itemPages = state.level === 'item' ? ctx.categories[state.categoryIndex]?.pages : undefined;
+  if (itemPages && state.page + 1 < itemPages.length) {
+    return speakingAt(state, { page: state.page + 1, index: 0 }, extra);
+  }
   const nextCount = state.cycleSilent ? state.consecutiveSilentCycles + 1 : 0;
-  if (state.cycleSilent && nextCount >= clampCycles(ctx.cycles)) {
+  const passLimit = clampCycles(itemPages ? ctx.maxSilentPasses : ctx.cycles);
+  if (state.cycleSilent && nextCount >= passLimit) {
+    if (itemPages) return { kind: 'categoryExhausted', categoryIndex: state.categoryIndex };
     return extra?.pendingLog
       ? { kind: 'paused', pendingLog: extra.pendingLog, reason: 'silent' }
       : { kind: 'paused', reason: 'silent' };
   }
   return speakingAt(
     { ...state, consecutiveSilentCycles: nextCount, cycleSilent: true },
-    { index: 0, cycle: state.cycle + 1 },
+    { page: 0, index: 0, cycle: state.cycle + 1 },
     extra,
   );
 }
@@ -140,7 +146,7 @@ function nextItemPage(state: Place & { categoryIndex: number }, ctx: FlowContext
   const category = ctx.categories[state.categoryIndex];
   const pages = category?.pages ?? [];
   if (state.page + 1 < pages.length) {
-    return itemStart(state.categoryIndex, state.page + 1, state);
+    return { ...itemStart(state.categoryIndex, state.page + 1, state), cycleSilent: false };
   }
   return { kind: 'somethingElse', categoryId: category?.option.categoryId ?? null };
 }
@@ -401,6 +407,13 @@ function audioFailed(state: FlowState): boolean {
 
 export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowState {
   if (event.type === 'STOP') return { kind: 'stopped' };
+  if (state.kind === 'categoryExhausted') {
+    if (event.type === 'REPLAY_CATEGORY') return itemStart(state.categoryIndex, 0, flagsOf(state));
+    if (event.type === 'BACK') return categoryStart();
+    if (event.type === 'OPEN_TODAY_DRAWER') return { kind: 'todayDrawer' };
+    return state;
+  }
+  if (state.kind === 'todayDrawer') return state;
   if (event.type === 'MIC_ERROR') return { kind: 'error', reason: event.reason };
 
   if (event.type === 'START') {
@@ -638,7 +651,7 @@ export function reduce(state: FlowState, event: Event, ctx: FlowContext): FlowSt
   }
 
   if (event.type === 'SUSTAINED_NOISE') {
-    if (state.kind !== 'scan' || state.phase !== 'listening') return state;
+    if (partnerMode(ctx) || state.kind !== 'scan' || state.phase !== 'listening') return state;
     const sustainedCount = state.sustainedCount + 1;
     return {
       ...state,
@@ -679,6 +692,7 @@ export function effectsFor(state: FlowState, ctx: FlowContext): Effect[] {
   if (listening && voiceMode(ctx)) effects.push({ type: 'armMic' });
   else effects.push({ type: 'disarmMic' });
 
+  if (state.kind === 'todayDrawer') effects.push({ type: 'openTodayDrawer' });
   if (state.kind === 'possible') {
     effects.push({ type: 'timer', ms: POSSIBLE_DWELL_MS, event: { type: 'CLIP_ENDED' } });
   }

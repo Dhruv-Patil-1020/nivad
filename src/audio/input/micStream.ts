@@ -28,8 +28,8 @@ export type MicAcquireOptions = {
 
 export function micConstraints(noiseSuppression: boolean, echoCancellation = true): MediaTrackConstraints {
   return {
-    echoCancellation,
-    noiseSuppression,
+    echoCancellation: echoCancellation !== false,
+    noiseSuppression: Boolean(noiseSuppression),
     autoGainControl: false,
     channelCount: 1,
   };

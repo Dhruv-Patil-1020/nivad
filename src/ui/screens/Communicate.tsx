@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { isVoiceMode } from '../../audio/input/micStream';
 import { traceStats, traceSummaryLine } from '../../domain/traceStats';
-import type { FilterStatus, ResponseMode } from '../../domain/types';
+import type { FilterStatus, MicPreset, ResponseMode } from '../../domain/types';
 import type { RunDiagnostics } from '../../domain/runTrace';
 import { mr } from '../../domain/strings.mr';
 import { photosShown } from '../../domain/photos';
@@ -36,7 +36,8 @@ type CommunicateProps = {
 
 export function Communicate({ initialGuessId = null, initialCategoryId = null, onHome, onAddItem }: CommunicateProps) {
   const { settings, loaded: settingsLoaded } = useSettingsState();
-  const [touchNow, setTouchNow] = useState(false);
+  const [modeNow, setModeNow] = useState<'touch' | 'partner' | null>(null);
+  const [presetNow, setPresetNow] = useState<MicPreset | null>(null);
   const [micError, setMicError] = useState<MicErrorReason | null>(null);
   const [todayOpen, setTodayOpen] = useState(false);
   const answerBacks = useLiveQuery(() => listAnswerBacks(), []) ?? [];
@@ -51,7 +52,8 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
   });
   const search = typeof window === 'undefined' ? '' : window.location.search;
   const override = readRunOverride(search);
-  const mode = touchNow ? 'touch' : resolveResponseMode(override.mode, settings.responseMode);
+  const mode = modeNow ?? resolveResponseMode(override.mode, settings.responseMode);
+  const micPreset: MicPreset = presetNow ?? settings.micPreset;
   const filterOn = isVoiceMode(mode) && yamnetRequired(settings.yamnetEnabled, search);
   const showDebug = settings.audioDebug || new URLSearchParams(search).get('audioDebug') === '1';
   const traces = useLiveQuery(() => listTraces(), []) ?? [];
@@ -78,6 +80,11 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     suspended: todayOpen,
     micEpoch,
     noiseSuppression: settings.noiseSuppression,
+    micPreset,
+    canMonitorLockout: () => {
+      const kind = flowRef.current.state.kind;
+      return kind === 'prompt' || kind === 'scan';
+    },
     echoCancellation: !override.testTiming,
     cascade: true,
     onSound: () => dispatchRef.current({ type: 'SOUND' }),
@@ -114,9 +121,12 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
       : vocal.judge.yamnetStatus === 'ready'
         ? 'ready'
         : 'unavailable';
+  const lockoutReason = vocal.lockoutReason ?? null;
   diagnosticsRef.current = {
     mode: mode as ResponseMode,
     filterStatus,
+    micPreset,
+    ...(lockoutReason ? { lockoutReason } : {}),
     ...(vocal.judge.p50 > 0 ? { cascadeP50Ms: vocal.judge.p50 } : {}),
     personalEnabled: vocal.judge.personalEnabled,
     personalEnrolled: vocal.judge.enrolled,
@@ -142,6 +152,8 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     initialCategoryId,
     reloadToken,
     pausedForDrawer: todayOpen,
+    pausedForLockout: Boolean(lockoutReason),
+    onOpenToday: () => setTodayOpen(true),
     onStopped: onHome,
     mic: vocal.mic,
     diagnosticsRef,
@@ -248,6 +260,16 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
                 p50: vocal.judge.p50,
                 p95: vocal.judge.p95,
                 verdict: vocal.judge.verdict,
+                micPreset,
+                lockoutReason,
+                onToggleMicPreset: () => {
+                  const nextPreset: MicPreset = micPreset === 'close_mic' ? 'quiet_room' : 'close_mic';
+                  setPresetNow(nextPreset);
+                  void updateSettings({ micPreset: nextPreset });
+                  vocal.clearLockout?.();
+                  setMicEpoch((epoch) => epoch + 1);
+                  if (lockoutReason) runner.resumeFromLockout();
+                },
                 calibrating,
                 traceLine: traceSummaryLine(traceStats(traces)),
                 exportError: traceExportError,
@@ -275,6 +297,8 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
         onRetry={runner.retryClip}
         liveFrames={vocal.liveFrames}
         playbackTail={vocal.playbackTail}
+        lockoutReason={lockoutReason}
+        micPreset={micPreset}
         micGate={vocal.listenGate}
         micDenied={micError === 'denied'}
         onUnsure={runner.confirmUnsure}
@@ -289,7 +313,20 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
           setAnswerPlaying(id);
           runner.playAside(answerBackRequest(clip));
         }}
-        onOpenToday={() => setTodayOpen(true)}
+        onReplayCategory={() => runner.dispatch({ type: 'REPLAY_CATEGORY' })}
+        onOpenToday={() => runner.dispatch({ type: 'OPEN_TODAY_DRAWER' })}
+        onUsePartner={() => {
+          runner.switchToPartner();
+          setModeNow('partner');
+          vocal.clearLockout?.();
+        }}
+        onUseCloseMic={() => {
+          setPresetNow('close_mic');
+          void updateSettings({ micPreset: 'close_mic' });
+          vocal.clearLockout?.();
+          setMicEpoch((epoch) => epoch + 1);
+          runner.resumeFromLockout();
+        }}
         onToggleBadDay={() => {
           void updateSettings({ badDayMode: !settings.badDayMode }).then(() => {
             setReloadToken((token) => token + 1);
@@ -303,7 +340,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
         onRestart={runner.restart}
         onAddItem={() => onAddItem(categoryId)}
         onUseTouch={() => {
-          setTouchNow(true);
+          setModeNow('touch');
           runner.switchToTouch();
         }}
         level={{ readLevel: vocal.readLevel }}

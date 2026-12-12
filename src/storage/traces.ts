@@ -17,6 +17,8 @@ const outcomes = new Set<RunTrace['outcome']>([
 
 const modes = new Set<RunTrace['mode']>(['voice', 'voice-caregiver-confirm', 'touch', 'caregiver', 'partner']);
 const filters = new Set<RunTrace['filterStatus']>(['ready', 'disabled', 'unavailable']);
+const micPresets = new Set<NonNullable<RunTrace['micPreset']>>(['quiet_room', 'close_mic']);
+const lockoutReasons = new Set<NonNullable<RunTrace['lockoutReason']>>(['ambient_noise_lockout']);
 
 /** Keep only the redacted fields. Extra stored keys are dropped on export. */
 export function redactTrace(row: RunTrace): RunTrace {
@@ -37,6 +39,8 @@ export function redactTrace(row: RunTrace): RunTrace {
   if (row.expiredPendingDecisions !== undefined) trace.expiredPendingDecisions = row.expiredPendingDecisions;
   if (row.personalEnabled !== undefined) trace.personalEnabled = row.personalEnabled;
   if (row.personalEnrolled !== undefined) trace.personalEnrolled = row.personalEnrolled;
+  if (row.micPreset !== undefined && micPresets.has(row.micPreset)) trace.micPreset = row.micPreset;
+  if (row.lockoutReason !== undefined && lockoutReasons.has(row.lockoutReason)) trace.lockoutReason = row.lockoutReason;
   if (row.mic) trace.mic = { ...row.mic };
   return trace;
 }
@@ -62,7 +66,9 @@ function accept(trace: RunTrace): boolean {
       (Number.isInteger(trace.expiredPendingDecisions) && trace.expiredPendingDecisions >= 0)) &&
     (trace.personalEnabled === undefined || typeof trace.personalEnabled === 'boolean') &&
     (trace.personalEnrolled === undefined ||
-      (Number.isInteger(trace.personalEnrolled) && trace.personalEnrolled >= 0))
+      (Number.isInteger(trace.personalEnrolled) && trace.personalEnrolled >= 0)) &&
+    (trace.micPreset === undefined || micPresets.has(trace.micPreset)) &&
+    (trace.lockoutReason === undefined || lockoutReasons.has(trace.lockoutReason))
   );
 }
 

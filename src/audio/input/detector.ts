@@ -1,9 +1,12 @@
+import type { LockoutReason, MicPreset } from '../../domain/types';
+
 export type LevelFrame = { t: number; db: number; crest?: number };
 
 export type DetectorEvent =
   | { type: 'burst'; start: number; end: number; peakDb: number }
   | { type: 'sustained'; start: number }
   | { type: 'longSound'; start: number }
+  | { type: 'lockout'; start: number; reason: LockoutReason; detail: 'ambient_ceiling' | 'playback_chatter' }
   | { type: 'level'; db: number; thresholdDb: number };
 
 export const detectorDefaults = {
@@ -56,6 +59,16 @@ export const detectorDefaults = {
   /** Quiet rustle can crest like a vowel. A foreground हा on this set is louder. */
   tvOnsetPeakMinDb: -18,
   tvOnsetCooldownMs: 200,
+  /** Near-field Close-Mic preset: requires both peak >= -16 dBFS and >= +12 dB SNR over live ambient floor. */
+  closeMicMinPeakDb: -16,
+  closeMicMinSnrDb: 12,
+  /** Fail-closed ambient lockout defaults for quiet-room preset. */
+  ambientCeilingDb: -35,
+  ambientLockoutMs: 3000,
+  nonListenBurstMinMs: 120,
+  nonListenBurstWindowMs: 15_000,
+  nonListenBurstCount: 3,
+  nonListenHoldLockoutMs: 1500,
 } as const;
 
 export type DetectorOptions = {
@@ -64,6 +77,14 @@ export type DetectorOptions = {
   marginDb?: number;
   /** Continuous above-threshold sound that emits `longSound`. Default 2000 ms. */
   longHaThresholdMs?: number;
+  /** `'quiet_room'` (untouched default) or `'close_mic'` near-field hall preset. */
+  preset?: MicPreset;
+  /** Enable fail-closed `ambient_noise_lockout` detection (used by live bedside switch). */
+  ambientLockout?: boolean;
+  /** Override ambient noise ceiling in dBFS. Default `-35`. */
+  ambientCeilingDb?: number;
+  /** Override sustained ambient lockout duration in ms. Default `3000`. */
+  ambientLockoutMs?: number;
   /** Experiment-only overrides. Omit them and the frozen bedside constants stay. */
   tvOnsetMinMs?: number;
   tvOnsetRoughMax?: number;
@@ -83,10 +104,21 @@ export class VocalDetector {
   private readonly warmupMs: number;
   private readonly fixedFloor: number | undefined;
   private readonly longHaThresholdMs: number;
+  private readonly preset: MicPreset;
+  private readonly ambientLockout: boolean;
+  private readonly ambientCeilingDb: number;
+  private readonly ambientLockoutMs: number;
   private readonly tvOnsetMinMs: number;
   private readonly tvOnsetRoughMax: number;
   private readonly tvOnsetRiseDb: number;
   private readonly tvOnsetSkipShape: boolean;
+  private lockedOut = false;
+  private lockoutWhy: LockoutReason | null = null;
+  private lockoutTracking = true;
+  private ambientSamples: LevelFrame[] = [];
+  private nlOrigin: number | null = null;
+  private nlLastAbove: number | null = null;
+  private nlBurstTimes: number[] = [];
   /** Independent of the burst/sustained clock. Null after a gap longer than 60 ms. */
   private longOrigin: number | null = null;
   private longLastAbove: number | null = null;
@@ -124,6 +156,10 @@ export class VocalDetector {
     this.fixedFloor = options.noiseFloorDb;
     this.warmupMs = options.noiseFloorDb === undefined ? detectorDefaults.warmupMs : 0;
     this.longHaThresholdMs = options.longHaThresholdMs ?? 2000;
+    this.preset = options.preset ?? 'quiet_room';
+    this.ambientLockout = options.ambientLockout === true;
+    this.ambientCeilingDb = options.ambientCeilingDb ?? detectorDefaults.ambientCeilingDb;
+    this.ambientLockoutMs = options.ambientLockoutMs ?? detectorDefaults.ambientLockoutMs;
     this.tvOnsetMinMs = options.tvOnsetMinMs ?? detectorDefaults.tvOnsetMinMs;
     this.tvOnsetRoughMax = options.tvOnsetRoughMax ?? detectorDefaults.tvOnsetRoughMax;
     this.tvOnsetRiseDb = options.tvOnsetRiseDb ?? detectorDefaults.tvOnsetRiseDb;
@@ -135,7 +171,33 @@ export class VocalDetector {
     return this.phase === 'open' || this.onset !== null;
   }
 
+  setLockoutTracking(active: boolean): void {
+    if (!active && this.lockoutTracking) {
+      this.nlOrigin = null;
+      this.nlLastAbove = null;
+    }
+    this.lockoutTracking = active;
+  }
+
+  isLockedOut(): boolean {
+    return this.lockedOut;
+  }
+
+  lockoutReason(): LockoutReason | null {
+    return this.lockoutWhy;
+  }
+
+  clearLockout(): void {
+    this.lockedOut = false;
+    this.lockoutWhy = null;
+    this.ambientSamples = [];
+    this.nlOrigin = null;
+    this.nlLastAbove = null;
+    this.nlBurstTimes = [];
+  }
+
   arm(): void {
+    if (this.lockedOut) return;
     this.armed = true;
   }
 
@@ -187,13 +249,19 @@ export class VocalDetector {
   }
 
   thresholdDb(): number {
-    return Math.max(this.floorDb() + this.marginDb, detectorDefaults.absMinDb);
+    const floor = this.floorDb();
+    if (this.preset === 'close_mic') {
+      return Math.max(floor + detectorDefaults.closeMicMinSnrDb, detectorDefaults.closeMicMinPeakDb);
+    }
+    return Math.max(floor + this.marginDb, detectorDefaults.absMinDb);
   }
 
   push(frame: LevelFrame): DetectorEvent[] {
     const thresholdDb = this.thresholdDb();
     const events: DetectorEvent[] = [{ type: 'level', db: frame.db, thresholdDb }];
-    if (!this.live(frame.t)) return events;
+    const isLive = this.live(frame.t);
+    if (this.monitorLockout(frame, isLive, events)) return events;
+    if (!isLive) return events;
     if (this.warming(frame)) {
       this.remember(frame, false);
       return events;
@@ -204,7 +272,86 @@ export class VocalDetector {
   }
 
   private live(t: number): boolean {
-    return this.armed && !this.playing && t >= this.playbackUntil;
+    return !this.lockedOut && this.armed && !this.playing && t >= this.playbackUntil;
+  }
+
+  private closeMicEligible(peakDb: number): boolean {
+    if (this.preset !== 'close_mic') return true;
+    return (
+      peakDb >= detectorDefaults.closeMicMinPeakDb &&
+      peakDb - this.floorDb() >= detectorDefaults.closeMicMinSnrDb
+    );
+  }
+
+  private tripLockout(
+    t: number,
+    detail: 'ambient_ceiling' | 'playback_chatter',
+    events: DetectorEvent[],
+  ): void {
+    this.lockedOut = true;
+    this.lockoutWhy = 'ambient_noise_lockout';
+    this.disarm();
+    events.push({ type: 'lockout', start: t, reason: 'ambient_noise_lockout', detail });
+  }
+
+  private closeNonListenBurst(now: number, events: DetectorEvent[]): boolean {
+    if (this.nlOrigin === null || this.nlLastAbove === null) return false;
+    const duration = this.nlLastAbove - this.nlOrigin;
+    const start = this.nlOrigin;
+    this.nlOrigin = null;
+    this.nlLastAbove = null;
+    if (duration < detectorDefaults.nonListenBurstMinMs) return false;
+    this.nlBurstTimes.push(now);
+    const cutoff = now - detectorDefaults.nonListenBurstWindowMs;
+    while (this.nlBurstTimes.length > 0 && (this.nlBurstTimes[0] ?? 0) < cutoff) this.nlBurstTimes.shift();
+    if (this.nlBurstTimes.length >= detectorDefaults.nonListenBurstCount) {
+      this.tripLockout(start, 'playback_chatter', events);
+      return true;
+    }
+    return false;
+  }
+
+  private monitorLockout(frame: LevelFrame, isLive: boolean, events: DetectorEvent[]): boolean {
+    if (!this.ambientLockout || this.preset !== 'quiet_room' || this.lockedOut || !this.lockoutTracking) {
+      return false;
+    }
+    if (isLive) {
+      if (this.closeNonListenBurst(frame.t, events)) return true;
+      this.ambientSamples.push(frame);
+      const cutoff = frame.t - this.ambientLockoutMs;
+      while (this.ambientSamples.length > 1 && (this.ambientSamples[1]?.t ?? Number.POSITIVE_INFINITY) <= cutoff) {
+        this.ambientSamples.shift();
+      }
+      const first = this.ambientSamples[0];
+      if (first && frame.t - first.t >= this.ambientLockoutMs - 1 && this.ambientSamples.length >= 20) {
+        const medianDb = ranked(
+          this.ambientSamples.map((sample) => sample.db),
+          0.5,
+        );
+        if (medianDb >= this.ambientCeilingDb) {
+          this.tripLockout(first.t, 'ambient_ceiling', events);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    if (frame.db >= this.ambientCeilingDb) {
+      if (this.nlOrigin === null) this.nlOrigin = frame.t;
+      this.nlLastAbove = frame.t;
+      if (frame.t - this.nlOrigin >= detectorDefaults.nonListenHoldLockoutMs) {
+        this.tripLockout(this.nlOrigin, 'playback_chatter', events);
+        return true;
+      }
+      return false;
+    }
+    if (this.nlOrigin !== null && this.nlLastAbove !== null) {
+      const gap = frame.t - this.nlLastAbove;
+      if (gap > detectorDefaults.gapToleranceMs && gap >= detectorDefaults.releaseMs) {
+        return this.closeNonListenBurst(frame.t, events);
+      }
+    }
+    return false;
   }
 
   private warming(frame: LevelFrame): boolean {
@@ -310,6 +457,13 @@ export class VocalDetector {
   private close(t: number, events: DetectorEvent[]): void {
     const duration = this.lastAbove - this.origin;
     if (duration >= detectorDefaults.minBurstMs && duration <= detectorDefaults.maxBurstMs) {
+      if (!this.closeMicEligible(this.peak)) {
+        this.phase = 'idle';
+        this.longSent = false;
+        this.bedFrames = [];
+        this.onset = null;
+        return;
+      }
       events.push({ type: 'burst', start: this.origin, end: this.lastAbove, peakDb: this.peak });
       this.phase = 'cooldown';
       this.cooldownUntil = t + detectorDefaults.cooldownMs;
@@ -394,6 +548,7 @@ export class VocalDetector {
     if (duration < this.tvOnsetMinMs || duration > detectorDefaults.tvOnsetMaxMs) return;
     if (onset.peak - onset.bed < this.tvOnsetRiseDb) return;
     if (onset.peak < detectorDefaults.tvOnsetPeakMinDb) return;
+    if (!this.closeMicEligible(onset.peak)) return;
     if (this.tvOnsetSkipShape) {
       events.push({ type: 'burst', start: onset.start, end: onset.lastHigh, peakDb: onset.peak });
       return;

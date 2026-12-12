@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mr } from '../../domain/strings.mr';
@@ -113,6 +113,21 @@ describe('Settings result sentence', () => {
     await user.click(voiceHold);
     await waitFor(async () => {
       expect((await getSettings()).callBellVoiceHoldEnabled).toBe(true);
+    });
+  });
+
+  it('toggles and persists the close-mic hall preset in Voice Mode settings', async () => {
+    await db.settings.put({ ...defaultSettings, responseMode: 'voice-caregiver-confirm' });
+    const user = userEvent.setup({ delay: null });
+    render(<SettingsScreen onBack={() => undefined} onCalibrate={() => undefined} onEnroll={() => undefined} />);
+    const group = await screen.findByRole('radiogroup', { name: mr['settings.micPreset'] });
+    const closeMic = within(group).getByRole('radio', { name: /जवळचा माईक/ });
+    const quietRoom = within(group).getByRole('radio', { name: /शांत खोली/ });
+    expect(quietRoom).toBeChecked();
+    expect(closeMic).not.toBeChecked();
+    await user.click(closeMic);
+    await waitFor(async () => {
+      expect((await getSettings()).micPreset).toBe('close_mic');
     });
   });
 });

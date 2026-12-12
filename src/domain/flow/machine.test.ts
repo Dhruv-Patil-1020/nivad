@@ -721,6 +721,39 @@ describe('flow rules', () => {
   });
 });
 
+describe('category exhaustion', () => {
+  it('offers every page in order twice and pauses with no mic, timer or playback', () => {
+    // A one-pass root setting still offers each item twice.
+    const voice = ctxFor('voice', 1);
+    let state = itemSpeaking(voice);
+    if (state.kind !== 'scan') throw new Error('expected item scan');
+    const categoryIndex = state.categoryIndex;
+    const pages = voice.categories[categoryIndex]!.pages;
+    expect(pages.length).toBeGreaterThan(1);
+    for (const pass of [1, 2]) {
+      for (const page of pages) {
+        for (const option of page) {
+          expect(state).toMatchObject({ kind: 'scan', cycle: pass });
+          expect(currentOption(state, voice)?.id).toBe(option.id);
+          state = step(step(state, { type: 'CLIP_ENDED' }, voice), { type: 'LISTEN_TIMEOUT' }, voice);
+        }
+      }
+    }
+    expect(state).toEqual({ kind: 'categoryExhausted', categoryIndex });
+    expect(effectsFor(state, voice)).toEqual([{ type: 'disarmMic' }]);
+    for (const type of ['SOUND', 'LISTEN_TIMEOUT', 'PENDING_EXPIRED', 'CLIP_ENDED', 'SUSTAINED_NOISE'] as const) {
+      expect(step(state, { type }, voice)).toBe(state);
+    }
+    expect(step(state, { type: 'REPLAY_CATEGORY' }, voice)).toMatchObject({
+      kind: 'scan', level: 'item', categoryIndex, index: 0, page: 0, cycle: 1, consecutiveSilentCycles: 0,
+    });
+    expect(step(state, { type: 'BACK' }, voice)).toMatchObject({ kind: 'scan', level: 'category', index: 0 });
+    const drawer = step(state, { type: 'OPEN_TODAY_DRAWER' }, voice);
+    expect(effectsFor(drawer, voice)).toEqual([{ type: 'disarmMic' }, { type: 'openTodayDrawer' }]);
+    expect(step(state, { type: 'STOP' }, voice)).toEqual({ kind: 'stopped' });
+  });
+});
+
 describe('pending listen window', () => {
   it('holds the originating option, then expires without selecting the next one', () => {
     const listening = step(itemSpeaking(voice), { type: 'CLIP_ENDED' }, voice);

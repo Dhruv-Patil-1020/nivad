@@ -7,6 +7,9 @@ import { defaultSettings, updateSettings } from '../../storage/settings';
 import { Communicate } from './Communicate';
 
 const vocal = vi.hoisted(() => ({
+  onSustained: null as null | (() => void),
+  enabled: false,
+  disarm: vi.fn(),
   onSound: null as null | (() => void),
   onLongSound: null as null | (() => void),
 }));
@@ -36,11 +39,13 @@ vi.mock('../../audio/output/player', async () => {
 });
 
 vi.mock('../../hooks/useVocalSwitch', () => ({
-  useVocalSwitch: (options: { onSound: () => void; onLongSound?: () => void }) => {
+  useVocalSwitch: (options: { enabled: boolean; onSustained: () => void; onSound: () => void; onLongSound?: () => void }) => {
+    vocal.enabled = options.enabled;
+    vocal.onSustained = options.onSustained;
     vocal.onSound = options.onSound;
     vocal.onLongSound = options.onLongSound ?? null;
     return {
-      mic: { arm() {}, disarm() {} },
+      mic: { arm() {}, disarm: vocal.disarm },
       meter: null,
       heard: false,
       events: [],
@@ -91,4 +96,18 @@ describe('upgraded call bell', () => {
     expect(document.querySelector('[data-call-bell="active"]')).toBeNull();
     expect(screen.queryByRole('heading', { name: mr['ui.callBell'] })).not.toBeInTheDocument();
   }, 15_000);
+});
+
+it('one noisy-room tap disables capture, disarms the mic and keeps the offered option in Partner mode', async () => {
+  render(<Communicate initialCategoryId="person" onHome={() => undefined} onAddItem={() => undefined} />);
+  await screen.findByRole('button', { name: mr['seed.home.talk-son'] });
+  await act(async () => { vocal.onSustained?.(); });
+  expect(vocal.enabled).toBe(true);
+  vocal.disarm.mockClear();
+  const button = await screen.findByRole('button', { name: mr['mode.partner'] });
+  await act(async () => button.click());
+  expect(vocal.disarm).toHaveBeenCalled();
+  expect(vocal.enabled).toBe(false);
+  expect(screen.getByRole('heading', { name: mr['seed.home.talk-son'] })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'ही निवड आहे' })).toBeInTheDocument();
 });

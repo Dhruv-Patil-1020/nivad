@@ -50,6 +50,8 @@ export type Event =
   | { type: 'CALL_BELL'; method: 'voice' | 'touch' }
   | { type: 'CALL_BELL_STOP' }
   | { type: 'SOMETHING_ELSE' }
+  | { type: 'REPLAY_CATEGORY' }
+  | { type: 'OPEN_TODAY_DRAWER' }
   | { type: 'BACK' }
   | { type: 'STOP' }
   | { type: 'RESTART' }
@@ -80,7 +82,7 @@ export type ScanState = RunFlags & {
   phase: 'speaking' | 'listening';
   noiseNotice: boolean;
   audioFailed: boolean;
-  /** Full passes that ended only on listen timeouts. `ctx.cycles` of these pause the run. */
+  /** Full passes that ended only on listen timeouts. The final item page completes a category pass. */
   consecutiveSilentCycles: number;
   /** False after a mark, rejection, touch, or navigation in the current pass. */
   cycleSilent: boolean;
@@ -127,6 +129,8 @@ export type FlowState =
       pendingLog?: PendingLog;
     }
   | { kind: 'somethingElse'; categoryId: CategoryId | null }
+  | { kind: 'categoryExhausted'; categoryIndex: number }
+  | { kind: 'todayDrawer' }
   | { kind: 'paused'; pendingLog?: PendingLog; reason?: 'silent' }
   | {
       kind: 'callBell';
@@ -146,6 +150,7 @@ export type FlowState =
 export type Effect =
   | { type: 'play'; clip: ClipRefs; labelMr: string; follow?: ClipRefs; followLabel?: string }
   | { type: 'timer'; ms: number; event: Event }
+  | { type: 'openTodayDrawer' }
   | { type: 'armMic' }
   | { type: 'disarmMic' }
   | { type: 'log'; selection: PendingLog };
@@ -159,6 +164,8 @@ export type FlowContext = {
   directTouch?: boolean;
   responseMode: ResponseMode;
   cycles: number;
+  /** Silent passes over all item pages before the caregiver checkpoint (default 2). */
+  maxSilentPasses?: number;
   itemsPerPage: number;
   listenMs: number;
   clipCapMs?: number;

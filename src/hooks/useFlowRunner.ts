@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isVoiceMode } from '../audio/input/micStream';
 import { cancelSpeech } from '../audio/output/browserTts';
 import { loadClipManifest } from '../audio/clips';
 import { clipManifest } from '../audio/output/clipManifest';
@@ -98,6 +99,9 @@ export type FlowRunnerOptions = {
   reloadToken?: number;
   /** Today drawer is open. The scan mic is released until it closes. */
   pausedForDrawer?: boolean;
+  /** Ambient noise lockout active. Halts playback/timers until user acts. */
+  pausedForLockout?: boolean;
+  onOpenToday?: () => void;
   onStopped?: () => void;
   /** Latest bedside filter state. Read when a run closes. Not stored with audio. */
   diagnosticsRef?: { readonly current: RunDiagnostics };
@@ -127,6 +131,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
   const micRef = useRef<MicPort>(options.mic ?? noopMic);
   const clockRef = useRef<Clock>(options.clock ?? browserClock);
   const manifestRef = useRef<ClipManifest>(options.manifest ?? clipManifest);
+  const modeOverride = useRef<'partner' | 'touch' | null>(null);
   const preferenceRef = useRef<VoicePreference>('family-first');
   audioRef.current = options.audio ?? audioRef.current;
   speechRef.current = options.speech ?? speechRef.current;
@@ -211,7 +216,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
   const diagnosticsNow = (): RunDiagnostics => {
     const provided = diagnosticsRef.current?.current;
     return {
-      ...(provided ?? {
+      ...(modeOverride.current ? { mode: modeOverride.current, filterStatus: 'disabled' as const } : provided ?? {
         mode: ctxRef.current?.responseMode ?? 'voice-caregiver-confirm',
         filterStatus: 'unavailable' as const,
       }),
@@ -223,6 +228,11 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     boundaryMisses.current = 0;
     expiredPending.current = 0;
     expiredWindows.current.clear();
+  };
+  const startRun = () => {
+    runId.current = createRunId();
+    consumedVocal.current.clear();
+    resetRunCounters();
   };
   const closeOpenRun = () => {
     if (!openRun.current) return;
@@ -366,6 +376,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
           dispatchRef.current(timerEvent);
         });
       }
+      if (effect.type === 'openTodayDrawer') options.onOpenToday?.();
       if (effect.type === 'log') writeLog(effect);
       if (effect.type === 'play') void runPlay(effect, gen);
     }
@@ -394,11 +405,12 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     const prev = stateRef.current;
     const next = reduce(prev, event, current);
     if (next === prev) return;
-    if ((event.type === 'RESTART' || event.type === 'START') && next.kind === 'prompt') {
+    if (
+      (prev.kind === 'categoryExhausted' && next.kind === 'scan') ||
+      ((event.type === 'RESTART' || event.type === 'START') && next.kind === 'prompt')
+    ) {
       closeOpenRun();
-      runId.current = createRunId();
-      consumedVocal.current.clear();
-      resetRunCounters();
+      startRun();
     }
     if (event.type === 'PENDING_EXPIRED' && next !== prev) {
       expiredPending.current += 1;
@@ -438,6 +450,28 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
   }, [options.pausedForDrawer]);
 
   useEffect(() => {
+    if (!options.pausedForLockout) return;
+    generation.current += 1;
+    clearTimers();
+    audioLive.current = false;
+    tailUntil.current = 0;
+    audioRef.current.stop();
+    speechRef.current.cancel();
+    micRef.current.disarm();
+    setAudioState('idle');
+    setCaption(null);
+    const current = stateRef.current;
+    if (current.kind === 'scan' && current.phase === 'speaking') {
+      const settled: FlowState = { ...current, phase: 'listening' };
+      stateRef.current = settled;
+      setState(settled);
+      observeRef.current(settled);
+    } else {
+      observeRef.current(current);
+    }
+  }, [clearTimers, options.pausedForLockout]);
+
+  useEffect(() => {
     let cancel = false;
     const search = searchRef.current;
     const snapshot = snapshotRef.current;
@@ -454,7 +488,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
         selections: data.selections ?? [],
         todayCards: data.todayCards ?? [],
         now: new Date(clockRef.current.now()),
-        responseMode: resolveResponseMode(override.mode, data.settings.responseMode),
+        responseMode: modeOverride.current ?? resolveResponseMode(override.mode, data.settings.responseMode),
         cycles: data.settings.cycles,
         itemsPerPage: data.settings.itemsPerPage,
         listenMs: override.listenMs ?? data.settings.listenMs,
@@ -467,8 +501,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       });
       if (cancel) return;
       if (openRun.current) closeOpenRun();
-      resetRunCounters();
-      runId.current = createRunId();
+      startRun();
       ctxRef.current = built;
       setCtx(built);
       let next = reduce(initialState, { type: 'START' }, built);
@@ -502,6 +535,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
 
   /** Touch for this tab only. The saved response mode is not changed. */
   const switchToTouch = useCallback(() => {
+    modeOverride.current = 'touch';
     setSessionTouch(true);
     if (!ctxRef.current) return;
     const nextCtx = { ...ctxRef.current, responseMode: 'touch' as const };
@@ -579,6 +613,77 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     somethingElse: () => dispatch({ type: 'SOMETHING_ELSE' }),
     back: () => dispatch({ type: 'BACK' }),
     switchToTouch,
+    switchToPartner: () => {
+      const current = stateRef.current;
+      if ((current.kind !== 'scan' && current.kind !== 'prompt') || !ctxRef.current || !isVoiceMode(ctxRef.current.responseMode)) return;
+      closeOpenRun();
+      modeOverride.current = 'partner';
+      const context = { ...ctxRef.current, responseMode: 'partner' as const };
+      ctxRef.current = context;
+      setCtx(context);
+      startRun();
+      const next: FlowState =
+        current.kind === 'scan'
+          ? {
+              ...current,
+              phase: 'listening',
+              noiseNotice: false,
+              sustainedCount: 0,
+              suggestTouch: false,
+              pendingDecision: false,
+              pendingStartedAt: undefined,
+              pendingDeadlineAt: undefined,
+              pendingLog: undefined,
+            }
+          : {
+              kind: 'scan',
+              level: 'category',
+              categoryIndex: 0,
+              page: 0,
+              index: 0,
+              cycle: 1,
+              phase: 'listening',
+              sustainedCount: 0,
+              suggestTouch: false,
+              noiseNotice: false,
+              audioFailed: false,
+              consecutiveSilentCycles: 0,
+              cycleSilent: true,
+            };
+      stateRef.current = next;
+      setState(next);
+      observeRef.current(next);
+      applyRef.current(next);
+    },
+    resumeFromLockout: () => {
+      const current = stateRef.current;
+      if ((current.kind !== 'scan' && current.kind !== 'prompt') || !ctxRef.current) return;
+      closeOpenRun();
+      startRun();
+      const next: FlowState =
+        current.kind === 'scan'
+          ? {
+              ...current,
+              phase: 'speaking',
+              noiseNotice: false,
+              sustainedCount: 0,
+              suggestTouch: false,
+              pendingDecision: false,
+              pendingStartedAt: undefined,
+              pendingDeadlineAt: undefined,
+              pendingLog: undefined,
+              replay: (current.replay ?? 0) + 1,
+            }
+          : {
+              kind: 'prompt',
+              audioFailed: false,
+              startCategoryId: current.startCategoryId,
+            };
+      stateRef.current = next;
+      setState(next);
+      observeRef.current(next);
+      applyRef.current(next);
+    },
     confirmUnsure: () => dispatch({ type: 'CONFIRM_UNSURE', source: 'caregiver' }),
     callBell: () => dispatch({ type: 'CALL_BELL', method: 'touch' }),
     partnerNext: (optionId: string) => dispatch({ type: 'PARTNER_NEXT', optionId }),

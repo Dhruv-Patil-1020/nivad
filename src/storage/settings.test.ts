@@ -34,6 +34,8 @@ describe('settings', () => {
       callBellVoiceHoldEnabled: false,
       resultLineCustomized: false,
       personalCheckEnabled: false,
+      noiseSuppression: true,
+      micPreset: 'quiet_room',
       yamnetEnabled: true,
     });
   });
@@ -108,5 +110,12 @@ describe('settings', () => {
     const reloaded = await getSettings();
     expect(reloaded.resultLine).toBe(mr['result.line']);
     expect(reloaded.resultLineCustomized).toBe(true);
+  });
+
+  it('persists close_mic preset and falls back invalid values to quiet_room', async () => {
+    await updateSettings({ micPreset: 'close_mic' });
+    expect((await getSettings()).micPreset).toBe('close_mic');
+    await db.settings.put({ ...defaultSettings, micPreset: 'unknown' as never });
+    expect((await getSettings()).micPreset).toBe('quiet_room');
   });
 });

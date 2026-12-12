@@ -1,9 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mr } from '../../domain/strings.mr';
 import { claimExclusive, currentMicOwner, holdSwitch, releaseClaim } from './micOwner';
-import { mapMicError, micConstraints } from './micStream';
+import { acquireMic, mapMicError, micConstraints, primeMic, takePrimedMic } from './micStream';
 
 describe('mic stream errors', () => {
+  const originalDevices = navigator.mediaDevices;
+
+  afterEach(() => {
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: originalDevices });
+    void takePrimedMic();
+    vi.restoreAllMocks();
+  });
+
   it('maps permission, device, and capture failures onto Marathi actions', () => {
     expect(mapMicError(new DOMException('no', 'NotAllowedError'))).toMatchObject({
       code: 'NotAllowed',
@@ -26,6 +34,46 @@ describe('mic stream errors', () => {
     });
     expect(micConstraints(false).noiseSuppression).toBe(false);
     expect(micConstraints(true, false).echoCancellation).toBe(false);
+  });
+
+  it('passes autoGainControl: false and echoCancellation: true to getUserMedia', async () => {
+    const stream = { getTracks: () => [], getAudioTracks: () => [] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia },
+    });
+
+    await expect(acquireMic({ noiseSuppression: true })).resolves.toBe(stream);
+    expect(getUserMedia).toHaveBeenCalledWith({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: false,
+        channelCount: 1,
+      },
+    });
+
+    await acquireMic({ noiseSuppression: false });
+    expect(getUserMedia).toHaveBeenLastCalledWith({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: false,
+        autoGainControl: false,
+        channelCount: 1,
+      },
+    });
+
+    primeMic(true);
+    await expect(takePrimedMic()).resolves.toBe(stream);
+    expect(getUserMedia).toHaveBeenLastCalledWith({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: false,
+        channelCount: 1,
+      },
+    });
   });
 });
 

@@ -1,5 +1,5 @@
 import type { FlowState, PendingLog } from './flow/events';
-import type { FilterStatus, ResponseMode, RunTrace, TraceOutcome } from './types';
+import type { FilterStatus, LockoutReason, MicPreset, ResponseMode, RunTrace, TraceOutcome } from './types';
 
 export type RunDiagnostics = {
   mode: ResponseMode;
@@ -9,6 +9,8 @@ export type RunDiagnostics = {
   expiredPendingDecisions?: number;
   personalEnabled?: boolean;
   personalEnrolled?: number;
+  micPreset?: MicPreset;
+  lockoutReason?: LockoutReason;
   mic?: RunTrace['mic'];
 };
 
@@ -30,6 +32,8 @@ export type OpenRun = {
   expiredPendingDecisions?: number;
   personalEnabled?: boolean;
   personalEnrolled?: number;
+  micPreset?: MicPreset;
+  lockoutReason?: LockoutReason;
   mic?: RunTrace['mic'];
   countedLogKey: string | null;
   ignoreLogKey: string | null;
@@ -63,7 +67,7 @@ function terminalOutcome(state: FlowState): TraceOutcome | null {
   if (state.kind === 'result' && state.pendingLog?.outcome === 'confirmed') return 'confirmed';
   if (state.kind === 'callBell') return 'call-bell';
   if (pendingOf(state)?.outcome === 'unconfirmed-timeout') return 'unconfirmed-timeout';
-  if (state.kind === 'paused') return 'paused';
+  if (state.kind === 'paused' || state.kind === 'categoryExhausted') return 'paused';
   return null;
 }
 
@@ -88,6 +92,8 @@ function start(now: number, diagnostics: RunDiagnostics, runId: string): OpenRun
       : {}),
     ...(diagnostics.personalEnabled !== undefined ? { personalEnabled: diagnostics.personalEnabled } : {}),
     ...(diagnostics.personalEnrolled !== undefined ? { personalEnrolled: diagnostics.personalEnrolled } : {}),
+    ...(diagnostics.micPreset !== undefined ? { micPreset: diagnostics.micPreset } : {}),
+    ...(diagnostics.lockoutReason !== undefined ? { lockoutReason: diagnostics.lockoutReason } : {}),
     ...(diagnostics.mic ? { mic: diagnostics.mic } : {}),
     countedLogKey: null,
     ignoreLogKey: null,
@@ -112,6 +118,9 @@ function touch(open: OpenRun, state: FlowState, diagnostics: RunDiagnostics): Op
   }
   if (diagnostics.personalEnabled !== undefined) next.personalEnabled = diagnostics.personalEnabled;
   if (diagnostics.personalEnrolled !== undefined) next.personalEnrolled = diagnostics.personalEnrolled;
+  if (diagnostics.micPreset !== undefined) next.micPreset = diagnostics.micPreset;
+  if (diagnostics.lockoutReason !== undefined) next.lockoutReason = diagnostics.lockoutReason;
+  else if (open.lockoutReason !== undefined) next.lockoutReason = open.lockoutReason;
   if (diagnostics.mic) next.mic = diagnostics.mic;
   return next;
 }
@@ -134,6 +143,8 @@ function toTrace(open: OpenRun, now: number, outcome: TraceOutcome): RunTrace {
   if (open.expiredPendingDecisions !== undefined) trace.expiredPendingDecisions = open.expiredPendingDecisions;
   if (open.personalEnabled !== undefined) trace.personalEnabled = open.personalEnabled;
   if (open.personalEnrolled !== undefined) trace.personalEnrolled = open.personalEnrolled;
+  if (open.micPreset !== undefined) trace.micPreset = open.micPreset;
+  if (open.lockoutReason !== undefined) trace.lockoutReason = open.lockoutReason;
   if (open.mic) trace.mic = open.mic;
   return trace;
 }

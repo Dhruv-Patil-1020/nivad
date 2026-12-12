@@ -82,7 +82,7 @@ On screen:
 
 ### 2:42–2:55 · Close (result screen or title card)
 
-> "Nivad helps people communicate what they need, one familiar choice at a time. Built by voice with Wispr Flow."
+> "Nivad helps people communicate what they need, one familiar choice at a time."
 
 On screen: **निवड · Nivad**, github.com/Dhruv-Patil-1020/nivad, dhruv-patil-1020.github.io/nivad, and "Role-played demo. Not clinical validation."
 
@@ -152,7 +152,7 @@ Live link: https://dhruv-patil-1020.github.io/nivad/ (the 30 Nov 2026 publish; a
 Run locally: docker compose up --build, then open http://localhost:3000 (no API keys, no .env).
 
 An on-device model runs from files on the phone. A single-household offline recording is not clinical validation. Role-played demo with an adult volunteer. Not a patient. Nivad is a communication aid, not therapy or treatment.
-Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon, Round 2. Prompts dictated with Wispr Flow.
+Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon, Round 2.
 ```
 
 - **Thumbnail:** cream background (#FBF7F0), the result screen (**काठी** · **आबांनी हे निवडलं**) on the right, large text "हा → काठी" on the left, small "Nivad · निवड" beneath. No faces.

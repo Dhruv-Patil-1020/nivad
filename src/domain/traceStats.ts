@@ -2,6 +2,8 @@ import { mr } from './strings.mr';
 import type { RunTrace } from './types';
 
 export type TraceStats = {
+  partnerCount: number;
+  voiceCount: number;
   completedCount: number;
   completedP50Ms: number | null;
   completedP95Ms: number | null;
@@ -24,7 +26,7 @@ export function percentile(values: readonly number[], fraction: number): number 
  * A confirmed run's `elapsedMs` already includes its retries.
  * Timed-out, paused, and stopped runs stay in the incomplete list.
  */
-export function traceStats(traces: readonly Pick<RunTrace, 'outcome' | 'elapsedMs'>[]): TraceStats {
+export function traceStats(traces: readonly Pick<RunTrace, 'outcome' | 'elapsedMs' | 'mode'>[]): TraceStats {
   const completed: number[] = [];
   const incompleteElapsedMs: number[] = [];
   let timeoutCount = 0;
@@ -37,6 +39,8 @@ export function traceStats(traces: readonly Pick<RunTrace, 'outcome' | 'elapsedM
     if (trace.outcome === 'unconfirmed-timeout') timeoutCount += 1;
   }
   return {
+    partnerCount: traces.filter(trace => trace.mode === 'partner').length,
+    voiceCount: traces.filter(trace => trace.mode === 'voice' || trace.mode === 'voice-caregiver-confirm').length,
     completedCount: completed.length,
     completedP50Ms: percentile(completed, 0.5),
     completedP95Ms: percentile(completed, 0.95),
@@ -50,6 +54,7 @@ export function traceSummaryLine(stats: TraceStats): string {
   const mid = stats.completedP50Ms === null ? '—' : String(Math.round(stats.completedP50Ms));
   const tail = stats.completedP95Ms === null ? '—' : String(Math.round(stats.completedP95Ms));
   return [
+    `partner ${stats.partnerCount} · voice ${stats.voiceCount}`,
     `${mr['traces.completed']} ${stats.completedCount}`,
     `${mr['traces.p50']} ${mid} ${mr['traces.ms']}`,
     `${mr['traces.p95']} ${tail} ${mr['traces.ms']}`,

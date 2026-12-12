@@ -23,6 +23,7 @@ const categories = new Set(['urgent', 'today', 'heard', 'body', 'needs', 'person
 const modes = new Set(['voice', 'voice-caregiver-confirm', 'touch', 'caregiver', 'partner']);
 const voicePreferences = new Set(['family-first', 'piper-first']);
 const photoSizes = new Set(['off', 'medium', 'large']);
+const micPresets = new Set(['quiet_room', 'close_mic']);
 const calibrationNumbers = ['noiseFloorDb', 'haPeakDb', 'haMedianMs', 'marginDb', 'thresholdDb', 'at'] as const;
 
 export class BackupRejected extends Error {
@@ -304,6 +305,7 @@ function prepareSettings(value: unknown): Prepared['settings'] {
     picked.itemsPerPage = integerInRange(value.itemsPerPage, BACKUP_ITEMS_PER_PAGE.min, BACKUP_ITEMS_PER_PAGE.max);
   }
   if ('noiseSuppression' in value) picked.noiseSuppression = strictBool(value.noiseSuppression);
+  if ('micPreset' in value) picked.micPreset = enumValue(value.micPreset, micPresets);
   if ('audioDebug' in value) picked.audioDebug = strictBool(value.audioDebug);
   if ('voicePreference' in value) picked.voicePreference = enumValue(value.voicePreference, voicePreferences);
   if ('seededAt' in value) {
@@ -435,6 +437,7 @@ async function exportSettings(row: Prepared['settings']) {
     cycles: row.cycles,
     itemsPerPage: row.itemsPerPage,
     noiseSuppression: row.noiseSuppression,
+    micPreset: row.micPreset,
     audioDebug: row.audioDebug,
     voicePreference: row.voicePreference,
     seededAt: row.seededAt,
