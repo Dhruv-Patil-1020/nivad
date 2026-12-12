@@ -13,10 +13,11 @@ import {
 
 } from '../../domain/flow/selectors';
 import { photosShown } from '../../domain/photos';
-import { mr } from '../../domain/strings.mr';
-import type { AnswerBackId, LockoutReason, MicPreset, PhotoSize } from '../../domain/types';
+import { displayMappedText, displayResultLine, optionLabel, t } from '../../domain/i18n';
+import type { AnswerBackId, LockoutReason, MicPreset, PhotoSize, UiLang } from '../../domain/types';
 import { answerBackIds } from '../../storage/answerBacks';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
+import { useUiLang } from '../../hooks/useSettings';
 import { filterAdmissionAllowed, vocalListenReady, type YamnetGateStatus } from '../../audio/input/micFreshness';
 import type { MeterReading } from '../../hooks/useVocalSwitch';
 import { JudgeInspector, type AudioDebugInfo } from '../components/JudgeInspector';
@@ -34,10 +35,12 @@ import { iconFor } from '../icons';
 import { resolvePublicPath } from '../publicUrl';
 import './bedside.css';
 
-export function YamnetLoadingLine() {
+export function YamnetLoadingLine({ uiLang }: { uiLang?: UiLang }) {
+  const activeLang = useUiLang();
+  const lang = uiLang ?? activeLang;
   return (
     <p className="yamnet-loading" role="status" aria-live="polite">
-      {mr['filter.loading']}
+      {t('filter.loading', lang)}
     </p>
   );
 }
@@ -46,6 +49,8 @@ type BedsideFlowProps = {
   state: FlowState;
   ctx: FlowContext;
   resultLine: string;
+  personName?: string;
+  uiLang?: UiLang;
   audioState: 'playing' | 'idle';
   caption: string | null;
   showLayers?: boolean;
@@ -142,6 +147,8 @@ export function BedsideFlow({
   state,
   ctx,
   resultLine,
+  personName = '',
+  uiLang,
   audioState,
   caption,
   showLayers = false,
@@ -183,6 +190,8 @@ export function BedsideFlow({
   familyAnswers = [],
   answerPlaying,
 }: BedsideFlowProps) {
+  const activeLang = useUiLang();
+  const lang = uiLang ?? activeLang;
   const pictures = photosShown({ photosEnabled: showPhotos, photoSize: showPhotos ? photoSize : 'off' });
   const size: PhotoSize = pictures ? photoSize : 'off';
   const holdTimer = useRef<number | null>(null);
@@ -245,50 +254,57 @@ export function BedsideFlow({
   );
   const ModeIcon = partnerMode ? Users : voiceMode ? Mic : Hand;
   const modeLabel = partnerMode
-    ? mr['mode.partner']
+    ? t('mode.partner', lang)
     : voiceMode
       ? micPreset === 'close_mic'
-        ? `${mr['micPreset.close_mic']} · प्रायोगिक`
-        : 'आवाज · प्रायोगिक'
+        ? `${t('micPreset.close_mic', lang)} · ${lang === 'en' ? 'Experimental' : 'प्रायोगिक'}`
+        : lang === 'en'
+          ? 'Voice · Experimental'
+          : 'आवाज · प्रायोगिक'
       : ctx.responseMode === 'caregiver'
-        ? mr['mode.caregiver']
-        : mr['mode.touch'];
+        ? t('mode.caregiver', lang)
+        : t('mode.touch', lang);
   function status() {
-    if (audioFailed) return 'आवाज उपलब्ध नाही';
-    if (state.kind === 'confirm') return confirmHint(state.heardHa, ctx.responseMode);
-    if (state.kind === 'possible') return state.source === 'voice' ? mr['mic.candidate'] : 'निवड तपासूया';
-    if (audioState === 'playing') return mr['voice.speaking'];
+    if (audioFailed) return lang === 'en' ? 'Audio unavailable' : 'आवाज उपलब्ध नाही';
+    if (state.kind === 'confirm') return confirmHint(state.heardHa, ctx.responseMode, lang);
+    if (state.kind === 'possible') return state.source === 'voice' ? t('mic.candidate', lang) : lang === 'en' ? 'Checking choice' : 'निवड तपासूया';
+    if (audioState === 'playing') return t('voice.speaking', lang);
     if (state.kind === 'result') return '';
-    if (state.kind === 'readback') return 'पुन्हा वाचून पहा';
-    if (!listening) return 'पर्याय दाखवतोय';
-    if (partnerMode) return mr['partner.waiting'];
-    if (!voiceMode) return ctx.responseMode === 'caregiver' ? mr.assisted : 'स्पर्श करून निवडा';
-    if (micDenied) return mr['mic.denied'];
+    if (state.kind === 'readback') return lang === 'en' ? 'Confirming choice' : 'पुन्हा वाचून पहा';
+    if (!listening) return lang === 'en' ? 'Showing option' : 'पर्याय दाखवतोय';
+    if (partnerMode) return t('partner.waiting', lang);
+    if (!voiceMode) return ctx.responseMode === 'caregiver' ? t('assisted', lang) : lang === 'en' ? 'Tap to select' : 'स्पर्श करून निवडा';
+    if (micDenied) return t('mic.denied', lang);
     if (filterUnavailable || yamnetLoading) return '';
-    if (ambientLockout) return mr.noisy;
-    if (pendingDecision) return mr['mic.checking'];
-    if (heard) return mr['mic.candidate'];
-    if (noiseNotice) return mr.noisy;
-    if (readyToMark) return mr['mic.ready'];
-    if (micStale) return mr['mic.stale'];
-    return activity && liveFrames ? mr['mic.activity'] : mr['mic.starting'];
+    if (ambientLockout) return t('noisy', lang);
+    if (pendingDecision) return t('mic.checking', lang);
+    if (heard) return t('mic.candidate', lang);
+    if (noiseNotice) return t('noisy', lang);
+    if (readyToMark) return t('mic.ready', lang);
+    if (micStale) return t('mic.stale', lang);
+    return activity && liveFrames ? t('mic.activity', lang) : t('mic.starting', lang);
   }
   const statusWord = status();
   const announcedStatus =
-    statusWord === mr['mic.denied'] ||
-    statusWord === mr['mic.ready'] ||
-    statusWord === mr.noisy ||
-    statusWord === mr['mic.starting'] ||
-    statusWord === mr['mic.candidate'] ||
-    statusWord === mr['mic.checking'] ||
-    statusWord === mr['mic.stale'] ||
-    statusWord === mr.assisted
+    statusWord === t('mic.denied', lang) ||
+    statusWord === t('mic.ready', lang) ||
+    statusWord === t('noisy', lang) ||
+    statusWord === t('mic.starting', lang) ||
+    statusWord === t('mic.candidate', lang) ||
+    statusWord === t('mic.checking', lang) ||
+    statusWord === t('mic.stale', lang) ||
+    statusWord === t('assisted', lang)
       ? statusWord
       : '';
   const affirmedCopy = state.kind !== 'result' ? '' :
-    state.source === 'partner' ? mr['history.partner'] : mr['confirm.affirmed'];
-  const voiceCandidate = state.kind === 'result' && state.candidateSource === 'voice' ? 'आवाजावरून शक्य निवड' : '';
-  const announcement = announcementFor(state, ctx, [resultLine, voiceCandidate, affirmedCopy].filter(Boolean).join(' · '));
+    state.source === 'partner' ? t('history.partner', lang) : t('confirm.affirmed', lang);
+  const voiceCandidate =
+    state.kind === 'result' && state.candidateSource === 'voice'
+      ? (lang === 'en' ? 'Possible voice selection' : 'आवाजावरून शक्य निवड')
+      : '';
+  const shownResultLine = displayResultLine(resultLine, personName, lang);
+  const shownCaption = displayMappedText(caption, lang);
+  const announcement = announcementFor(state, ctx, [shownResultLine, voiceCandidate, affirmedCopy].filter(Boolean).join(' · '), lang);
   const activeAnswer = audioState === 'playing' ? answerPlaying : null;
   const offerPartner = voiceMode && state.kind === 'scan' && state.sustainedCount > 0;
   const page = state.kind === 'scan' ? pageOptions(ctx, state.level, state.categoryIndex, state.page) : [];
@@ -297,16 +313,17 @@ export function BedsideFlow({
   const statusPill = statusWord ? (
     <span className="status-pill" data-noise={noiseNotice || ambientLockout ? 'room' : undefined} data-layer={voiceMode && heard ? 'heard' : undefined}>{statusWord}</span>
   ) : null;
-  const loadingLine = yamnetLoading ? <YamnetLoadingLine /> : null;
+  const loadingLine = yamnetLoading ? <YamnetLoadingLine uiLang={lang} /> : null;
   const filterBanner = filterUnavailable ? (
     <div className="filter-banner" data-filter="unavailable" role="status">
-      <p>{mr['filter.unavailable']}</p>
+      <p>{t('filter.unavailable', lang)}</p>
       <BigButton variant="sand" size="caregiver-sm" className="run-action" onPress={onUseTouch}>
-        {mr['touch.switch']}
+        {t('touch.switch', lang)}
       </BigButton>
     </div>
   ) : null;
 
+  const shownOptionLabel = option ? optionLabel(option, lang) : '';
   const cardBody = option ? (
     <>
       <div
@@ -321,14 +338,14 @@ export function BedsideFlow({
         data-layer={state.kind === 'possible' ? 'selection' : undefined}
       >
         <OptionVisual option={option} alt="" iconSize={112} showPhotos={pictures} photoSize={size} />
-        {state.kind === 'possible' ? <span className="stage-badge">{mr.this}</span> : null}
+        {state.kind === 'possible' ? <span className="stage-badge">{t('this', lang)}</span> : null}
       </div>
       <div className="run-copy">
         <h1 className={state.kind === 'readback' || state.kind === 'confirm' ? 'sr-only stage-label' : 'stage-label'}>
           {canTapSelect ? (
             <Button
               data-stage="true"
-              aria-label={option.labelMr}
+              aria-label={shownOptionLabel}
               data-option-kind={option.kind}
               className="stage-button"
               onPressStart={() => {
@@ -347,9 +364,9 @@ export function BedsideFlow({
                 onSelect(option.id);
               }}
             >
-              {option.labelMr}
+              {shownOptionLabel}
             </Button>
-          ) : option.labelMr}
+          ) : shownOptionLabel}
         </h1>
         {state.kind === 'readback' || state.kind === 'confirm' ? (
           <p
@@ -357,23 +374,23 @@ export function BedsideFlow({
             tabIndex={state.kind === 'confirm' ? -1 : undefined}
             className="readback-line"
           >
-            {readbackLine(option.labelMr)}
+            {readbackLine(shownOptionLabel, lang)}
           </p>
         ) : null}
         {state.kind === 'result' && <>
-          <p className="saved-line result-line" data-result="choice"><Check aria-hidden size={21} />{resultLine}</p>
+          <p className="saved-line result-line" data-result="choice"><Check aria-hidden size={21} />{shownResultLine}</p>
           {voiceCandidate && <p>{voiceCandidate}</p>}
           <p className="result-line" data-result="affirmed">{affirmedCopy}</p>
         </>}
         {statusPill}
         {option && state.kind === 'scan' && !option.clip.recording && !option.clip.seedClipKey ? (
-          <p className="run-note" data-voice="text-only">{mr['partner.read']}</p>
+          <p className="run-note" data-voice="text-only">{t('partner.read', lang)}</p>
         ) : null}
-        {state.kind === 'scan' && state.pendingLog?.outcome === 'unsure' && <p className="run-note">खात्री झाली नाही</p>}
-        {state.kind === 'scan' && state.notice ? <p className="run-note">{mr['ok.next']}</p> : null}
-        {caption ? <p className="run-caption" role="status">{caption}</p> : null}
+        {state.kind === 'scan' && state.pendingLog?.outcome === 'unsure' && <p className="run-note">{lang === 'en' ? 'Not confirmed' : 'खात्री झाली नाही'}</p>}
+        {state.kind === 'scan' && state.notice ? <p className="run-note">{t('ok.next', lang)}</p> : null}
+        {shownCaption ? <p className="run-caption" role="status">{shownCaption}</p> : null}
       </div>
-      {next && <div className="next-up">पुढे: <span>{next.labelMr}</span></div>}
+      {next && <div className="next-up">{lang === 'en' ? 'Next: ' : 'पुढे: '}<span>{optionLabel(next, lang)}</span></div>}
     </>
   ) : null;
 
@@ -387,13 +404,13 @@ export function BedsideFlow({
   if (state.kind === 'callBell') {
     return (
       <main className="run call-bell-screen" data-flow-state="callBell" data-call-bell="active" data-audio-state={audioState} data-response-mode={ctx.responseMode} data-filter={filterUnavailable ? 'shown' : 'off'} data-yamnet-loading={yamnetLoading ? 'shown' : 'off'} data-input-mode={inputMode}>
-        <LiveRegion text={mr['cat.urgent']} politeness="assertive" />
-        <header className="bed-top"><span>{mr['home.bell']}</span><StopButton onPress={() => onCallBellStop?.()} size="caregiver" /></header>
-        <h1 className="call-bell-title">{mr['ui.callBell']}</h1>
-        {state.noiseNotice ? <p className="call-bell-noise">{mr.noisy}</p> : null}
+        <LiveRegion text={t('cat.urgent', lang)} politeness="assertive" />
+        <header className="bed-top"><span>{t('home.bell', lang)}</span><StopButton uiLang={lang} onPress={() => onCallBellStop?.()} size="caregiver" /></header>
+        <h1 className="call-bell-title">{t('ui.callBell', lang)}</h1>
+        {state.noiseNotice ? <p className="call-bell-noise">{t('noisy', lang)}</p> : null}
         {loadingLine}
         {filterBanner}
-        <p>{mr['home.bell.note']}</p>
+        <p>{t('home.bell.note', lang)}</p>
       </main>
     );
   }
@@ -417,24 +434,24 @@ export function BedsideFlow({
       <LiveRegion text={announcement.text} politeness={announcement.politeness} />
       <LiveRegion text={announcedStatus} />
       <header className="bed-top">
-        <div className="bed-brand"><Logo size={32} />{mr.wordmark}</div>
-        <span className="bed-mode"><ModeIcon aria-hidden size={18} />{badDayMode ? mr['ui.badDayActive'] : modeLabel}</span>
-        <StopButton size="caregiver" onPress={onStop} />
+        <div className="bed-brand"><Logo size={32} />{t('wordmark', lang)}</div>
+        <span className="bed-mode"><ModeIcon aria-hidden size={18} />{badDayMode ? t('ui.badDayActive', lang) : modeLabel}</span>
+        <StopButton size="caregiver" uiLang={lang} onPress={onStop} />
       </header>
       {loadingLine}
       {filterBanner}
       {ambientLockout && (
         <section className="noise-lockout-card" data-lockout="ambient_noise_lockout" role="alert">
-          <p className="noise-lockout-title">{mr['noise.lockout']}</p>
+          <p className="noise-lockout-title">{t('noise.lockout', lang)}</p>
           <div className="noise-lockout-actions">
             {onUsePartner && (
               <BigButton variant="primary" size="caregiver" onPress={onUsePartner}>
-                {mr['noise.lockout.partner']}
+                {t('noise.lockout.partner', lang)}
               </BigButton>
             )}
             {onUseCloseMic && (
               <BigButton variant="secondary" size="caregiver" onPress={onUseCloseMic}>
-                {mr['noise.lockout.closeMic']}
+                {t('noise.lockout.closeMic', lang)}
               </BigButton>
             )}
           </div>
@@ -442,15 +459,16 @@ export function BedsideFlow({
       )}
       {!ambientLockout && offerPartner && onUsePartner && (
         <div className="filter-banner">
-          <p role="status">{mr['noisy.partner']}</p>
-          <BigButton onPress={onUsePartner}>{mr['mode.partner']}</BigButton>
+          <p role="status">{t('noisy.partner', lang)}</p>
+          <BigButton onPress={onUsePartner}>{t('mode.partner', lang)}</BigButton>
         </div>
       )}
-      {showLayers && voiceMode && meter && <MicMeter db={meter.db} threshold={meter.threshold} />}
+      {showLayers && voiceMode && meter && <MicMeter db={meter.db} threshold={meter.threshold} uiLang={lang} />}
       {debug ? (
         <aside className="audio-debug" data-audio-debug="true">
           <JudgeInspector
             compact
+            uiLang={lang}
             db={meter?.db ?? null}
             floor={debug.floor}
             threshold={meter?.threshold ?? null}
@@ -478,24 +496,24 @@ export function BedsideFlow({
         <div className="run-stage" data-layer={state.kind === 'result' ? 'confirmed' : undefined}>
           {state.kind === 'prompt' ? (
             <div className="bed-card bed-prompt">
-              <h1 className="stage-label">{ctx.promptLabel}</h1>
+              <h1 className="stage-label">{lang === 'en' ? (ctx.promptLabelEn ?? t('prompt.what', 'en')) : ctx.promptLabel}</h1>
               {statusPill}
-              {caption ? (
+              {shownCaption ? (
                 <p className="run-caption" role="status">
-                  {caption}
+                  {shownCaption}
                 </p>
               ) : null}
             </div>
           ) : null}
           {direct && <div className="touch-page">
-            <h1>स्पर्श करून निवडा</h1>
+            <h1>{lang === 'en' ? 'Tap to select' : 'स्पर्श करून निवडा'}</h1>
             {(state.kind === 'scan' && state.level === 'item'
               ? (ctx.categories[state.categoryIndex]?.pages.flat() ?? page)
               : page
             ).filter((entry) => entry.kind !== 'else' && entry.kind !== 'call-bell').map((entry) => (
               <button key={entry.id} onClick={() => onSelect(entry.id)}>
                 <OptionVisual option={entry} alt="" iconSize={28} showPhotos={pictures} photoSize={size} />
-                {entry.labelMr}
+                {optionLabel(entry, lang)}
               </button>
             ))}
           </div>}
@@ -519,21 +537,21 @@ export function BedsideFlow({
                           size={22}
                           className={activeAnswer === id ? 'is-playing' : undefined}
                         />
-                        <span>{mr[`answer.${id}`]}</span>
+                        <span>{t(`answer.${id}`, lang)}</span>
                       </BigButton>
-                      {familyAnswers.includes(id) ? <small className="family-voice">{mr['ui.familyVoice']}</small> : null}
+                      {familyAnswers.includes(id) ? <small className="family-voice">{t('ui.familyVoice', lang)}</small> : null}
                     </div>
                   ))}
                 </div>
                 <div className="bed-quiet">
                   {controls.askAgain ? (
                     <BigButton variant="sand" size="caregiver" className="run-action" onPress={onRestart}>
-                      {mr['result.ask-again']}
+                      {t('result.ask-again', lang)}
                     </BigButton>
                   ) : null}
                   {controls.done ? (
                     <BigButton variant="sand" size="caregiver" className="run-action" onPress={onStop}>
-                      {mr['result.done']}
+                      {t('result.done', lang)}
                     </BigButton>
                   ) : null}
                 </div>
@@ -543,31 +561,32 @@ export function BedsideFlow({
                 {partnerMode && state.kind === 'scan' && option ? (
                   <div className="partner-bar" data-access="partner">
                     <BigButton icon={Check} className="partner-register" onPress={() => onPartnerRegister?.(option.id)}>
-                      {mr['partner.register']}
+                      {t('partner.register', lang)}
                     </BigButton>
                     <div className="partner-nav">
                       <BigButton variant="secondary" icon={ArrowLeft} onPress={() => onPartnerPrev?.(option.id)}>
-                        {mr['nav.back']}
+                        {t('nav.back', lang)}
                       </BigButton>
                       <BigButton variant="secondary" icon={RotateCcw} onPress={() => onPartnerReplay?.(option.id)}>
-                        {mr['partner.replay']}
+                        {t('partner.replay', lang)}
                       </BigButton>
-                      <BigButton variant="secondary" icon={ArrowRight} className="nav-next" ariaLabel={mr['partner.next']} onPress={() => onPartnerNext?.(option.id)}>
-                        पुढचा
+                      <BigButton variant="secondary" icon={ArrowRight} className="nav-next" ariaLabel={t('partner.next', lang)} onPress={() => onPartnerNext?.(option.id)}>
+                        {lang === 'en' ? 'Next' : 'पुढचा'}
                       </BigButton>
                     </div>
                     {controls.somethingElse && <BigButton variant="sand" className="partner-else" onPress={onSomethingElse}>
-                      {mr['cat.else']}
+                      {t('cat.else', lang)}
                     </BigButton>}
                   </div>
                 ) : null}
                 {controls.somethingElse && !(partnerMode && state.kind === 'scan') ? (
                   <BigButton variant="primary" size="person" icon={ArrowRight} className="run-action" onPress={onSomethingElse}>
-                    {mr['cat.else']}
+                    {t('cat.else', lang)}
                   </BigButton>
                 ) : null}
                 {controls.no ? (
                   <ConfirmBar
+                    uiLang={lang}
                     onNo={onNo}
                     onYes={controls.yes ? onYes : undefined}
                     onUnsure={onUnsure}
@@ -577,7 +596,7 @@ export function BedsideFlow({
                 ) : null}
                 {controls.restart ? (
                   <BigButton variant="primary" size="person" className="run-action" onPress={onRestart}>
-                    {mr['paused.restart']}
+                    {t('paused.restart', lang)}
                   </BigButton>
                 ) : null}
                 {state.kind === 'scan' && ctx.unvoiced
@@ -589,23 +608,23 @@ export function BedsideFlow({
                         className="run-action"
                         onPress={() => onSelect(extra.id)}
                       >
-                        {extra.labelMr}
+                        {optionLabel(extra, lang)}
                       </BigButton>
                     ))
                   : null}
                 {controls.retry && onRetry ? (
                   <BigButton variant="sand" size="person" className="run-action" onPress={onRetry}>
-                    {audioFailed ? mr['err.audio.retry'] : mr['voice.again']}
+                    {audioFailed ? t('err.audio.retry', lang) : t('voice.again', lang)}
                   </BigButton>
                 ) : null}
                 {controls.useTouch ? (
                   <BigButton variant="sand" size="person" className="run-action" onPress={onUseTouch}>
-                    {audioFailed ? mr['err.audio.touch'] : mr['touch.switch']}
+                    {audioFailed ? t('err.audio.touch', lang) : t('touch.switch', lang)}
                   </BigButton>
                 ) : null}
                 {showMicAssist ? (
                   <BigButton variant="sand" size="person" className="run-action" onPress={onUseTouch}>
-                    {mr['err.audio.touch']}
+                    {t('err.audio.touch', lang)}
                   </BigButton>
                 ) : null}
 
@@ -614,7 +633,7 @@ export function BedsideFlow({
           </div>
         </div>
       </div>
-      <p className="bed-foot">{mr.footer}</p>
+      <p className="bed-foot">{t('footer', lang)}</p>
     </main>
   );
 }

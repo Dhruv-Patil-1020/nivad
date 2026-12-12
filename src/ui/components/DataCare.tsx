@@ -1,28 +1,32 @@
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { t } from '../../domain/i18n';
 import { traceStats, traceSummaryLine } from '../../domain/traceStats';
-import { mr } from '../../domain/strings.mr';
+import type { UiLang } from '../../domain/types';
+import { useUiLang } from '../../hooks/useSettings';
 import { exportBackupJson, importBackup } from '../../storage/backup';
 import { clearTraces, exportTracesJson, listTraces } from '../../storage/traces';
 import { BigButton } from './BigButton';
 import { ErrorBanner } from './ErrorBanner';
 import { downloadText } from '../downloadText';
 
-export function DataCare() {
+export function DataCare({ uiLang }: { uiLang?: UiLang } = {}) {
+  const activeLang = useUiLang();
+  const lang = uiLang ?? activeLang;
   const fileRef = useRef<HTMLInputElement>(null);
   const traces = useLiveQuery(() => listTraces(), []) ?? [];
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const summary = traces.length === 0 ? mr['settings.traces.empty'] : traceSummaryLine(traceStats(traces));
+  const summary = traces.length === 0 ? t('settings.traces.empty', lang) : traceSummaryLine(traceStats(traces), lang);
 
   async function exportBackup() {
     setError(null);
     try {
       downloadText('nivad-backup.json', await exportBackupJson());
-      setNotice(mr['settings.backup.saved']);
+      setNotice(t('settings.backup.saved', lang));
     } catch {
       setNotice(null);
-      setError(mr['settings.backup.failed']);
+      setError(t('settings.backup.failed', lang));
     }
   }
 
@@ -31,10 +35,10 @@ export function DataCare() {
     setNotice(null);
     try {
       await importBackup(await file.text());
-      setNotice(mr['settings.backup.restored']);
+      setNotice(t('settings.backup.restored', lang));
     } catch {
       setNotice(null);
-      setError(mr['settings.backup.failed']);
+      setError(t('settings.backup.failed', lang));
     }
   }
 
@@ -42,10 +46,10 @@ export function DataCare() {
     setError(null);
     try {
       downloadText('nivad-traces.json', await exportTracesJson());
-      setNotice(mr['settings.traces.saved']);
+      setNotice(t('settings.traces.saved', lang));
     } catch {
       setNotice(null);
-      setError(mr['err.storage']);
+      setError(t('err.storage', lang));
     }
   }
 
@@ -53,30 +57,30 @@ export function DataCare() {
     setError(null);
     try {
       await clearTraces();
-      setNotice(mr['settings.traces.cleared']);
+      setNotice(t('settings.traces.cleared', lang));
     } catch {
       setNotice(null);
-      setError(mr['err.storage']);
+      setError(t('err.storage', lang));
     }
   }
 
   return (
     <>
       <section className="support-card flex min-w-0 flex-col gap-3">
-        <h3 className="text-body-lg font-[700]">{mr['settings.backup.heading']}</h3>
-        <p className="text-caption text-ink-muted">{mr['settings.backup.hint']}</p>
-        <p className="text-caption text-ink-muted">{mr['settings.backup.privacy']}</p>
-        {error ? <ErrorBanner message={error} nextStep={mr['settings.backup.retry']} /> : null}
+        <h3 className="text-body-lg font-[700]">{t('settings.backup.heading', lang)}</h3>
+        <p className="text-caption text-ink-muted">{t('settings.backup.hint', lang)}</p>
+        <p className="text-caption text-ink-muted">{t('settings.backup.privacy', lang)}</p>
+        {error ? <ErrorBanner message={error} nextStep={t('settings.backup.retry', lang)} /> : null}
         {notice ? (
           <p role="status" className="text-body">
             {notice}
           </p>
         ) : null}
         <BigButton variant="secondary" onPress={() => void exportBackup()}>
-          {mr['settings.backup.export']}
+          {t('settings.backup.export', lang)}
         </BigButton>
         <BigButton variant="secondary" onPress={() => fileRef.current?.click()}>
-          {mr['settings.backup.import']}
+          {t('settings.backup.import', lang)}
         </BigButton>
         <input
           ref={fileRef}
@@ -93,16 +97,16 @@ export function DataCare() {
         />
       </section>
       <section className="support-card flex min-w-0 flex-col gap-3" data-diagnostics="traces">
-        <h3 className="text-body-lg font-[700]">{mr['settings.traces.heading']}</h3>
-        <p className="text-caption text-ink-muted">{mr['settings.traces.hint']}</p>
+        <h3 className="text-body-lg font-[700]">{t('settings.traces.heading', lang)}</h3>
+        <p className="text-caption text-ink-muted">{t('settings.traces.hint', lang)}</p>
         <p data-testid="trace-summary" className="text-body">
           {summary}
         </p>
         <BigButton variant="secondary" onPress={() => void exportTraceFile()}>
-          {mr['settings.traces.export']}
+          {t('settings.traces.export', lang)}
         </BigButton>
         <BigButton variant="secondary" onPress={() => void removeTraces()}>
-          {mr['settings.traces.clear']}
+          {t('settings.traces.clear', lang)}
         </BigButton>
       </section>
     </>

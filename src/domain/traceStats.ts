@@ -1,5 +1,5 @@
-import { mr } from './strings.mr';
-import type { RunTrace } from './types';
+import { t } from './i18n';
+import type { RunTrace, UiLang } from './types';
 
 export type TraceStats = {
   partnerCount: number;
@@ -50,15 +50,15 @@ export function traceStats(traces: readonly Pick<RunTrace, 'outcome' | 'elapsedM
   };
 }
 
-export function traceSummaryLine(stats: TraceStats): string {
+export function traceSummaryLine(stats: TraceStats, lang: UiLang = 'mr'): string {
   const mid = stats.completedP50Ms === null ? '—' : String(Math.round(stats.completedP50Ms));
   const tail = stats.completedP95Ms === null ? '—' : String(Math.round(stats.completedP95Ms));
   return [
     `partner ${stats.partnerCount} · voice ${stats.voiceCount}`,
-    `${mr['traces.completed']} ${stats.completedCount}`,
-    `${mr['traces.p50']} ${mid} ${mr['traces.ms']}`,
-    `${mr['traces.p95']} ${tail} ${mr['traces.ms']}`,
-    `${mr['traces.incomplete']} ${stats.incompleteCount}`,
-    `${mr['traces.timeout']} ${stats.timeoutCount}`,
+    `${t('traces.completed', lang)} ${stats.completedCount}`,
+    `${t('traces.p50', lang)} ${mid} ${t('traces.ms', lang)}`,
+    `${t('traces.p95', lang)} ${tail} ${t('traces.ms', lang)}`,
+    `${t('traces.incomplete', lang)} ${stats.incompleteCount}`,
+    `${t('traces.timeout', lang)} ${stats.timeoutCount}`,
   ].join(' · ');
 }

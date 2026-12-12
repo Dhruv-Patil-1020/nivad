@@ -14,6 +14,7 @@ const stick: Item = {
   id: 'stick',
   categoryId: 'needs',
   labelMr: 'काठी',
+  labelEn: 'Walking stick',
   defaultOrder: 0,
   archived: false,
   createdAt: 0,
@@ -57,14 +58,15 @@ function actions(over: Partial<CommunicateActions> = {}): CommunicateActions {
 
 function renderState(
   state: FlowState,
-  over: Partial<CommunicateActions> & { confirmPointerGuardMs?: number } = {},
+  over: Partial<CommunicateActions> & { confirmPointerGuardMs?: number; uiLang?: 'en' | 'mr' } = {},
 ) {
-  const { confirmPointerGuardMs: guardMs, ...actionOver } = over;
+  const { confirmPointerGuardMs: guardMs, uiLang = 'mr', ...actionOver } = over;
   return render(
     <CommunicateView
       state={state}
       ctx={ctx}
       resultLine={mr['result.line']}
+      uiLang={uiLang}
       audioState="idle"
       caption={null}
       {...(guardMs === undefined ? {} : { confirmPointerGuardMs: guardMs })}
@@ -128,6 +130,14 @@ describe('Communicate controls', () => {
     }
   });
 
+  it('renders Yes — Correct without any language toggle in English confirm mode', () => {
+    renderState(confirmState(), { uiLang: 'en' });
+    expect(screen.getByText('Walking stick… Correct?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Yes — Correct' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'No — Ask again' })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Display language' })).not.toBeInTheDocument();
+  });
+
   it('focuses the full confirm question and not the yes button', () => {
     renderState(confirmState());
     const question = screen.getByText('काठी… बरोबर?');
@@ -167,6 +177,7 @@ describe('Communicate controls', () => {
         state={listening}
         ctx={voice}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         micGate={gate}
@@ -183,6 +194,7 @@ describe('Communicate controls', () => {
         state={pending}
         ctx={voice}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         micGate={gate}
@@ -199,6 +211,7 @@ describe('Communicate controls', () => {
         state={listening}
         ctx={voice}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="playing"
         caption={null}
         micGate={gate}
@@ -224,6 +237,7 @@ describe('Communicate controls', () => {
         state={listening}
         ctx={bellCtx}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         {...actions({ onCallBell, onSelect })}
@@ -337,6 +351,7 @@ describe('Communicate controls', () => {
         state={listening}
         ctx={voice}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         showLayers
@@ -353,6 +368,7 @@ describe('Communicate controls', () => {
         state={possible}
         ctx={voice}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         showLayers
@@ -386,6 +402,7 @@ describe('Communicate controls', () => {
         state={ignored}
         ctx={caregiver}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         showLayers
@@ -442,6 +459,7 @@ describe('Communicate controls', () => {
         state={{ kind: 'paused' }}
         ctx={ctx}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         {...actions({ onYes, onNo })}
@@ -452,6 +470,7 @@ describe('Communicate controls', () => {
         state={confirmState()}
         ctx={ctx}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         {...actions({ onYes, onNo })}
@@ -482,6 +501,7 @@ describe('Communicate controls', () => {
         state={listening}
         ctx={rich}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         {...actions()}
@@ -503,6 +523,7 @@ describe('Communicate controls', () => {
         state={result}
         ctx={rich}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         {...actions()}
@@ -530,6 +551,7 @@ describe('Communicate controls', () => {
         state={result}
         ctx={ctx}
         resultLine="आई यांनी हे निवडलं"
+        uiLang="mr"
         audioState="idle"
         caption={null}
         {...actions()}
@@ -561,6 +583,7 @@ describe('yamnet loading line', () => {
         state={scan}
         ctx={{ ...voice, responseMode: mode }}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         yamnetLoading={loading}
@@ -591,6 +614,7 @@ describe('degraded voice notice', () => {
         state={scan}
         ctx={{ ...ctx, responseMode: 'voice-caregiver-confirm' }}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         showLayers
@@ -605,6 +629,7 @@ describe('degraded voice notice', () => {
         state={scan}
         ctx={{ ...ctx, responseMode: 'touch' }}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         filterUnavailable={false}
@@ -628,6 +653,7 @@ describe('audio failure and stalled microphone controls', () => {
         state={failed}
         ctx={ctx}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={mr['err.audio']}
         {...actions({ onRetry: () => undefined })}
@@ -659,6 +685,7 @@ describe('audio failure and stalled microphone controls', () => {
         state={listening}
         ctx={voice}
         resultLine={mr['result.line']}
+        uiLang="mr"
         audioState="idle"
         caption={null}
         liveFrames={false}

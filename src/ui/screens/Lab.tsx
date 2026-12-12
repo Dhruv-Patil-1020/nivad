@@ -4,7 +4,8 @@ import { mapMicError, releaseStream } from '../../audio/input/micStream';
 import { claimExclusive, releaseClaim } from '../../audio/input/micOwner';
 import { encodeWavPcm16 } from '../../audio/input/wavEncode';
 import { buildStoreZip } from '../../audio/input/zipStore';
-import { mr } from '../../domain/strings.mr';
+import { displayMappedText, t } from '../../domain/i18n';
+import { useSettings, useUiLang } from '../../hooks/useSettings';
 import { MicMeter } from '../components/MicMeter';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
@@ -68,6 +69,8 @@ function secondsLabel(ms: number): string {
 }
 
 export function Lab({ onBack }: LabProps) {
+  const settings = useSettings();
+  const uiLang = useUiLang();
   const [bucketId, setBucketId] = useState(BUCKETS[0]?.id ?? 'primary_ha');
   const [roomPreset, setRoomPreset] = useState<(typeof ROOMS)[number]['id']>('room_1');
   const [customRoom, setCustomRoom] = useState('');
@@ -205,7 +208,7 @@ export function Lab({ onBack }: LabProps) {
         releaseStream(streamRef.current);
         streamRef.current = null;
         releaseClaim('recorder');
-        setError(mapMicError(caught).marathi);
+        setError(displayMappedText(mapMicError(caught).marathi, uiLang));
         setRecording(false);
       }
       if (alive.current) setBusy(false);
@@ -264,10 +267,10 @@ export function Lab({ onBack }: LabProps) {
   for (const clip of clips) counts.set(clip.label, (counts.get(clip.label) ?? 0) + 1);
 
   return (
-    <AppShell personName={mr['person.default']} announcement="रेकॉर्डिंग">
+    <AppShell personName={settings.personName} announcement={uiLang === 'en' ? 'Recordings' : 'रेकॉर्डिंग'} uiLang={uiLang}>
       <div className="flex flex-col gap-5 py-6">
         <BigButton variant="ghost" size="caregiver" onPress={leave}>
-          {mr['nav.back']}
+          {t('nav.back', uiLang)}
         </BigButton>
         <h2 className="text-heading font-[700]">रेकॉर्डिंग · Recordings</h2>
         <p className="lab-privacy" role="note">
@@ -360,10 +363,10 @@ export function Lab({ onBack }: LabProps) {
         </div>
 
         <div className="lab-sticky">
-          <MicMeter db={db} threshold={null} />
+          <MicMeter db={db} threshold={null} uiLang={uiLang} />
           {recording ? (
             <BigButton variant="danger" size="person" onPress={stop}>
-              {mr.stop} · Stop · {secondsLabel(leftMs)}
+              {t('stop', uiLang)} · Stop · {secondsLabel(leftMs)}
             </BigButton>
           ) : (
             <BigButton size="person" onPress={() => void start()} isDisabled={busy}>

@@ -47,7 +47,7 @@ describe('Enrollment', () => {
     );
     const user = userEvent.setup();
     const view = render(<Enrollment onDone={() => undefined} onTapMode={() => undefined} />);
-    await user.click(screen.getByRole('button', { name: 'नोंद सुरू करा' }));
+    await user.click(await screen.findByRole('button', { name: 'नोंद सुरू करा' }));
     expect(currentMicOwner()).toBe('switch');
     view.unmount();
     expect(currentMicOwner()).toBeNull();
@@ -61,7 +61,7 @@ describe('Enrollment', () => {
     const onTapMode = vi.fn();
     const user = userEvent.setup();
     render(<Enrollment onDone={() => undefined} onTapMode={onTapMode} />);
-    await user.click(screen.getByRole('button', { name: 'स्पर्शाने निवड' }));
+    await user.click(await screen.findByRole('button', { name: 'स्पर्शाने निवड' }));
     expect(onTapMode).toHaveBeenCalledOnce();
     expect((await getSettings()).responseMode).toBe('touch');
   });

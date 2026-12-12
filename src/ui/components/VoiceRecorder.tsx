@@ -3,16 +3,21 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, Meter } from 'react-aria-components';
 import { FamilyRecorder, recorderErrorMessage, type RecordingResult } from '../../audio/recorder';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
-import { mr } from '../../domain/strings.mr';
+import { displayMappedText, t } from '../../domain/i18n';
+import type { UiLang } from '../../domain/types';
+import { useUiLang } from '../../hooks/useSettings';
 import { BigButton } from './BigButton';
 
 type VoiceRecorderProps = {
   recording?: Blob;
   recordingMime?: string;
   onChange: (next: RecordingResult | undefined) => void;
+  uiLang?: UiLang;
 };
 
-export function VoiceRecorder({ recording, recordingMime, onChange }: VoiceRecorderProps) {
+export function VoiceRecorder({ recording, recordingMime, onChange, uiLang }: VoiceRecorderProps) {
+  const activeLang = useUiLang();
+  const lang = uiLang ?? activeLang;
   const recorderRef = useRef<FamilyRecorder | null>(null);
   if (!recorderRef.current) recorderRef.current = new FamilyRecorder();
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -78,7 +83,7 @@ export function VoiceRecorder({ recording, recordingMime, onChange }: VoiceRecor
       stopMeter();
       if (!mounted.current) return;
       setPhase('idle');
-      setError(recorderErrorMessage(caught));
+      setError(displayMappedText(recorderErrorMessage(caught), lang));
     }
   }
 
@@ -86,11 +91,11 @@ export function VoiceRecorder({ recording, recordingMime, onChange }: VoiceRecor
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-caption text-ink-muted">{mr['editor.record-limit']}</p>
+      <p className="text-caption text-ink-muted">{t('editor.record-limit', lang)}</p>
       {phase === 'recording' ? (
         <>
           <Meter
-            aria-label={mr['meter.label']}
+            aria-label={t('meter.label', lang)}
             value={level}
             minValue={0}
             maxValue={1}
@@ -101,29 +106,29 @@ export function VoiceRecorder({ recording, recordingMime, onChange }: VoiceRecor
             )}
           </Meter>
           <BigButton variant="danger" size="caregiver-sm" icon={Square} onPress={() => void recorderRef.current?.stop()}>
-            {mr.stop}
+            {t('stop', lang)}
           </BigButton>
         </>
       ) : (
         <div className="flex flex-wrap gap-3">
           <BigButton variant="secondary" size="caregiver-sm" icon={Mic} onPress={() => void begin()}>
-            {recording ? mr['editor.rerecord'] : mr['editor.record']}
+            {recording ? t('editor.rerecord', lang) : t('editor.record', lang)}
           </BigButton>
           {recording ? (
             <Button
-              aria-label={mr['editor.play']}
+              aria-label={t('editor.play', lang)}
               className="icon-button icon-button-primary"
               onPress={() => void audioRef.current?.play()}
             >
               <Play aria-hidden="true" absoluteStrokeWidth className="play-glyph" size={22} strokeWidth={2} />
-              <span>{mr['editor.play']}</span>
+              <span>{t('editor.play', lang)}</span>
             </Button>
           ) : null}
         </div>
       )}
       {mime ? (
         <details open className="text-caption text-ink-muted">
-          <summary>{mr['editor.mime']}</summary>
+          <summary>{t('editor.mime', lang)}</summary>
           <p lang="en">{mime}</p>
         </details>
       ) : null}

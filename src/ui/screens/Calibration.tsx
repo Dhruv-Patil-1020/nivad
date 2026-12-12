@@ -4,7 +4,8 @@ import { startLevelMeter } from '../../audio/input/levelMeter';
 import { holdSwitch } from '../../audio/input/micOwner';
 import { acquireMic, MicStreamError, releaseStream } from '../../audio/input/micStream';
 import { computeFloor, evaluate, type CalibrationScore, type HaBurst } from '../../audio/input/calibration';
-import { mr } from '../../domain/strings.mr';
+import { displayMappedText, t } from '../../domain/i18n';
+import { useSettings, useUiLang } from '../../hooks/useSettings';
 import { updateSettings } from '../../storage/settings';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
@@ -16,6 +17,8 @@ type CalibrationProps = {
 };
 
 export function Calibration({ onDone, onSkip }: CalibrationProps) {
+  const settings = useSettings();
+  const uiLang = useUiLang();
   const [phase, setPhase] = useState<'idle' | 'quiet' | 'ha' | 'result'>('idle');
   const [db, setDb] = useState(-80);
   const [threshold, setThreshold] = useState<number | null>(null);
@@ -130,33 +133,33 @@ export function Calibration({ onDone, onSkip }: CalibrationProps) {
               separationDb: 0,
               haPeakDb: floor,
               haMedianMs: 0,
-              warning: mr['cal.missed'],
+              warning: t('cal.missed', uiLang),
             };
       setScore(next);
       setPhase('result');
     } catch (caught) {
       setPhase('idle');
-      setError(caught instanceof MicStreamError ? caught.marathi : mr['err.mic-busy']);
+      setError(displayMappedText(caught instanceof MicStreamError ? caught.marathi : t('err.mic-busy', uiLang), uiLang));
     }
   }
 
   return (
-    <AppShell personName={mr['person.default']} announcement={mr['cal.quiet']}>
+    <AppShell personName={settings.personName} announcement={t('cal.quiet', uiLang)} uiLang={uiLang}>
       <div className="support-card my-6 flex flex-col gap-5">
-        <h2 className="text-heading font-[700]">{phase === 'ha' ? mr['cal.say-ha'] : mr['cal.quiet']}</h2>
-        <MicMeter db={db} threshold={threshold} />
+        <h2 className="text-heading font-[700]">{phase === 'ha' ? t('cal.say-ha', uiLang) : t('cal.quiet', uiLang)}</h2>
+        <MicMeter db={db} threshold={threshold} uiLang={uiLang} />
         {phase === 'quiet' ? <p className="text-title font-[700]">{secondsLeft}</p> : null}
         {phase === 'ha' ? (
           <p className="text-body-lg">
-            {mr.heard} {slots}/3
+            {t('heard', uiLang)} {slots}/3
           </p>
         ) : null}
-        {phase === 'idle' ? <BigButton onPress={() => void begin()}>{mr['cal.start']}</BigButton> : null}
+        {phase === 'idle' ? <BigButton onPress={() => void begin()}>{t('cal.start', uiLang)}</BigButton> : null}
         {phase === 'result' && score ? (
           <div className="flex flex-col gap-3">
-            <p className="text-title font-[700]">{score.warning ?? mr['cal.ok']}</p>
+            <p className="text-title font-[700]">{score.warning ? displayMappedText(score.warning, uiLang) : t('cal.ok', uiLang)}</p>
             <p className="text-caption text-ink-muted">{Math.round(score.separationDb)} dB · {Math.round(score.marginDb)} dB</p>
-            <BigButton onPress={() => void save(score)}>{mr['editor.save']}</BigButton>
+            <BigButton onPress={() => void save(score)}>{t('editor.save', uiLang)}</BigButton>
           </div>
         ) : null}
         {error ? (
@@ -165,7 +168,7 @@ export function Calibration({ onDone, onSkip }: CalibrationProps) {
           </p>
         ) : null}
         <BigButton variant="secondary" onPress={() => void skip()}>
-          {mr['cal.skip']}
+          {t('cal.skip', uiLang)}
         </BigButton>
       </div>
     </AppShell>

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronRight, Hand, History, ListChecks, Mic, NotebookPen, Settings, Users } from 'lucide-react';
+import { ChevronRight, Hand, History, ListChecks, Mic, NotebookPen, Settings, Users, Volume2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ensureYamnet } from '../../audio/input/yamnetClassifier';
 import { isVoiceMode, primeMic } from '../../audio/input/micStream';
@@ -7,9 +7,9 @@ import { unlockAudio } from '../../audio/output/player';
 import { orderedDomainCategories } from '../../domain/categories';
 import { isListedItem } from '../../domain/domains';
 import { readRunOverride } from '../../domain/flow/testOverride';
-import { mr } from '../../domain/strings.mr';
-import type { CategoryId, ResponseMode } from '../../domain/types';
-import { useSettingsState } from '../../hooks/useSettings';
+import { displayDecisionChoice, displayDecisionPrompt, displayItemLabel, t } from '../../domain/i18n';
+import type { CategoryId, ResponseMode, UiLang } from '../../domain/types';
+import { useSettingsState, useUiLang } from '../../hooks/useSettings';
 import { isSessionTouch, resolveResponseMode, setSessionTouch } from '../../storage/sessionMode';
 import { enrollmentCount, getEnrollment } from '../../storage/enrollment';
 import { listItems } from '../../storage/items';
@@ -26,29 +26,48 @@ type HomeProps = {
   onOpenFavorite?: (itemId: string) => void;
 };
 
-const modeCopy: Record<ResponseMode, string> = {
-  voice: mr['mode.voice'],
-  'voice-caregiver-confirm': mr['mode.voice'],
-  touch: mr['mode.touch'],
-  caregiver: mr['mode.caregiver'],
-  partner: mr['mode.partner'],
-};
+function modeLabelMap(lang: UiLang): Record<ResponseMode, string> {
+  return {
+    voice: t('mode.voice', lang),
+    'voice-caregiver-confirm': t('mode.voice', lang),
+    touch: t('mode.touch', lang),
+    caregiver: t('mode.caregiver', lang),
+    partner: t('mode.partner', lang),
+  };
+}
 
-const homeModes: { mode: ResponseMode; label: string; hint: string }[] = [
-  {
-    mode: 'partner',
-    label: 'मदतीने',
-    hint: 'फोन पर्याय वाचतो; खूण केल्यावर तुम्ही टॅप करा.',
-  },
-  {
-    mode: 'voice-caregiver-confirm',
-    label: "आवाजाने ('हा')",
-    hint: "शांत खोलीत फोन स्वतः 'हा' ओळखतो; शेवटी तुम्ही खात्री करा.",
-  },
-];
+function homeModeChoices(lang: UiLang): { mode: ResponseMode; label: string; hint: string }[] {
+  if (lang === 'en') {
+    return [
+      {
+        mode: 'partner',
+        label: 'Partner assisted',
+        hint: 'Phone reads options aloud; you tap when they signal.',
+      },
+      {
+        mode: 'voice-caregiver-confirm',
+        label: "Voice ('Ha')",
+        hint: "In a quiet room, the phone detects 'Ha' on its own; you confirm at the end.",
+      },
+    ];
+  }
+  return [
+    {
+      mode: 'partner',
+      label: 'मदतीने',
+      hint: 'फोन पर्याय वाचतो; खूण केल्यावर तुम्ही टॅप करा.',
+    },
+    {
+      mode: 'voice-caregiver-confirm',
+      label: "आवाजाने ('हा')",
+      hint: "शांत खोलीत फोन स्वतः 'हा' ओळखतो; शेवटी तुम्ही खात्री करा.",
+    },
+  ];
+}
 
 export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps) {
   const { settings, loaded } = useSettingsState();
+  const uiLang: UiLang = useUiLang();
   const [touchThisSession, setTouchThisSession] = useState(isSessionTouch);
   const [todayOpen, setTodayOpen] = useState(false);
 
@@ -81,7 +100,16 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
   const voice = isVoiceMode(activeMode);
   const touch = activeMode === 'touch';
   const StartIcon = voice ? Mic : touch ? Hand : Users;
-  const startLabel = voice ? 'आवाजाने' : touch ? 'स्पर्शाने' : 'मदतीने';
+  const modeCopy = modeLabelMap(uiLang);
+  const homeModes = homeModeChoices(uiLang);
+  const startButtonText =
+    uiLang === 'en'
+      ? voice
+        ? 'Start with Voice'
+        : touch
+          ? 'Start with Touch'
+          : 'Start with Partner'
+      : `${voice ? 'आवाजाने' : touch ? 'स्पर्शाने' : 'मदतीने'} ${t('prompt.start', 'mr')}`;
   const offerVoiceAgain = loaded && touchThisSession && !override.mode && isVoiceMode(settings.responseMode);
 
   function begin(categoryId?: CategoryId) {
@@ -93,19 +121,52 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
 
   return (
     <div className="welcome" data-noise-suppression={settings.noiseSuppression ? 'on' : 'off'}
+      data-ui-lang={uiLang}
       data-yamnet={!loaded || !voice ? undefined : settings.yamnetEnabled === false ? 'disabled' : yamnetWarmup}>
       <header className="welcome-head">
-        <h1><Logo size={34} />{mr.wordmark}</h1>
-        <button className="settings-gear" aria-label={mr['nav.settings']} onClick={() => onNavigate('settings')}>
-          <Settings size={22} aria-hidden />
-        </button>
+        <h1><Logo size={34} />{t('wordmark', uiLang)}</h1>
+        <div className="welcome-head-actions">
+          <div
+            className="lang-toggle"
+            role="radiogroup"
+            aria-label={uiLang === 'en' ? 'Display language' : 'भाषा'}
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={uiLang === 'mr'}
+              onClick={() => void updateSettings({ uiLang: 'mr' })}
+            >
+              मराठी
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={uiLang === 'en'}
+              onClick={() => void updateSettings({ uiLang: 'en' })}
+            >
+              English
+            </button>
+          </div>
+          <button className="settings-gear" aria-label={t('nav.settings', uiLang)} onClick={() => onNavigate('settings')}>
+            <Settings size={22} aria-hidden />
+          </button>
+        </div>
       </header>
       <main>
         <div>
-          <h2>{mr['home.hello']}</h2>
-          <p>{mr['home.ask']}</p>
+          <div className="home-greet-row">
+            <h2>{t('home.hello', uiLang)}</h2>
+            {uiLang === 'en' && (
+              <span className="voice-cue" data-testid="voice-lang-cue">
+                <Volume2 size={14} aria-hidden />
+                Voice: मराठी
+              </span>
+            )}
+          </div>
+          <p>{t('home.ask', uiLang)}</p>
         </div>
-        <div className="mode-picker" role="group" aria-label={mr['home.mode.change']}>
+        <div className="mode-picker" role="group" aria-label={t('home.mode.change', uiLang)}>
           {homeModes.map((choice) => {
             const selected = choice.mode === activeMode || (choice.mode === 'voice-caregiver-confirm' && voice);
             const Icon = choice.mode === 'partner' ? Users : Mic;
@@ -121,21 +182,23 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
             );
           })}
         </div>
-        <p className="mode-hint">{voice ? homeModes[1]!.hint : touch ? mr['mode.explain.touch'] : homeModes[0]!.hint}</p>
+        <p className="mode-hint">{voice ? homeModes[1]!.hint : touch ? t('mode.explain.touch', uiLang) : homeModes[0]!.hint}</p>
         <span className="home-mode sr-only" data-mode-line={loaded ? 'loaded' : 'loading'} data-access={activeMode}>
           {modeCopy[activeMode]}
         </span>
-        {settings.badDayMode && <p role="status">{mr['ui.badDayActive']}</p>}
+        {settings.badDayMode && <p role="status">{t('ui.badDayActive', uiLang)}</p>}
         <button className="start-session" onPointerDown={() => unlockAudio()} onClick={() => begin()} disabled={!loaded}>
-          <StartIcon size={24} aria-hidden />{startLabel} {mr['prompt.start']}
+          <StartIcon size={24} aria-hidden />{startButtonText}
         </button>
         {offerVoiceAgain && <button onClick={() => { setSessionTouch(false); setTouchThisSession(false); }}>
-          {mr['voice.again']}
+          {t('voice.again', uiLang)}
         </button>}
         {favorites.length >= 2 && (
-          <section className="quick-picks" aria-label={mr['home.favorites']}>
+          <section className="quick-picks" aria-label={t('home.favorites', uiLang)}>
             {favorites.map((item) => (
-              <button key={item.id} onClick={() => { unlockAudio(); onOpenFavorite?.(item.id); }}>{item.labelMr}</button>
+              <button key={item.id} onClick={() => { unlockAudio(); onOpenFavorite?.(item.id); }}>
+                {displayItemLabel(item, uiLang)}
+              </button>
             ))}
           </section>
         )}
@@ -144,9 +207,13 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
             const stories = category.id === 'say';
             const support = stories
               ? today.length > 0
-                ? `आजच्या ${today.length.toLocaleString('mr-IN-u-nu-deva')} गोष्टी`
-                : mr['today.emptyVoice']
-              : category.supportMr;
+                ? uiLang === 'en'
+                  ? `${today.length} today ${today.length === 1 ? 'story' : 'stories'}`
+                  : `आजच्या ${today.length.toLocaleString('mr-IN-u-nu-deva')} गोष्टी`
+                : t('today.emptyVoice', uiLang)
+              : uiLang === 'en'
+                ? (category.supportEn ?? '')
+                : (category.supportMr ?? '');
             return (
               <button
                 key={category.id}
@@ -163,7 +230,7 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
               >
                 <CategoryArt id={category.id} />
                 <span>
-                  {category.labelMr}
+                  {uiLang === 'en' ? category.labelEn : category.labelMr}
                   <small className={stories ? 'story-count' : undefined} aria-hidden={stories ? undefined : true}>{support}</small>
                 </span>
               </button>
@@ -172,35 +239,43 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
         </div>
         {decision && decision.choices.length >= 2 && !settings.badDayMode && (
           <button className="daily-question" disabled={!loaded} onPointerDown={() => unlockAudio()} onClick={() => begin('decision')}>
-            <span><small>{mr['decision.section']}</small>{decision.prompt}</span>
+            <span>
+              <small>{t('decision.section', uiLang)}</small>
+              {displayDecisionPrompt(decision.prompt, uiLang)}
+            </span>
             <ChevronRight aria-hidden size={23} />
             <span className="daily-options">
               {decision.choices.map((choice) => {
                 const art = itemArt(choice.text);
-                return <span key={choice.id}>{art && <Illustration file={art} />}{choice.text}</span>;
+                return (
+                  <span key={choice.id}>
+                    {art && <Illustration file={art} />}
+                    {displayDecisionChoice(choice, uiLang)}
+                  </span>
+                );
               })}
-              <span>{mr['decision.none']}</span>
+              <span>{t('decision.none', uiLang)}</span>
             </span>
           </button>
         )}
         <section className="house-tools">
           <div className="quick-picks">
             <button aria-pressed={settings.badDayMode} onClick={() => void updateSettings({ badDayMode: !settings.badDayMode })}>
-              {mr['badDay.toggle']}
+              {t('badDay.toggle', uiLang)}
             </button>
-            <button onClick={() => onNavigate('inventory')}>{mr['nav.inventory']}</button>
-            {today.length > 0 && !settings.badDayMode && <button onPointerDown={() => unlockAudio()} onClick={() => begin('today')}>{mr['ui.startToday']}</button>}
+            <button onClick={() => onNavigate('inventory')}>{t('nav.inventory', uiLang)}</button>
+            {today.length > 0 && !settings.badDayMode && <button onPointerDown={() => unlockAudio()} onClick={() => begin('today')}>{t('ui.startToday', uiLang)}</button>}
             {voice && <button data-enrollment-count={enrolled} onClick={() => onNavigate('enrollment')}>
-              {enrolled >= 5 ? `${mr['enroll.home']} · ${enrolled}` : mr['enroll.need']}
+              {enrolled >= 5 ? `${t('enroll.home', uiLang)} · ${enrolled}` : t('enroll.need', uiLang)}
             </button>}
           </div>
         </section>
-        <footer>{mr.footer}</footer>
+        <footer>{t('footer', uiLang)}</footer>
       </main>
-      <nav className="utility" aria-label="घरची साधनं">
-        <button onClick={() => setTodayOpen(true)}><NotebookPen aria-hidden />{mr['today.dock']}</button>
-        <button onClick={() => onNavigate('directGuess')}><ListChecks aria-hidden />{mr['nav.guess']}</button>
-        <button onClick={() => onNavigate('history')}><History aria-hidden />{mr['nav.history']}</button>
+      <nav className="utility" aria-label={uiLang === 'en' ? 'Quick tools' : 'घरची साधनं'}>
+        <button onClick={() => setTodayOpen(true)}><NotebookPen aria-hidden />{t('today.dock', uiLang)}</button>
+        <button onClick={() => onNavigate('directGuess')}><ListChecks aria-hidden />{t('nav.guess', uiLang)}</button>
+        <button onClick={() => onNavigate('history')}><History aria-hidden />{t('nav.history', uiLang)}</button>
       </nav>
       {todayOpen && <TodayDrawer open onClose={() => setTodayOpen(false)} />}
     </div>

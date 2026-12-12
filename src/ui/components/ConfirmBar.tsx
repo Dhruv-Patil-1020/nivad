@@ -1,7 +1,9 @@
 import { Check, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { PressEvent } from 'react-aria-components';
-import { mr } from '../../domain/strings.mr';
+import { t } from '../../domain/i18n';
+import type { UiLang } from '../../domain/types';
+import { useUiLang } from '../../hooks/useSettings';
 import { BigButton } from './BigButton';
 
 type ConfirmBarProps = {
@@ -11,29 +13,32 @@ type ConfirmBarProps = {
   onBack: (event: PressEvent) => void;
   onElse?: (event: PressEvent) => void;
   stop?: ReactNode;
+  uiLang?: UiLang;
 };
 
-export function ConfirmBar({ onYes, onNo, onUnsure, onBack, onElse, stop }: ConfirmBarProps) {
+export function ConfirmBar({ onYes, onNo, onUnsure, onBack, onElse, stop, uiLang }: ConfirmBarProps) {
+  const activeLang = useUiLang();
+  const lang = uiLang ?? activeLang;
   return (
     <div className="confirm-stack">
       {onYes ? (
         <BigButton variant="confirm" size="person" icon={Check} className="run-action run-yes" onPress={onYes}>
-          {mr['confirm.yes']}
+          {t('confirm.yes', lang)}
         </BigButton>
       ) : null}
       <div className="confirm-row confirm-row-secondary">
         <BigButton variant="secondary" size="person" icon={X} className="run-action run-no" onPress={onNo}>
-          {mr['confirm.no']}
+          {t('confirm.no', lang)}
         </BigButton>
         <BigButton variant="sand" size="caregiver" className="run-action run-unsure" onPress={onUnsure}>
-          {mr['confirm.unsure']}
+          {t('confirm.unsure', lang)}
         </BigButton>
         <BigButton variant="sand" size="caregiver" className="run-action run-back" onPress={onBack}>
-          {mr['confirm.back']}
+          {t('confirm.back', lang)}
         </BigButton>
         {onElse ? (
           <BigButton variant="sand" size="caregiver" className="run-action run-else" onPress={onElse}>
-            {mr['cat.else']}
+            {t('cat.else', lang)}
           </BigButton>
         ) : null}
         {stop}

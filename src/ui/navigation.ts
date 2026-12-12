@@ -1,5 +1,6 @@
+import { t } from '../domain/i18n';
 import { mr } from '../domain/strings.mr';
-import type { CategoryId } from '../domain/types';
+import type { CategoryId, UiLang } from '../domain/types';
 
 export const views = [
   'home',
@@ -93,3 +94,19 @@ export const viewTitle: Record<View, string> = {
   directGuess: mr['nav.guess'],
   lab: 'रेकॉर्डिंग',
 };
+
+export function titleForView(view: View, lang: UiLang): string {
+  switch (view) {
+    case 'home': return t('wordmark', lang);
+    case 'communicate': return t('prompt.what', lang);
+    case 'result': return t('result.line', lang);
+    case 'inventory': return t('inventory.title', lang);
+    case 'editor': return t('else.add', lang);
+    case 'history': return t('nav.history', lang);
+    case 'settings': return t('nav.settings', lang);
+    case 'calibration': return t('cal.quiet', lang);
+    case 'enrollment': return t('enroll.title', lang);
+    case 'directGuess': return t('nav.guess', lang);
+    case 'lab': return lang === 'en' ? 'Recordings' : 'रेकॉर्डिंग';
+  }
+}

@@ -9,8 +9,9 @@ import {
   levelLabel,
 } from '../../domain/flow/selectors';
 import { isVoiceMode } from '../../audio/input/micStream';
-import { mr } from '../../domain/strings.mr';
-import type { AnswerBackId, LockoutReason, MicPreset, PhotoSize } from '../../domain/types';
+import { displayMappedText, displayResultLine, optionLabel, t } from '../../domain/i18n';
+import type { AnswerBackId, LockoutReason, MicPreset, PhotoSize, UiLang } from '../../domain/types';
+import { useUiLang } from '../../hooks/useSettings';
 import { BigButton } from '../components/BigButton';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { MicMeter } from '../components/MicMeter';
@@ -73,6 +74,8 @@ type CommunicateViewProps = CommunicateActions & {
   state: FlowState;
   ctx: FlowContext;
   resultLine: string;
+  personName?: string;
+  uiLang?: UiLang;
   audioState: 'playing' | 'idle';
   caption: string | null;
   showLayers?: boolean;
@@ -112,6 +115,8 @@ export function CommunicateView({
   state,
   ctx,
   resultLine,
+  personName = '',
+  uiLang,
   audioState,
   caption,
   showLayers = false,
@@ -181,6 +186,10 @@ export function CommunicateView({
     };
   }
 
+  const activeLang = useUiLang();
+  const lang = uiLang ?? activeLang;
+  const shownResultLine = displayResultLine(resultLine, personName, lang);
+  const shownCaption = displayMappedText(caption, lang);
   const controls = controlsFor(state, ctx);
   const showYamnetLoading = yamnetLoading && isVoiceMode(ctx.responseMode);
 
@@ -190,6 +199,8 @@ export function CommunicateView({
         state={state}
         ctx={ctx}
         resultLine={resultLine}
+        personName={personName}
+        uiLang={lang}
         audioState={audioState}
         caption={caption}
         showLayers={showLayers}
@@ -237,10 +248,10 @@ export function CommunicateView({
     );
   }
 
-  const announcement = announcementFor(state, ctx, resultLine);
+  const announcement = announcementFor(state, ctx, shownResultLine, lang);
   // These states render their own visible heading; every other state uses the level label as the page heading.
   const ownHeading = state.kind === 'categoryExhausted' || state.kind === 'somethingElse' || state.kind === 'paused';
-  const levelName = levelLabel(state, ctx);
+  const levelName = levelLabel(state, ctx, lang);
 
   return (
     <main
@@ -250,29 +261,30 @@ export function CommunicateView({
       data-voice={controls.indicator ?? 'idle'}
     >
       <LiveRegion text={announcement.text} politeness={announcement.politeness} />
-      {showYamnetLoading ? <YamnetLoadingLine /> : null}
+      {showYamnetLoading ? <YamnetLoadingLine uiLang={lang} /> : null}
       {state.kind !== 'categoryExhausted' && filterUnavailable ? (
         <div className="filter-banner" data-filter="unavailable" role="status">
-          <p>{mr['filter.unavailable']}</p>
+          <p>{t('filter.unavailable', lang)}</p>
           <BigButton variant="sand" size="caregiver-sm" className="run-action" onPress={onUseTouch}>
-            {mr['touch.switch']}
+            {t('touch.switch', lang)}
           </BigButton>
         </div>
       ) : null}
       <header className="bed-top">
         {ownHeading ? <p>{levelName}</p> : <h1>{levelName}</h1>}
-        {controls.stop && <StopButton size="caregiver" onPress={onStop} />}
+        {controls.stop && <StopButton size="caregiver" uiLang={lang} onPress={onStop} />}
       </header>
-      {showLayers ? <MicMeter db={meter?.db ?? -80} threshold={meter?.threshold ?? null} /> : null}
+      {showLayers ? <MicMeter db={meter?.db ?? -80} threshold={meter?.threshold ?? null} uiLang={lang} /> : null}
       {heard ? (
         <p data-layer="heard" className="run-heard">
-          {mr.heard}
+          {t('heard', lang)}
         </p>
       ) : null}
       {debug ? (
         <aside className="audio-debug" data-audio-debug="true">
           <JudgeInspector
             compact
+            uiLang={lang}
             db={meter?.db ?? null}
             floor={debug.floor}
             threshold={meter?.threshold ?? null}
@@ -300,46 +312,46 @@ export function CommunicateView({
         <div className="run-stage">
           {state.kind === 'categoryExhausted' && (
             <section className="caregiver-panel">
-              <h1 className="prompt-title">{mr['exhausted.heading']}</h1>
+              <h1 className="prompt-title">{t('exhausted.heading', lang)}</h1>
               <ul className="exhausted-items">
                 {ctx.categories[state.categoryIndex]?.pages.flat().filter(option => option.kind === 'item').map(option =>
-                  <li key={option.id}>{option.labelMr}</li>
+                  <li key={option.id}>{optionLabel(option, lang)}</li>
                 )}
               </ul>
-              <BigButton onPress={onReplayCategory}>{mr['exhausted.replay']}</BigButton>
-              <BigButton variant="secondary" onPress={onBack}>{mr['exhausted.other']}</BigButton>
-              <BigButton variant="sand" onPress={onOpenToday}>{mr['exhausted.today']}</BigButton>
+              <BigButton onPress={onReplayCategory}>{t('exhausted.replay', lang)}</BigButton>
+              <BigButton variant="secondary" onPress={onBack}>{t('exhausted.other', lang)}</BigButton>
+              <BigButton variant="sand" onPress={onOpenToday}>{t('exhausted.today', lang)}</BigButton>
             </section>
           )}
           {state.kind === 'somethingElse' ? (
             <div className="caregiver-panel">
-              <h1 className="prompt-title">{mr['cat.else']}</h1>
+              <h1 className="prompt-title">{t('cat.else', lang)}</h1>
               <BigButton icon={Plus} className="w-full" onPress={onAddItem}>
-                {mr['else.add']}
+                {t('else.add', lang)}
               </BigButton>
               <BigButton variant="secondary" icon={RotateCw} className="w-full" onPress={onRestart}>
-                {mr['paused.restart']}
+                {t('paused.restart', lang)}
               </BigButton>
             </div>
           ) : null}
           {state.kind === 'paused' ? (
-            <h1 className="prompt-title">{state.reason === 'silent' ? mr['paused.silent'] : mr['paused.ask']}</h1>
+            <h1 className="prompt-title">{state.reason === 'silent' ? t('paused.silent', lang) : t('paused.ask', lang)}</h1>
           ) : null}
           {state.kind === 'error' ? (
-            <ErrorBanner message={errorSentence(state.reason)} nextStep={mr['touch.switch']} />
+            <ErrorBanner message={errorSentence(state.reason, lang)} nextStep={t('touch.switch', lang)} />
           ) : null}
-          {caption ? <p className="run-caption">{caption}</p> : null}
+          {shownCaption ? <p className="run-caption">{shownCaption}</p> : null}
         </div>
         <div className="run-side">
           <div className="run-controls">
             {controls.restart ? (
               <BigButton variant="primary" size="person" icon={RotateCw} className="run-action" onPress={onRestart}>
-                {mr['paused.restart']}
+                {t('paused.restart', lang)}
               </BigButton>
             ) : null}
             {controls.useTouch ? (
               <BigButton variant="secondary" size="person" className="run-action" onPress={onUseTouch}>
-                {mr['touch.switch']}
+                {t('touch.switch', lang)}
               </BigButton>
             ) : null}
 

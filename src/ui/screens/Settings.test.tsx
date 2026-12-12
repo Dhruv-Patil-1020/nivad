@@ -1,10 +1,11 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { en } from '../../domain/strings.en';
 import { mr } from '../../domain/strings.mr';
 import type { Settings } from '../../domain/types';
 import { db } from '../../storage/db';
-import { defaultSettings, getSettings } from '../../storage/settings';
+import { defaultSettings, getSettings, updateSettings } from '../../storage/settings';
 import { SettingsScreen } from './Settings';
 
 function legacySettings(over: Partial<Settings> = {}): Settings {
@@ -20,6 +21,23 @@ beforeEach(async () => {
 });
 
 describe('Settings result sentence', () => {
+  it('shows micPreset after Voice mode is chosen, in Marathi and in English', async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<SettingsScreen onBack={() => undefined} onCalibrate={() => undefined} onEnroll={() => undefined} />);
+    expect(screen.queryByRole('radiogroup', { name: mr['settings.micPreset'] })).not.toBeInTheDocument();
+    const voiceLabel = (await screen.findByText(mr['mode.voice-care'])).closest('label');
+    expect(voiceLabel).toHaveClass('option-radio');
+    await user.click(voiceLabel!);
+    const micMr = await screen.findByRole('radiogroup', { name: mr['settings.micPreset'] });
+    expect(within(micMr).getByText(mr['micPreset.quiet_room'])).toBeInTheDocument();
+    expect(within(micMr).getByText(mr['micPreset.close_mic'])).toBeInTheDocument();
+
+    await updateSettings({ uiLang: 'en' });
+    const micEn = await screen.findByRole('radiogroup', { name: en['settings.micPreset'] });
+    expect(within(micEn).getByText(en['micPreset.quiet_room'])).toBeInTheDocument();
+    expect(within(micEn).getByText(en['micPreset.close_mic'])).toBeInTheDocument();
+  });
+
   it('follows a new name, keeps a custom sentence, and reloads both', async () => {
     const user = userEvent.setup({ delay: null });
     const first = render(

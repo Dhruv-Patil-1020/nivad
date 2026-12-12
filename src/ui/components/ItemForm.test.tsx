@@ -7,7 +7,7 @@ describe('ItemForm', () => {
   it('shows a Marathi error when the label is empty', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    render(<ItemForm onSubmit={onSubmit} onCancel={() => undefined} />);
+    render(<ItemForm uiLang="mr" onSubmit={onSubmit} onCancel={() => undefined} />);
 
     await user.click(screen.getByRole('button', { name: 'जतन करा' }));
 
@@ -17,7 +17,7 @@ describe('ItemForm', () => {
 
   it('selects a category', async () => {
     const user = userEvent.setup();
-    render(<ItemForm onSubmit={vi.fn()} onCancel={() => undefined} />);
+    render(<ItemForm uiLang="mr" onSubmit={vi.fn()} onCancel={() => undefined} />);
 
     const needs = screen.getByRole('radio', { name: 'माझ्या गरजा' });
     const body = screen.getByRole('radio', { name: 'मला कसं वाटतंय' });

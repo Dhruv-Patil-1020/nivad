@@ -1,14 +1,20 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CASCADE_VERDICTS } from '../../audio/input/cascadeGate';
 import { initialState, reduce } from '../../domain/flow/machine';
 import { buildFlowContext } from '../../domain/flow/options';
 import { mr } from '../../domain/strings.mr';
 import type { Item } from '../../domain/types';
+import { db } from '../../storage/db';
 import { JudgeInspector } from '../components/JudgeInspector';
 import { BedsideFlow } from './BedsideFlow';
 import { MicDebug } from './MicDebug';
+
+beforeEach(async () => {
+  await db.delete();
+  await db.open();
+});
 
 const stick: Item = {
   id: 'stick',
@@ -24,10 +30,34 @@ const stick: Item = {
 const verdicts = Object.values(CASCADE_VERDICTS);
 
 describe('MicDebug verdicts', () => {
+  it('translates labels and verdicts cleanly when uiLang is en', () => {
+    render(
+      <JudgeInspector
+        uiLang="en"
+        db={-18}
+        floor={-48}
+        threshold={-33}
+        yamnetStatus="ready"
+        yamnetTop={[{ label: 'Speech', score: 0.85 }]}
+        personalScore={0.81}
+        personalThreshold={0.62}
+        p50={12}
+        p95={40}
+        fsm="scan.listening"
+        verdict={CASCADE_VERDICTS.accept}
+        micPreset="close_mic"
+      />,
+    );
+    expect(screen.getByTestId('judge-verdict')).toHaveTextContent('Ha: accepted');
+    expect(screen.getByText(/Level -18.0/)).toBeInTheDocument();
+    expect(screen.getByText(/Mic mode Close mic/)).toBeInTheDocument();
+  });
+
   it('shows each Marathi verdict on the inspector pill', () => {
     for (const verdict of verdicts) {
       const view = render(
         <JudgeInspector
+          uiLang="mr"
           db={-18}
           floor={-48}
           threshold={-33}
@@ -50,9 +80,9 @@ describe('MicDebug verdicts', () => {
     }
   });
 
-  it('puts the room calibrate control on the debug screen', () => {
+  it('puts the room calibrate control on the debug screen', async () => {
     render(<MicDebug />);
-    expect(screen.getByRole('button', { name: 'मायक्रोफोन सुरू करा' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'मायक्रोफोन सुरू करा' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '३ सेकंद खोली' })).toBeInTheDocument();
     expect(screen.getByTestId('judge-verdict')).toHaveTextContent('—');
   });
@@ -82,6 +112,7 @@ describe('MicDebug verdicts', () => {
         state={state}
         ctx={ctx}
         resultLine="आबांनी हे निवडलं"
+        uiLang="mr"
         audioState="idle"
         caption={null}
         level={{ readLevel: () => 0 }}
@@ -104,6 +135,7 @@ describe('MicDebug verdicts', () => {
         state={state}
         ctx={ctx}
         resultLine="आबांनी हे निवडलं"
+        uiLang="mr"
         audioState="idle"
         caption={null}
         level={{ readLevel: () => 0 }}
@@ -132,7 +164,7 @@ describe('MicDebug verdicts', () => {
       });
       const user = userEvent.setup();
       render(<MicDebug />);
-      await user.click(screen.getByRole('button', { name: mr['debug.start'] }));
+      await user.click(await screen.findByRole('button', { name: mr['debug.start'] }));
       const alert = await screen.findByRole('alert');
       await waitFor(() => expect(alert).toHaveTextContent(mr['err.mic-busy']));
       expect(alert.textContent).not.toContain('boom');

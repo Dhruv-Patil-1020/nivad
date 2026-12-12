@@ -62,6 +62,8 @@ export type FilterStatus = 'ready' | 'disabled' | 'unavailable';
 
 export type MicPreset = 'quiet_room' | 'close_mic';
 
+export type UiLang = 'en' | 'mr';
+
 export type LockoutReason = 'ambient_noise_lockout';
 
 /** Redacted diagnostic row. Dexie keeps the latest 30. */
@@ -180,6 +182,8 @@ export interface Settings {
   noiseSuppression: boolean;
   /** Default `'quiet_room'`. Opt-in `'close_mic'` requires near-field peak and SNR jump. */
   micPreset: MicPreset;
+  /** UI display language (`'en'` default; spoken audio and clips remain Marathi). */
+  uiLang: UiLang;
   /** Caregiver overlay. Off unless someone turns on आवाज तपासणी. */
   audioDebug: boolean;
   promptRecording?: Blob;

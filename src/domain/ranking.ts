@@ -1,6 +1,6 @@
 import { timeBucket } from './bucket';
 import type { CategoryDefinition } from './categories';
-import type { Item, Selection, TimeBucket } from './types';
+import type { Item, Selection, TimeBucket, UiLang } from './types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const collator = new Intl.Collator('mr');
@@ -87,8 +87,19 @@ const bucketWord: Record<TimeBucket, string> = {
   night: 'रात्री',
 };
 
-export function whyFirst(item: Item, selections: readonly Selection[], now: Date): string {
+const bucketWordEn: Record<TimeBucket, string> = {
+  morning: 'In the morning',
+  midday: 'In the afternoon',
+  evening: 'In the evening',
+  night: 'At night',
+};
+
+export function whyFirst(item: Item, selections: readonly Selection[], now: Date, lang: UiLang = 'mr'): string {
   const confirmed = confirmedFor(item.id, selections);
-  const inBucket = confirmed.filter((row) => row.bucket === bucketOf(now)).length;
-  return `${bucketWord[bucketOf(now)]} ${inBucket} वेळा निवडलं · एकूण ${confirmed.length}`;
+  const bucket = bucketOf(now);
+  const inBucket = confirmed.filter((row) => row.bucket === bucket).length;
+  if (lang === 'en') {
+    return `${bucketWordEn[bucket]}: chosen ${inBucket} ${inBucket === 1 ? 'time' : 'times'} · ${confirmed.length} total`;
+  }
+  return `${bucketWord[bucket]} ${inBucket} वेळा निवडलं · एकूण ${confirmed.length}`;
 }

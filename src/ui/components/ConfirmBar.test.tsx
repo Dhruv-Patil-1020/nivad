@@ -4,9 +4,23 @@ import { mr } from '../../domain/strings.mr';
 import { ConfirmBar } from './ConfirmBar';
 
 describe('ConfirmBar', () => {
-  it('names हो and नाही', () => {
+  it('names Yes — Correct in EN mode and हो / नाही in मराठी mode', () => {
+    const enView = render(
+      <ConfirmBar
+        uiLang="en"
+        onYes={() => undefined}
+        onNo={() => undefined}
+        onUnsure={() => undefined}
+        onBack={() => undefined}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Yes — Correct' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'No — Ask again' })).toBeInTheDocument();
+    enView.unmount();
+
     render(
       <ConfirmBar
+        uiLang="mr"
         onYes={() => undefined}
         onNo={() => undefined}
         onUnsure={() => undefined}

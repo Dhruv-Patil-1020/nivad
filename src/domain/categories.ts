@@ -1,3 +1,4 @@
+import { en } from './strings.en';
 import type { MarathiKey } from './strings.mr';
 import { mr } from './strings.mr';
 import type { CategoryId, PriorityLayout } from './types';
@@ -12,6 +13,7 @@ export type CategoryDefinition = {
   labelMr: string;
   supportMr?: string;
   labelEn: string;
+  supportEn?: string;
   icon: string;
   defaultOrder: number;
   resultClipKey: MarathiKey;
@@ -41,7 +43,8 @@ export const categories: readonly CategoryDefinition[] = [
     voiced: true,
     labelMr: mr['domain.people'],
     supportMr: mr['domain.people.support'],
-    labelEn: 'My people',
+    labelEn: en['domain.people'],
+    supportEn: en['domain.people.support'],
     icon: 'Users',
     defaultOrder: 1,
     resultClipKey: 'clip.call',
@@ -53,7 +56,8 @@ export const categories: readonly CategoryDefinition[] = [
     voiced: true,
     labelMr: mr['domain.activities'],
     supportMr: mr['domain.activities.support'],
-    labelEn: 'What I want to do',
+    labelEn: en['domain.activities'],
+    supportEn: en['domain.activities.support'],
     icon: 'Sun',
     defaultOrder: 2,
     resultClipKey: 'clip.want',
@@ -65,7 +69,8 @@ export const categories: readonly CategoryDefinition[] = [
     voiced: true,
     labelMr: mr['domain.feelings'],
     supportMr: mr['domain.feelings.support'],
-    labelEn: 'How I feel',
+    labelEn: en['domain.feelings'],
+    supportEn: en['domain.feelings.support'],
     icon: 'Bed',
     defaultOrder: 3,
     resultClipKey: 'clip.say',
@@ -77,7 +82,8 @@ export const categories: readonly CategoryDefinition[] = [
     voiced: true,
     labelMr: mr['domain.household'],
     supportMr: mr['domain.household.support'],
-    labelEn: 'Household',
+    labelEn: en['domain.household'],
+    supportEn: en['domain.household.support'],
     icon: 'Coffee',
     defaultOrder: 4,
     resultClipKey: 'clip.want',
@@ -89,7 +95,8 @@ export const categories: readonly CategoryDefinition[] = [
     voiced: true,
     labelMr: mr['domain.needs'],
     supportMr: mr['domain.needs.support'],
-    labelEn: 'My needs',
+    labelEn: en['domain.needs'],
+    supportEn: en['domain.needs.support'],
     icon: 'Hand',
     defaultOrder: 5,
     resultClipKey: 'clip.want',
@@ -101,7 +108,8 @@ export const categories: readonly CategoryDefinition[] = [
     voiced: true,
     labelMr: mr['today.drawer'],
     supportMr: mr['today.emptyVoice'],
-    labelEn: 'Today stories',
+    labelEn: en['today.drawer'],
+    supportEn: en['today.emptyVoice'],
     icon: 'Ellipsis',
     defaultOrder: 6,
     resultClipKey: 'clip.say',
@@ -113,7 +121,8 @@ export const categories: readonly CategoryDefinition[] = [
     voiced: true,
     labelMr: mr['decision.prompt'],
     supportMr: mr['decision.section'],
-    labelEn: 'Today decision',
+    labelEn: en['decision.prompt'],
+    supportEn: en['decision.section'],
     icon: 'Sun',
     defaultOrder: 7,
     resultClipKey: 'clip.want',

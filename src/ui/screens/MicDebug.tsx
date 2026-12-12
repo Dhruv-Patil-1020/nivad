@@ -6,15 +6,15 @@ import { startLevelMeter, type LevelFrame } from '../../audio/input/levelMeter';
 import { acquireMic, micErrorMessage, releaseStream } from '../../audio/input/micStream';
 import { extractPeakCenteredSlice, PcmCapture, SLICE_SAMPLES } from '../../audio/input/pcmCapture';
 import { classifySlice, ensureYamnet } from '../../audio/input/yamnetClassifier';
-import { mr } from '../../domain/strings.mr';
-import { useSettings } from '../../hooks/useSettings';
+import { displayMappedText, t } from '../../domain/i18n';
+import { useSettings, useUiLang } from '../../hooks/useSettings';
 import {
   effectiveThreshold,
   enrollmentCount,
   getEnrollment,
   saveNoiseFloor,
 } from '../../storage/enrollment';
-import type { EnrollmentRecord } from '../../domain/types';
+import type { EnrollmentRecord, UiLang } from '../../domain/types';
 import { AppShell } from '../components/AppShell';
 import { ScreenBackBar } from '../components/ScreenBackBar';
 import { BigButton } from '../components/BigButton';
@@ -25,6 +25,7 @@ type LevelLog = { t: number; db: number };
 
 export function MicDebug() {
   const settings = useSettings();
+  const uiLang: UiLang = useUiLang();
   const calibration = settings.calibration;
   const stopMeter = useRef<(() => void) | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -133,7 +134,7 @@ export function MicDebug() {
         note('pcm');
       }
     } catch (caught) {
-      const message = micErrorMessage(caught);
+      const message = displayMappedText(micErrorMessage(caught), uiLang);
       setError(message);
       note(message);
       setListening(false);
@@ -153,9 +154,9 @@ export function MicDebug() {
     const floor = computeFloor(frames.length ? frames : [-60]);
     try {
       await saveNoiseFloor(floor);
-      note(`${mr['debug.floor']} ${floor.toFixed(1)}`);
+      note(`${t('debug.floor', uiLang)} ${floor.toFixed(1)}`);
     } catch {
-      setError(mr['err.storage']);
+      setError(t('err.storage', uiLang));
     } finally {
       setCalibrating(false);
     }
@@ -170,22 +171,23 @@ export function MicDebug() {
   }
 
   return (
-    <AppShell personName={mr['person.default']} announcement={mr['debug.title']}>
-      <ScreenBackBar title={mr['debug.title']} onBack={leave} />
+    <AppShell personName={settings.personName} announcement={t('debug.title', uiLang)} uiLang={uiLang}>
+      <ScreenBackBar title={t('debug.title', uiLang)} onBack={leave} uiLang={uiLang} />
       <div className="flex flex-col gap-4 pb-6">
-        <BigButton onPress={() => void start()}>{mr['debug.start']}</BigButton>
+        <BigButton onPress={() => void start()}>{t('debug.start', uiLang)}</BigButton>
         <section className="debug-metrics">
           <div className="support-card">
-            <p>{mr['debug.level']}</p>
+            <p>{t('debug.level', uiLang)}</p>
             <p data-mic-db={db ?? ''} className="text-title font-[700]">{db === null ? '—' : `${db.toFixed(1)} dBFS`}</p>
-            <MicMeter db={db ?? -80} threshold={calibration?.thresholdDb ?? null} />
+            <MicMeter db={db ?? -80} threshold={calibration?.thresholdDb ?? null} uiLang={uiLang} />
           </div>
           <div className="support-card">
-            <p>{mr['debug.floor']}</p>
+            <p>{t('debug.floor', uiLang)}</p>
             <p className="text-title font-[700]">{floor === null ? '—' : `${floor.toFixed(1)} dBFS`}</p>
           </div>
         </section>
         <JudgeInspector
+          uiLang={uiLang}
           db={db}
           floor={floor}
           threshold={calibration?.thresholdDb ?? null}

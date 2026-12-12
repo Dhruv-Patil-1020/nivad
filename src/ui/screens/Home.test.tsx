@@ -1,20 +1,57 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { unlockAudio } from '../../audio/output/player';
+import { db } from '../../storage/db';
+import { getSettings } from '../../storage/settings';
 import { Home } from './Home';
 
 vi.mock('../../audio/output/player', () => ({
   unlockAudio: vi.fn(),
 }));
 
+beforeEach(async () => {
+  await db.delete();
+  await db.open();
+});
+
 describe('Home', () => {
-  it('shows the wordmark, the start button, and the disclaimer', () => {
+  it('loads in Marathi by default with the मराठी | English pill and blocks auto-translate', async () => {
     render(<Home onNavigate={() => undefined} />);
 
-    expect(screen.getByRole('heading', { name: 'निवड' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'निवड' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'मदतीने सगळं विचारा — सुरू करा' })).toBeInTheDocument();
     expect(screen.getByText('संवादासाठी मदत · उपचार नाही')).toBeInTheDocument();
+    expect(screen.queryByTestId('voice-lang-cue')).not.toBeInTheDocument();
+
+    const toggle = screen.getByRole('radiogroup', { name: 'भाषा' });
+    expect(within(toggle).getByRole('radio', { name: 'मराठी' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(toggle).getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'false');
+
+    const html = readFileSync(path.resolve('index.html'), 'utf8');
+    expect(html).toContain('<html lang="mr" translate="no">');
+    expect(html).toContain('<meta name="google" content="notranslate" />');
+  });
+
+  it('switches to English from the pill, shows Voice: मराठी, and keeps it after remount', async () => {
+    const user = userEvent.setup();
+    const first = render(<Home onNavigate={() => undefined} />);
+
+    await screen.findByRole('button', { name: 'मदतीने सगळं विचारा — सुरू करा' });
+    await user.click(screen.getByRole('radio', { name: 'English' }));
+
+    expect(await screen.findByRole('heading', { name: 'Nivad' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start with Partner' })).toBeInTheDocument();
+    expect(screen.getByTestId('voice-lang-cue')).toHaveTextContent('Voice: मराठी');
+    await waitFor(async () => expect((await getSettings()).uiLang).toBe('en'));
+
+    first.unmount();
+    render(<Home onNavigate={() => undefined} />);
+    expect(await screen.findByRole('heading', { name: 'Nivad' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('voice-lang-cue')).toHaveTextContent('Voice: मराठी');
   });
 
   it('puts आजच्या गोष्टी in the sixth slot and opens the recorder from the dock', async () => {

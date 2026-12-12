@@ -5,9 +5,10 @@ import { Button } from 'react-aria-components';
 import { currentMicOwner } from '../../audio/input/micOwner';
 import { FamilyRecorder, recorderErrorMessage } from '../../audio/recorder';
 import { recordingIsCurrent } from '../../domain/recordingBind';
-import { mr } from '../../domain/strings.mr';
-import type { TodayCard } from '../../domain/types';
+import { displayMappedText, t } from '../../domain/i18n';
+import type { TodayCard, UiLang } from '../../domain/types';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
+import { useUiLang } from '../../hooks/useSettings';
 import {
   addTodayCard,
   clearTodayRecording,
@@ -30,6 +31,7 @@ type TodayDrawerProps = {
   onClose: () => void;
   /** Test seam. The bedside drawer uses FamilyRecorder. */
   recorder?: DrawerRecorder;
+  uiLang?: UiLang;
 };
 
 type DraftTake = {
@@ -41,11 +43,14 @@ type DraftTake = {
 
 const NEW_TAKE = 'new';
 
-function storyLabel(count: number): string {
+function storyLabel(count: number, lang: UiLang): string {
+  if (lang === 'en') return `Today's story ${count + 1}`;
   return `आजची गोष्ट ${(count + 1).toLocaleString('mr-IN-u-nu-deva')}`;
 }
 
-export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
+export function TodayDrawer({ open, onClose, recorder, uiLang }: TodayDrawerProps) {
+  const activeLang = useUiLang();
+  const lang = uiLang ?? activeLang;
   const [cards, setCards] = useState<TodayCard[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
@@ -214,14 +219,14 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
       const result = await live.whenStopped();
       if (discardRef.current || closingRef.current) return;
       if (!result.blob || result.blob.size <= 0) {
-        if (mounted.current) setError(mr['record.empty']);
+        if (mounted.current) setError(t('record.empty', lang));
         return;
       }
       if (!mounted.current) return;
       setPreview({ id: card.id, text: card.text, durationMs: result.durationMs, blob: result.blob, mime: result.mime || result.blob.type });
     } catch (caught) {
       if (!discardRef.current && mounted.current) {
-        setError(recorderErrorMessage(caught));
+        setError(displayMappedText(recorderErrorMessage(caught), lang));
       }
     } finally {
       recordingRef.current = false;
@@ -252,20 +257,20 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
       const result = await live.whenStopped();
       if (discardRef.current || closingRef.current) return;
       if (!result.blob || result.blob.size <= 0) {
-        if (mounted.current) setError(mr['record.empty']);
+        if (mounted.current) setError(t('record.empty', lang));
         return;
       }
       if (!mounted.current) return;
       const todayCount = cardsRef.current.filter((card) => card.bucket === 'today').length;
       setDraft({
-        label: storyLabel(todayCount),
+        label: storyLabel(todayCount, lang),
         blob: result.blob,
         mime: result.mime || result.blob.type,
         durationMs: result.durationMs,
       });
     } catch (caught) {
       if (!discardRef.current && mounted.current) {
-        setError(recorderErrorMessage(caught));
+        setError(displayMappedText(recorderErrorMessage(caught), lang));
       }
     } finally {
       recordingRef.current = false;
@@ -279,7 +284,7 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
   async function saveDraft() {
     if (!draft) return;
     const todayCount = cards.filter((card) => card.bucket === 'today').length;
-    const label = draft.label.trim() || storyLabel(todayCount);
+    const label = draft.label.trim() || storyLabel(todayCount, lang);
     try {
       const card = await addTodayCard('today', label);
       try {
@@ -293,10 +298,10 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
         setError(null);
       } catch {
         await deleteTodayCard(card.id);
-        if (mounted.current) setError(mr['record.failed']);
+        if (mounted.current) setError(t('record.failed', lang));
       }
     } catch {
-      if (mounted.current) setError(mr['record.failed']);
+      if (mounted.current) setError(t('record.failed', lang));
     }
   }
 
@@ -307,7 +312,7 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
       className="today-drawer"
       role="dialog"
       aria-modal="true"
-      aria-label={mr['today.drawer']}
+      aria-label={t('today.drawer', lang)}
       onClick={() => {
         void requestClose();
       }}
@@ -319,37 +324,37 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
         }}
       >
         <div className="today-drawer-head">
-          <h2>{mr['today.drawer']}</h2>
+          <h2>{t('today.drawer', lang)}</h2>
           <BigButton variant="ghost" size="caregiver-sm" icon={X} onPress={() => void requestClose()}>
-            {mr['editor.cancel']}
+            {t('editor.cancel', lang)}
           </BigButton>
         </div>
         {draft ? (
           <div className="today-draft" data-preview="recording">
-            <Playback blob={draft.blob} seconds={draft.durationMs / 1000} label={mr['record.preview']} />
+            <Playback blob={draft.blob} seconds={draft.durationMs / 1000} label={t('record.preview', lang)} uiLang={lang} />
             <input
               className="field-input today-draft-label"
-              aria-label={mr['editor.name']}
+              aria-label={t('editor.name', lang)}
               value={draft.label}
               onChange={(event) => setDraft({ ...draft, label: event.target.value })}
             />
             <div className="today-card-actions">
-              <button type="button" className="today-icon save-take" onClick={() => void saveDraft()}>{mr['record.save']}</button>
-              <button type="button" className="today-icon" onClick={() => void recordNew()}>{mr['editor.rerecord']}</button>
+              <button type="button" className="today-icon save-take" onClick={() => void saveDraft()}>{t('record.save', lang)}</button>
+              <button type="button" className="today-icon" onClick={() => void recordNew()}>{t('editor.rerecord', lang)}</button>
             </div>
           </div>
         ) : recordingId === NEW_TAKE ? (
           <button type="button" className="today-hero" data-recording="live" disabled={recordingAt === null} onClick={() => void recorderRef.current?.stop()}>
-            थांबवा
+            {lang === 'en' ? 'Stop' : 'थांबवा'}
           </button>
         ) : (
           <button type="button" className="today-hero" disabled={recordingId !== null} onClick={() => void recordNew()}>
             <Mic aria-hidden size={26} />
-            {mr['today.record']}
+            {t('today.record', lang)}
           </button>
         )}
-        {recordingId === NEW_TAKE && <span role="status">{recordingAt === null ? 'मायक्रोफोन सुरू होत आहे…' : 'रेकॉर्डिंग सुरू आहे'}</span>}
-        <p className="today-privacy">{mr['today.privacy']}</p>
+        {recordingId === NEW_TAKE && <span role="status">{recordingAt === null ? t('mic.starting', lang) : (lang === 'en' ? 'Recording…' : 'रेकॉर्डिंग सुरू आहे')}</span>}
+        <p className="today-privacy">{t('today.privacy', lang)}</p>
         {error ? <p className="today-error" role="alert">{error}</p> : null}
         <ul className="today-cards">
           {cards.map((card) => (
@@ -359,7 +364,7 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
                   className="field-input"
                   value={editText}
                   autoFocus
-                  aria-label={mr['editor.name']}
+                  aria-label={t('editor.name', lang)}
                   onChange={(event) => setEditText(event.target.value)}
                   onBlur={() => {
                     setEditingId(null);
@@ -383,7 +388,7 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
                 <Button
                   className="today-icon"
                   isDisabled={Boolean(recordingId)}
-                  aria-label={`${mr['editor.delete']} ${card.text}`}
+                  aria-label={`${t('editor.delete', lang)} ${card.text}`}
                   onPress={() => {
                     void commitRename(card, '');
                   }}
@@ -395,17 +400,17 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
                     className="today-icon today-record"
                     data-recording="live"
                     isDisabled={recordingAt === null}
-                    aria-label={`थांबवा ${card.text}`}
+                    aria-label={`${lang === 'en' ? 'Stop' : 'थांबवा'} ${card.text}`}
                     onPress={() => {
                       void recorderRef.current?.stop();
                     }}
                   >
-                    <span>थांबवा</span>
+                    <span>{lang === 'en' ? 'Stop' : 'थांबवा'}</span>
                   </Button>
                 ) : preview?.id === card.id ? null : (
                   <Button
                     className="today-icon today-record"
-                    aria-label={`${mr['today.record']} ${card.text}`}
+                    aria-label={`${t('today.record', lang)} ${card.text}`}
                     isDisabled={recordingId !== null}
                     onPress={() => {
                       setPreview(null);
@@ -413,19 +418,22 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
                     }}
                   >
                     <Mic aria-hidden="true" size={22} />
-                    <span>{mr['today.record']}</span>
+                    <span>{t('today.record', lang)}</span>
                   </Button>
                 )}
                 {recordingId === card.id && <span role="status">
-                  {recordingAt === null ? 'मायक्रोफोन सुरू होत आहे…' : 'रेकॉर्डिंग सुरू आहे'}
+                  {recordingAt === null ? t('mic.starting', lang) : (lang === 'en' ? 'Recording…' : 'रेकॉर्डिंग सुरू आहे')}
                 </span>}
                 {recordingId === card.id && recordingAt !== null ? (
                   <span className="today-record-timer" role="timer">
-                    {(30 - secondsRemaining).toLocaleString('mr-IN-u-nu-deva')} / ३० सेकंद
+                    {lang === 'en'
+                      ? `${30 - secondsRemaining} / 30 s`
+                      : `${(30 - secondsRemaining).toLocaleString('mr-IN-u-nu-deva')} / ३० सेकंद`}
                   </span>
                 ) : null}
                 {preview?.id === card.id && preview.text === card.text ? (
                   <PreviewTake
+                    uiLang={lang}
                     blob={preview.blob}
                     durationMs={preview.durationMs}
                     onSave={() => {
@@ -435,7 +443,7 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
                           setPreview(null);
                           setError(null);
                         })
-                        .catch(() => setError(mr['record.failed']));
+                        .catch(() => setError(t('record.failed', lang)));
                     }}
                     onAgain={() => {
                       setPreview(null);
@@ -444,9 +452,9 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
                   />
                 ) : null}
                 {card.recordingReview === 'needs-review' ? (
-                  <p className="today-error" data-review="needs-review">{mr['record.review']}</p>
+                  <p className="today-error" data-review="needs-review">{t('record.review', lang)}</p>
                 ) : null}
-                {!recordingId && !preview && card.recording && recordingIsCurrent(card) ? <CardPreview card={card} onClear={() => void clearTodayRecording(card.id).then(() => setCards((current) => current.map((row) => (row.id === card.id ? { ...row, recording: undefined, recordingMime: undefined, recordingId: undefined, recordedText: undefined, recordingReview: undefined } : row))))} /> : null}
+                {!recordingId && !preview && card.recording && recordingIsCurrent(card) ? <CardPreview uiLang={lang} card={card} onClear={() => void clearTodayRecording(card.id).then(() => setCards((current) => current.map((row) => (row.id === card.id ? { ...row, recording: undefined, recordingMime: undefined, recordingId: undefined, recordedText: undefined, recordingReview: undefined } : row))))} /> : null}
               </div>
             </li>
           ))}
@@ -456,7 +464,7 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
   );
 }
 
-function Playback({ blob, label, seconds }: { blob: Blob; label: string; seconds?: number }) {
+function Playback({ blob, label, seconds, uiLang }: { blob: Blob; label: string; seconds?: number; uiLang: UiLang }) {
   const url = useBlobUrl(blob);
   const audio = useRef<HTMLAudioElement>(null);
   const [failed, setFailed] = useState(false);
@@ -466,15 +474,16 @@ function Playback({ blob, label, seconds }: { blob: Blob; label: string; seconds
     setFailed(true);
     setPlaying(false);
   }
+  const stopListen = uiLang === 'en' ? 'Stop playing' : 'ऐकणं थांबवा';
   return <>
-    <Button className="today-icon" aria-label={playing ? 'ऐकणं थांबवा' : label} isDisabled={!url || failed}
+    <Button className="today-icon" aria-label={playing ? stopListen : label} isDisabled={!url || failed}
       onPress={() => {
         const player = audio.current;
         if (!player || !url) return fail();
         if (!player.paused) player.pause();
         else void player.play().catch(fail);
       }}>
-      <Play aria-hidden size={20} />{playing ? 'ऐकणं थांबवा' : mr['record.preview']}
+      <Play aria-hidden size={20} />{playing ? stopListen : t('record.preview', uiLang)}
     </Button>
     {url && <audio ref={audio} src={url} preload="metadata" onError={fail}
       onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}
@@ -483,29 +492,33 @@ function Playback({ blob, label, seconds }: { blob: Blob; label: string; seconds
         const duration = Number.isFinite(currentTarget.duration) ? currentTarget.duration : seconds;
         if (duration && duration > 0) setFraction(currentTarget.currentTime / duration);
       }} />}
-    {playing && fraction > 0 && <progress aria-label="आवाज ऐकला" max={1} value={fraction} />}
-    {failed && <p role="alert" className="today-error">{mr['record.corrupt']}</p>}
+    {playing && fraction > 0 && <progress aria-label={uiLang === 'en' ? 'Playback progress' : 'आवाज ऐकला'} max={1} value={fraction} />}
+    {failed && <p role="alert" className="today-error">{t('record.corrupt', uiLang)}</p>}
   </>;
 }
 
-function CardPreview({ card, onClear }: { card: TodayCard; onClear: () => void }) {
+function CardPreview({ card, onClear, uiLang }: { card: TodayCard; onClear: () => void; uiLang: UiLang }) {
   return <>
-    {card.recording && <Playback blob={card.recording} label={`${mr['today.play']} ${card.text}`} />}
-    <Button className="today-icon" aria-label={`${mr['today.clear-voice']} ${card.text}`} onPress={onClear}>
+    {card.recording && <Playback uiLang={uiLang} blob={card.recording} label={`${t('today.play', uiLang)} ${card.text}`} />}
+    <Button className="today-icon" aria-label={`${t('today.clear-voice', uiLang)} ${card.text}`} onPress={onClear}>
       <X aria-hidden size={22} />
     </Button>
   </>;
 }
 
-function PreviewTake({ blob, durationMs, onSave, onAgain }: {
-  blob: Blob; durationMs: number; onSave: () => void; onAgain: () => void;
+function PreviewTake({ blob, durationMs, onSave, onAgain, uiLang }: {
+  blob: Blob; durationMs: number; onSave: () => void; onAgain: () => void; uiLang: UiLang;
 }) {
   return (
     <div className="today-card-actions" data-preview="recording">
-      <p role="status">रेकॉर्डिंग तयार · {(durationMs / 1000).toLocaleString('mr-IN-u-nu-deva', { maximumFractionDigits: 1 })} सेकंद</p>
-      <Playback blob={blob} seconds={durationMs / 1000} label={mr['record.preview']} />
-      <Button className="today-icon save-take" onPress={onSave}>{mr['record.save']}</Button>
-      <Button className="today-icon" onPress={onAgain}>{mr['editor.rerecord']}</Button>
+      <p role="status">
+        {uiLang === 'en'
+          ? `Recording ready · ${(durationMs / 1000).toFixed(1)} s`
+          : `रेकॉर्डिंग तयार · ${(durationMs / 1000).toLocaleString('mr-IN-u-nu-deva', { maximumFractionDigits: 1 })} सेकंद`}
+      </p>
+      <Playback uiLang={uiLang} blob={blob} seconds={durationMs / 1000} label={t('record.preview', uiLang)} />
+      <Button className="today-icon save-take" onPress={onSave}>{t('record.save', uiLang)}</Button>
+      <Button className="today-icon" onPress={onAgain}>{t('editor.rerecord', uiLang)}</Button>
     </div>
   );
 }

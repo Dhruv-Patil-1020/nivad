@@ -4,7 +4,7 @@ import { isVoiceMode } from '../../audio/input/micStream';
 import { traceStats, traceSummaryLine } from '../../domain/traceStats';
 import type { FilterStatus, MicPreset, ResponseMode } from '../../domain/types';
 import type { RunDiagnostics } from '../../domain/runTrace';
-import { mr } from '../../domain/strings.mr';
+import { t } from '../../domain/i18n';
 import { photosShown } from '../../domain/photos';
 import { yamnetRequired } from '../../domain/flow/filterAuthority';
 import { readRunOverride } from '../../domain/flow/testOverride';
@@ -13,7 +13,7 @@ import { listenWindowId, type VocalTag } from '../../domain/flow/vocalGate';
 import type { AnswerBackId, CategoryId } from '../../domain/types';
 import type { Event, FlowContext, FlowState, MicErrorReason } from '../../domain/flow/events';
 import { shouldForwardLongHa, useFlowRunner } from '../../hooks/useFlowRunner';
-import { useSettingsState } from '../../hooks/useSettings';
+import { useSettingsState, useUiLang } from '../../hooks/useSettings';
 import { useVocalSwitch } from '../../hooks/useVocalSwitch';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { answerBackRequest, listAnswerBacks } from '../../storage/answerBacks';
@@ -36,6 +36,7 @@ type CommunicateProps = {
 
 export function Communicate({ initialGuessId = null, initialCategoryId = null, onHome, onAddItem }: CommunicateProps) {
   const { settings, loaded: settingsLoaded } = useSettingsState();
+  const uiLang = useUiLang();
   const [modeNow, setModeNow] = useState<'touch' | 'partner' | null>(null);
   const [presetNow, setPresetNow] = useState<MicPreset | null>(null);
   const [micError, setMicError] = useState<MicErrorReason | null>(null);
@@ -75,6 +76,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     setReloadToken((token) => token + 1);
   }
 
+  const yamnetStatusRef = useRef('idle');
   const vocal = useVocalSwitch({
     enabled: settingsLoaded && isVoiceMode(mode),
     suspended: todayOpen,
@@ -83,6 +85,9 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     micPreset,
     canMonitorLockout: () => {
       const kind = flowRef.current.state.kind;
+      // While the noise model is still loading, voice cannot confirm. A loud
+      // room must not freeze the touch scan the loading line keeps available.
+      if (yamnetStatusRef.current === 'loading') return false;
       return kind === 'prompt' || kind === 'scan';
     },
     echoCancellation: !override.testTiming,
@@ -115,6 +120,7 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
     },
     onError: (reason) => setMicError(reason),
   });
+  yamnetStatusRef.current = vocal.judge.yamnetStatus;
   const filterStatus: FilterStatus =
     !isVoiceMode(mode) || settings.yamnetEnabled === false
       ? 'disabled'
@@ -217,8 +223,8 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
   if (!runner.ctx) {
     return (
       <div className="run" data-flow-state={flowStateName(runner.state)} data-audio-state={runner.audioState}>
-        <LiveRegion text={mr['prompt.what']} />
-        <header className="bed-top"><span>{mr.wordmark}</span><StopButton size="caregiver" onPress={runner.stop} /></header>
+        <LiveRegion text={t('prompt.what', uiLang)} />
+        <header className="bed-top"><span>{t('wordmark', uiLang)}</span><StopButton size="caregiver" uiLang={uiLang} onPress={runner.stop} /></header>
       </div>
     );
   }
@@ -238,6 +244,8 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
         state={runner.state}
         ctx={runner.ctx}
         resultLine={settings.resultLine}
+        personName={settings.personName}
+        uiLang={uiLang}
         audioState={runner.audioState}
         caption={runner.caption}
         showLayers={isVoiceMode(mode)}
@@ -271,13 +279,13 @@ export function Communicate({ initialGuessId = null, initialCategoryId = null, o
                   if (lockoutReason) runner.resumeFromLockout();
                 },
                 calibrating,
-                traceLine: traceSummaryLine(traceStats(traces)),
+                traceLine: traceSummaryLine(traceStats(traces), uiLang),
                 exportError: traceExportError,
                 onExportTraces: () => {
                   setTraceExportError(null);
                   void exportTracesJson()
                     .then((json) => downloadText('nivad-traces.json', json))
-                    .catch(() => setTraceExportError(mr['err.storage']));
+                    .catch(() => setTraceExportError(t('err.storage', uiLang)));
                 },
                 onCalibrate: () => {
                   setCalibrating(true);

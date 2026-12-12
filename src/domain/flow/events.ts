@@ -14,6 +14,7 @@ export type Option = {
   kind: OptionKind;
   id: string;
   labelMr: string;
+  labelEn?: string;
   clip: ClipRefs;
   photo?: PhotoRef;
   icon?: string;
@@ -177,4 +178,5 @@ export type FlowContext = {
   categories: FlowCategory[];
   promptClip: ClipRefs;
   promptLabel: string;
+  promptLabelEn?: string;
 };

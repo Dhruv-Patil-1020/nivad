@@ -107,6 +107,7 @@ async function seedFamily(): Promise<void> {
     resultLineCustomized: false,
     responseMode: 'touch',
     callBellVoiceHoldEnabled: false,
+    uiLang: 'mr',
   });
   await db.selections.put({
     id: 'kept-selection',
@@ -158,6 +159,7 @@ describe('backup', () => {
       personName: 'आई',
       responseMode: 'touch',
       callBellVoiceHoldEnabled: false,
+      uiLang: 'mr',
     });
     expect(await db.selections.get('kept-selection')).toBeTruthy();
   });
@@ -214,6 +216,7 @@ describe('backup', () => {
     expect(settings.callBellVoiceHoldEnabled).toBe(false);
     expect(settings.callBellLongPressOnly).toBe(false);
     expect(settings.personName).toBe('आई');
+    expect(settings.uiLang).toBe('mr');
   });
 
   it('rejects duplicate ids and corrupt settings before opening a write', async () => {

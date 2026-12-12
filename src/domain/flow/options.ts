@@ -1,8 +1,10 @@
 import { categoryById, orderedDomainCategories, type CategoryDefinition } from '../categories';
 import { clampCycles } from '../cycles';
 import { displayCategory, displayOrder, isListedItem } from '../domains';
+import { displayDecisionChoice, displayItemLabel } from '../i18n';
 import { blobWithMime, recordingIsCurrent } from '../recordingBind';
 import { paginate, rankItems } from '../ranking';
+import { en } from '../strings.en';
 import { mr, type MarathiKey } from '../strings.mr';
 import type { CategoryId, DailyDecision, Item, PriorityLayout, ResponseMode, Selection, TodayCard } from '../types';
 import type { ClipRefs, FlowCategory, FlowContext, Option } from './events';
@@ -22,6 +24,7 @@ export function elseOption(): Option {
     kind: 'else',
     id: ELSE_ID,
     labelMr: mr['cat.else'],
+    labelEn: en['cat.else'],
     clip: { seedClipKey: 'cat.else' },
     icon: 'Ellipsis',
   };
@@ -32,6 +35,7 @@ export function backOption(categoryId: CategoryId): Option {
     kind: 'back',
     id: BACK_ID,
     labelMr: mr['nav.back'],
+    labelEn: en['nav.back'],
     clip: { seedClipKey: 'nav.back' },
     icon: 'ArrowLeft',
     categoryId,
@@ -43,6 +47,7 @@ export function callBellOption(): Option {
     kind: 'call-bell',
     id: CALL_BELL_ID,
     labelMr: mr['cat.urgent'],
+    labelEn: en['cat.urgent'],
     clip: { seedClipKey: 'cat.urgent' },
     icon: 'Bell',
     categoryId: 'urgent',
@@ -54,6 +59,7 @@ function categoryOption(category: ReturnType<typeof categoryById>): Option {
     kind: 'category',
     id: category.id,
     labelMr: category.labelMr,
+    labelEn: category.labelEn,
     clip: category.clipKey
       ? { seedClipKey: category.clipKey }
       : category.voiced
@@ -83,6 +89,7 @@ function itemOption(item: Item, resultClipKey: MarathiKey): Option {
     kind: 'item',
     id: item.id,
     labelMr: item.labelMr,
+    labelEn: displayItemLabel(item, 'en'),
     clip,
     icon: item.icon,
     categoryId: item.categoryId,
@@ -141,7 +148,7 @@ function cardOption(card: FlowCard, categoryId: CategoryId, resultClipKey: Marat
 function emptyCategoryPage(categoryId: CategoryId): Option[][] {
   const back = backOption(categoryId);
   return [[
-    { ...back, labelMr: mr['confirm.back'] },
+    { ...back, labelMr: mr['confirm.back'], labelEn: en['confirm.back'] },
     elseOption(),
   ]];
 }
@@ -154,6 +161,7 @@ function essentialOption(
   items: readonly Item[],
   seedClipKey: string,
   labelMr: string,
+  labelEn: string,
   categoryId: CategoryId,
   icon: string,
   resultClipKey: MarathiKey,
@@ -165,6 +173,7 @@ function essentialOption(
     kind: 'item',
     id: fallbackId,
     labelMr,
+    labelEn,
     clip: { seedClipKey },
     icon,
     categoryId,
@@ -182,6 +191,7 @@ export function badDayFamilyOption(): Option {
     kind: 'item',
     id: 'bad-day.family',
     labelMr: mr['badDay.family'],
+    labelEn: en['badDay.family'],
     clip: {},
     icon: 'Users',
     categoryId: 'person',
@@ -221,8 +231,8 @@ function storyTopicPages(
 
 function badDayOptions(items: readonly Item[]): Option[] {
   return [
-    essentialOption(items, 'seed.food.water', mr['seed.food.water'], 'needs', 'GlassWater', 'clip.want', 'bad-day.water'),
-    essentialOption(items, 'seed.body.bathroom', mr['seed.body.bathroom'], 'body', 'Bath', 'clip.say', 'bad-day.bathroom'),
+    essentialOption(items, 'seed.food.water', mr['seed.food.water'], en['seed.food.water'], 'needs', 'GlassWater', 'clip.want', 'bad-day.water'),
+    essentialOption(items, 'seed.body.bathroom', mr['seed.body.bathroom'], en['seed.body.bathroom'], 'body', 'Bath', 'clip.say', 'bad-day.bathroom'),
   ];
 }
 
@@ -272,6 +282,7 @@ function decisionPages(decision: DailyDecision): Option[][] {
       kind: 'item',
       id: choice.id,
       labelMr: choice.text,
+      labelEn: displayDecisionChoice(choice, 'en'),
       clip,
       icon: 'Sun',
       categoryId: 'decision',
@@ -285,6 +296,7 @@ function decisionPages(decision: DailyDecision): Option[][] {
       ...elseOption(),
       id: 'decision.none',
       labelMr: mr['decision.none'],
+      labelEn: en['decision.none'],
       clip: { seedClipKey: 'decision.none' },
     },
   ]];
@@ -365,6 +377,7 @@ export function buildFlowContext(input: {
     categories: built,
     promptClip,
     promptLabel: mr['prompt.what'],
+    promptLabelEn: en['prompt.what'],
     ...(badDayMode ? { unvoiced: [badDayFamilyOption()] } : {}),
   };
 }

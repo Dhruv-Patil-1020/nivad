@@ -9,8 +9,9 @@ import {
   TextField,
 } from 'react-aria-components';
 import { isCategoryId, itemCategories } from '../../domain/categories';
-import { mr } from '../../domain/strings.mr';
-import type { CategoryId } from '../../domain/types';
+import { t } from '../../domain/i18n';
+import type { CategoryId, UiLang } from '../../domain/types';
+import { useUiLang } from '../../hooks/useSettings';
 import { iconFor } from '../icons';
 import { BigButton } from './BigButton';
 import { PhotoPicker } from './PhotoPicker';
@@ -34,9 +35,12 @@ type ItemFormProps = {
   onSubmit: (values: ItemFormValues) => void;
   onCancel: () => void;
   onDelete?: () => void;
+  uiLang?: UiLang;
 };
 
-export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProps) {
+export function ItemForm({ initial, onSubmit, onCancel, onDelete, uiLang }: ItemFormProps) {
+  const activeLang = useUiLang();
+  const lang = uiLang ?? activeLang;
   const [labelMr, setLabelMr] = useState(initial?.labelMr ?? '');
   const [labelEn, setLabelEn] = useState(initial?.labelEn ?? '');
   const [categoryId, setCategoryId] = useState<CategoryId>(
@@ -69,8 +73,9 @@ export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProp
       }}
     >
       <section className="flex flex-col gap-3">
-        <h2 className="text-heading">{mr['editor.photo']}</h2>
+        <h2 className="text-heading">{t('editor.photo', lang)}</h2>
         <PhotoPicker
+          uiLang={lang}
           photo={photo}
           seedPhotoUrl={initial?.seedPhotoUrl}
           onPhoto={(next) => {
@@ -88,21 +93,21 @@ export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProp
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-heading">{mr['editor.name']}</h2>
+        <h2 className="text-heading">{t('editor.name', lang)}</h2>
         <TextField
           isRequired
           value={labelMr}
           onChange={setLabelMr}
-          validate={(value) => (value.trim() ? null : mr['editor.name-required'])}
+          validate={(value) => (value.trim() ? null : t('editor.name-required', lang))}
           className="flex flex-col gap-2"
         >
-          <Label className="text-body-lg font-[700]">{mr['editor.name-mr']}</Label>
+          <Label className="text-body-lg font-[700]">{t('editor.name-mr', lang)}</Label>
           <Input className="field-input" />
           <FieldError className="text-body text-danger" />
         </TextField>
         <TextField value={labelEn} onChange={setLabelEn} className="flex flex-col gap-2">
           <Label lang="en" className="text-body-lg font-[700]">
-            {mr['editor.name-en']}
+            {t('editor.name-en', lang)}
           </Label>
           <Input lang="en" className="field-input" />
         </TextField>
@@ -116,13 +121,13 @@ export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProp
           }}
           className="flex flex-col gap-3"
         >
-          <Label className="text-heading">{mr['editor.category']}</Label>
+          <Label className="text-heading">{t('editor.category', lang)}</Label>
           {itemCategories.map((category) => {
             const Icon = iconFor(category.icon);
             return (
               <Radio key={category.id} value={category.id} className="option-radio">
                 <Icon aria-hidden="true" absoluteStrokeWidth size={28} strokeWidth={2} className="shrink-0 text-primary" />
-                <span className="text-body-lg font-[700]">{category.labelMr}</span>
+                <span className="text-body-lg font-[700]">{lang === 'en' ? category.labelEn : category.labelMr}</span>
               </Radio>
             );
           })}
@@ -130,8 +135,9 @@ export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProp
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-heading">{mr['editor.voice']}</h2>
+        <h2 className="text-heading">{t('editor.voice', lang)}</h2>
         <VoiceRecorder
+          uiLang={lang}
           recording={recording}
           recordingMime={recordingMime}
           onChange={(next) => {
@@ -143,14 +149,14 @@ export function ItemForm({ initial, onSubmit, onCancel, onDelete }: ItemFormProp
 
       <div className="flex flex-wrap gap-3 pb-8">
         <BigButton type="submit" isDisabled={pending}>
-          {mr['editor.save']}
+          {t('editor.save', lang)}
         </BigButton>
         <BigButton variant="secondary" onPress={onCancel}>
-          {mr['editor.cancel']}
+          {t('editor.cancel', lang)}
         </BigButton>
         {onDelete ? (
           <BigButton variant="secondary" onPress={onDelete}>
-            {mr['editor.delete']}
+            {t('editor.delete', lang)}
           </BigButton>
         ) : null}
       </div>

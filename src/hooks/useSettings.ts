@@ -1,9 +1,12 @@
+import { createContext, useContext } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { Settings } from '../domain/types';
+import type { Settings, UiLang } from '../domain/types';
 import { db } from '../storage/db';
 import { defaultSettings, mergeSettings } from '../storage/settings';
 
 export type SettingsState = { settings: Settings; loaded: boolean };
+
+export const UiLangContext = createContext<UiLang | null>(null);
 
 /**
  * `loaded` stays false until IndexedDB has answered, so callers can avoid
@@ -19,4 +22,10 @@ export function useSettingsState(): SettingsState {
 
 export function useSettings(): Settings {
   return useSettingsState().settings;
+}
+
+export function useUiLang(): UiLang {
+  const fromContext = useContext(UiLangContext);
+  const { settings } = useSettingsState();
+  return fromContext ?? settings.uiLang;
 }

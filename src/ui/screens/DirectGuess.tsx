@@ -5,11 +5,11 @@ import { unlockAudio } from '../../audio/output/player';
 import { displayCategory, displayOrder, domainOrder, isListedItem } from '../../domain/domains';
 import { photosShown } from '../../domain/photos';
 import { readRunOverride } from '../../domain/flow/testOverride';
-import { mr } from '../../domain/strings.mr';
-import type { Item } from '../../domain/types';
+import { displayItemLabel, t } from '../../domain/i18n';
+import type { Item, UiLang } from '../../domain/types';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
 import { useInventory } from '../../hooks/useInventory';
-import { useSettings } from '../../hooks/useSettings';
+import { useSettings, useUiLang } from '../../hooks/useSettings';
 import { resolveResponseMode } from '../../storage/sessionMode';
 import { AppShell } from '../components/AppShell';
 import { ScreenBackBar } from '../components/ScreenBackBar';
@@ -26,6 +26,7 @@ type DirectGuessProps = {
 
 export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
   const settings = useSettings();
+  const uiLang: UiLang = useUiLang();
   const { items = [] } = useInventory();
   const [query, setQuery] = useState('');
   const needle = query.trim();
@@ -47,11 +48,11 @@ export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
   }, [items, needle, settings.priorityLayout]);
 
   return (
-    <AppShell personName={settings.personName} announcement={mr['nav.guess']}>
-      <ScreenBackBar title={mr['nav.guess']} onBack={onBack} />
+    <AppShell personName={settings.personName} announcement={t('nav.guess', uiLang)} uiLang={uiLang}>
+      <ScreenBackBar title={t('nav.guess', uiLang)} onBack={onBack} uiLang={uiLang} />
       <div className="flex flex-col gap-4 pb-6">
         <TextField value={query} onChange={setQuery} className="flex flex-col gap-2">
-          <Label className="text-body font-[600]">{mr['guess.filter']}</Label>
+          <Label className="text-body font-[600]">{t('guess.filter', uiLang)}</Label>
           <Input className="field-input" />
         </TextField>
         <div className="flex flex-col gap-3 pb-8">
@@ -59,6 +60,7 @@ export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
             <GuessButton
               key={item.id}
               item={item}
+              uiLang={uiLang}
               showPhoto={photosShown(settings)}
               onPress={() => {
                 unlockAudio();
@@ -69,14 +71,14 @@ export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
               }}
             />
           ))}
-          {items.length > 0 && filtered.length === 0 ? <p className="text-body">{mr['guess.miss']}</p> : null}
+          {items.length > 0 && filtered.length === 0 ? <p className="text-body">{t('guess.miss', uiLang)}</p> : null}
         </div>
       </div>
     </AppShell>
   );
 }
 
-function GuessButton({ item, onPress, showPhoto }: { item: Item; onPress: () => void; showPhoto: boolean }) {
+function GuessButton({ item, onPress, showPhoto, uiLang }: { item: Item; onPress: () => void; showPhoto: boolean; uiLang: UiLang }) {
   const blobUrl = useBlobUrl(item.photo);
   const src = blobUrl ?? (item.seedPhotoUrl ? resolvePublicPath(item.seedPhotoUrl) : undefined);
   const art = itemArt(item.labelMr);
@@ -89,7 +91,7 @@ function GuessButton({ item, onPress, showPhoto }: { item: Item; onPress: () => 
       ) : art ? <Illustration file={art} /> : (
         icon
       )}
-      {item.labelMr}
+      {displayItemLabel(item, uiLang)}
     </BigButton>
   );
 }

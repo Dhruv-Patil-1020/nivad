@@ -36,6 +36,7 @@ describe('settings', () => {
       personalCheckEnabled: false,
       noiseSuppression: true,
       micPreset: 'quiet_room',
+      uiLang: 'mr',
       yamnetEnabled: true,
     });
   });
@@ -117,5 +118,13 @@ describe('settings', () => {
     expect((await getSettings()).micPreset).toBe('close_mic');
     await db.settings.put({ ...defaultSettings, micPreset: 'unknown' as never });
     expect((await getSettings()).micPreset).toBe('quiet_room');
+  });
+
+  it('persists English and falls back invalid uiLang values to Marathi', async () => {
+    expect((await getSettings()).uiLang).toBe('mr');
+    await updateSettings({ uiLang: 'en' });
+    expect((await getSettings()).uiLang).toBe('en');
+    await db.settings.put({ ...defaultSettings, uiLang: 'fr' as never });
+    expect((await getSettings()).uiLang).toBe('mr');
   });
 });

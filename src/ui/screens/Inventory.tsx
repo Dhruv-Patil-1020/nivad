@@ -4,12 +4,13 @@ import { Button } from 'react-aria-components';
 import { clipUrlFor } from '../../audio/clips';
 import { orderedDomainCategories } from '../../domain/categories';
 import { displayCategory, displayOrder, isListedItem } from '../../domain/domains';
+import { displayItemLabel, t } from '../../domain/i18n';
 import { mr } from '../../domain/strings.mr';
-import type { Item } from '../../domain/types';
+import type { Item, UiLang } from '../../domain/types';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
 import { useInventory } from '../../hooks/useInventory';
 import { moveItem } from '../../storage/items';
-import { useSettings } from '../../hooks/useSettings';
+import { useSettings, useUiLang } from '../../hooks/useSettings';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
 import { EmptyState } from '../components/EmptyState';
@@ -28,6 +29,7 @@ type InventoryProps = {
 
 export function Inventory({ onBack, onAdd, onEdit }: InventoryProps) {
   const settings = useSettings();
+  const uiLang: UiLang = useUiLang();
   const { items, error } = useInventory();
   const audioRef = useRef<HTMLAudioElement>(null);
   const urlRef = useRef<string | null>(null);
@@ -58,40 +60,42 @@ export function Inventory({ onBack, onAdd, onEdit }: InventoryProps) {
     .filter((group) => group.rows.length > 0);
 
   return (
-    <AppShell personName={settings.personName} announcement={mr['inventory.title']}>
+    <AppShell personName={settings.personName} announcement={t('inventory.title', uiLang)} uiLang={uiLang}>
       <ScreenBackBar
-        title={mr['inventory.title']}
+        title={t('inventory.title', uiLang)}
         onBack={onBack}
+        uiLang={uiLang}
         extra={
           items && items.length > 0 ? (
             <BigButton className="min-h-14" onPress={onAdd}>
-              {mr['else.add-float']}
+              {t('else.add-float', uiLang)}
             </BigButton>
           ) : null
         }
       />
       <div className="flex flex-col gap-4 pb-6">
         {error ? (
-          <ErrorBanner message={error} nextStep={mr['inventory.empty']} />
+          <ErrorBanner message={error} nextStep={t('inventory.empty', uiLang)} />
         ) : null}
         {items && items.length === 0 ? (
           <EmptyState
-            title={mr['inventory.title']}
+            title={t('inventory.title', uiLang)}
             action={
               <BigButton icon={Plus} onPress={onAdd}>
-                {mr['inventory.empty']}
+                {t('inventory.empty', uiLang)}
               </BigButton>
             }
           />
         ) : null}
         {grouped.map((group) => (
           <section key={group.category.id} className="flex flex-col gap-1">
-            <h2 className="text-heading font-[700]">{group.category.labelMr}</h2>
+            <h2 className="text-heading font-[700]">{uiLang === 'en' ? group.category.labelEn : group.category.labelMr}</h2>
             <ul>
               {group.rows.map((item, index) => (
                 <ItemRow
                   key={item.id}
                   item={item}
+                  uiLang={uiLang}
                   fallbackIcon={group.category.icon}
                   canMoveUp={index > 0}
                   canMoveDown={index < group.rows.length - 1}
@@ -112,11 +116,11 @@ export function Inventory({ onBack, onAdd, onEdit }: InventoryProps) {
   );
 }
 
-function voiceBadge(item: Item): string {
-  if (item.recordingReview === 'needs-review') return mr['record.review'];
-  if (item.recording && item.recording.size > 0) return mr['voice.family'];
-  if (item.seedClipKey && mr[item.seedClipKey as keyof typeof mr] === item.labelMr && clipUrlFor(item.seedClipKey)) return mr['voice.computer'];
-  return mr['badge.no-voice'];
+function voiceBadge(item: Item, lang: UiLang): string {
+  if (item.recordingReview === 'needs-review') return t('record.review', lang);
+  if (item.recording && item.recording.size > 0) return t('voice.family', lang);
+  if (item.seedClipKey && mr[item.seedClipKey as keyof typeof mr] === item.labelMr && clipUrlFor(item.seedClipKey)) return t('voice.computer', lang);
+  return t('badge.no-voice', lang);
 }
 
 function ItemThumb({ item, fallbackIcon }: { item: Item; fallbackIcon: string }) {
@@ -135,6 +139,7 @@ function ItemThumb({ item, fallbackIcon }: { item: Item; fallbackIcon: string })
 
 function ItemRow({
   item,
+  uiLang,
   fallbackIcon,
   canMoveUp,
   canMoveDown,
@@ -144,6 +149,7 @@ function ItemRow({
   onPlay,
 }: {
   item: Item;
+  uiLang: UiLang;
   fallbackIcon: string;
   canMoveUp: boolean;
   canMoveDown: boolean;
@@ -152,16 +158,17 @@ function ItemRow({
   onEdit: () => void;
   onPlay: () => void;
 }) {
+  const shownLabel = displayItemLabel(item, uiLang);
   return (
     <li className="item-card inventory-row">
       <ItemThumb item={item} fallbackIcon={fallbackIcon} />
       <div className="min-w-0">
-        <p className="text-body-lg font-[700] break-words">{item.labelMr}</p>
-        <p className="text-caption text-ink-muted">{voiceBadge(item)}</p>
+        <p className="text-body-lg font-[700] break-words">{shownLabel}</p>
+        <p className="text-caption text-ink-muted">{voiceBadge(item, uiLang)}</p>
       </div>
       <div className="inventory-moves">
         <Button
-          aria-label={mr['inventory.move-up']}
+          aria-label={t('inventory.move-up', uiLang)}
           className="icon-button reorder-button"
           isDisabled={!canMoveUp}
           onPress={onMoveUp}
@@ -169,7 +176,7 @@ function ItemRow({
           <span aria-hidden="true">↑</span>
         </Button>
         <Button
-          aria-label={mr['inventory.move-down']}
+          aria-label={t('inventory.move-down', uiLang)}
           className="icon-button reorder-button"
           isDisabled={!canMoveDown}
           onPress={onMoveDown}
@@ -180,12 +187,12 @@ function ItemRow({
       <div className="inventory-actions">
         {item.recording && item.recordingReview !== 'needs-review' ? (
           <Button
-            aria-label={`${mr['inventory.play']} ${item.labelMr}`}
+            aria-label={`${t('inventory.play', uiLang)} ${shownLabel}`}
             className="icon-button icon-button-primary"
             onPress={onPlay}
           >
             <Volume2 aria-hidden="true" absoluteStrokeWidth size={22} strokeWidth={2} />
-            <span>{mr['editor.play']}</span>
+            <span>{t('editor.play', uiLang)}</span>
           </Button>
         ) : (
           <span className="inline-flex size-14 shrink-0 items-center justify-center text-ink-muted" aria-hidden="true">
@@ -193,12 +200,12 @@ function ItemRow({
           </span>
         )}
         <Button
-          aria-label={`${mr['inventory.edit']} ${item.labelMr}`}
+          aria-label={`${t('inventory.edit', uiLang)} ${shownLabel}`}
           className="icon-button"
           onPress={onEdit}
         >
           <Pencil aria-hidden="true" absoluteStrokeWidth size={22} strokeWidth={2} />
-          <span>{mr['inventory.edit']}</span>
+          <span>{t('inventory.edit', uiLang)}</span>
         </Button>
       </div>
     </li>

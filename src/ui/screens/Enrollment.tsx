@@ -5,8 +5,9 @@ import { LevelFramer } from '../../audio/input/levelFramer';
 import { closeSwitchSession, openSwitchSession, type MicSession } from '../../audio/input/micSession';
 import { acquireMic, MicStreamError, releaseStream } from '../../audio/input/micStream';
 import { extractPeakCenteredSlice, PcmCapture, SLICE_SAMPLES } from '../../audio/input/pcmCapture';
-import { mr } from '../../domain/strings.mr';
-import { useSettings } from '../../hooks/useSettings';
+import { displayMappedText, t } from '../../domain/i18n';
+import type { UiLang } from '../../domain/types';
+import { useSettings, useUiLang } from '../../hooks/useSettings';
 import {
   appendEnrollmentTake,
   clearEnrollment,
@@ -32,6 +33,7 @@ type Phase = 'intro' | 'quiet' | 'takes' | 'review';
 
 export function Enrollment({ onDone, onTapMode }: EnrollmentProps) {
   const settings = useSettings();
+  const uiLang: UiLang = useUiLang();
   const record = useLiveQuery(() => getEnrollment(), []);
   const count = enrollmentCount(record ?? null);
   const [phase, setPhase] = useState<Phase>('intro');
@@ -142,7 +144,7 @@ export function Enrollment({ onDone, onTapMode }: EnrollmentProps) {
       closeSwitchSession(session);
       if (sessionRef.current === session) sessionRef.current = null;
       setPhase(count >= 5 ? 'review' : 'intro');
-      setError(caught instanceof MicStreamError ? caught.marathi : mr['err.mic-busy']);
+      setError(displayMappedText(caught instanceof MicStreamError ? caught.marathi : t('err.mic-busy', uiLang), uiLang));
     }
   }
 
@@ -180,17 +182,17 @@ export function Enrollment({ onDone, onTapMode }: EnrollmentProps) {
   const showAdd = !listening && count >= 5 && count < MAX_ENROLLMENT_TAKES;
 
   return (
-    <AppShell personName={settings.personName} announcement={phase === 'quiet' ? mr['cal.quiet'] : mr['enroll.title']}>
-      <ScreenBackBar title={mr['enroll.title']} onBack={onDone} />
+    <AppShell personName={settings.personName} announcement={phase === 'quiet' ? t('cal.quiet', uiLang) : t('enroll.title', uiLang)} uiLang={uiLang}>
+      <ScreenBackBar title={t('enroll.title', uiLang)} onBack={onDone} uiLang={uiLang} />
       <div className="enroll-screen support-card mb-6 flex flex-col gap-5">
         <p className="enroll-count" data-enrollment-count={count}>
           {count}/20
         </p>
-        {phase === 'quiet' ? <p className="text-title font-[700]">{mr['cal.quiet']} · {secondsLeft}</p> : null}
-        {phase === 'takes' ? <p className="text-body-lg">{mr['enroll.say']} · {count}/{goal}</p> : null}
-        {listening ? <MicMeter db={db} threshold={threshold} /> : null}
+        {phase === 'quiet' ? <p className="text-title font-[700]">{t('cal.quiet', uiLang)} · {secondsLeft}</p> : null}
+        {phase === 'takes' ? <p className="text-body-lg">{t('enroll.say', uiLang)} · {count}/{goal}</p> : null}
+        {listening ? <MicMeter db={db} threshold={threshold} uiLang={uiLang} /> : null}
         {showStart ? (
-          <BigButton onPress={() => startListening(false)}>{mr['enroll.start']}</BigButton>
+          <BigButton onPress={() => startListening(false)}>{t('enroll.start', uiLang)}</BigButton>
         ) : null}
         {showAdd ? (
           <BigButton
@@ -202,16 +204,16 @@ export function Enrollment({ onDone, onTapMode }: EnrollmentProps) {
               startListening(floorReady.current || Boolean(settings.calibration));
             }}
           >
-            {mr['enroll.add5']}
+            {t('enroll.add5', uiLang)}
           </BigButton>
         ) : null}
         {count > 0 && !listening ? (
           <BigButton variant="secondary" onPress={() => void deleteLastEnrollmentTake()}>
-            {mr['enroll.deleteLast']}
+            {t('enroll.deleteLast', uiLang)}
           </BigButton>
         ) : null}
         {count >= 5 && !listening ? (
-          <BigButton onPress={onDone}>{mr['enroll.done']}</BigButton>
+          <BigButton onPress={onDone}>{t('enroll.done', uiLang)}</BigButton>
         ) : null}
         {count > 0 && !listening ? (
           <BigButton
@@ -222,7 +224,7 @@ export function Enrollment({ onDone, onTapMode }: EnrollmentProps) {
               void clearEnrollment();
             }}
           >
-            {mr['enroll.clear']}
+            {t('enroll.clear', uiLang)}
           </BigButton>
         ) : null}
         {error ? (
@@ -231,7 +233,7 @@ export function Enrollment({ onDone, onTapMode }: EnrollmentProps) {
           </p>
         ) : null}
         <BigButton variant="secondary" onPress={tapEscape}>
-          {mr['enroll.tap']}
+          {t('enroll.tap', uiLang)}
         </BigButton>
       </div>
     </AppShell>

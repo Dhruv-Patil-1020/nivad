@@ -13,10 +13,10 @@ import {
 } from 'react-aria-components';
 import { isListedItem } from '../../domain/domains';
 import { secondsLabel } from '../../domain/format';
+import { displayItemLabel, t } from '../../domain/i18n';
 import { defaultResultLine, resultLineForRename } from '../../domain/resultLine';
-import { mr } from '../../domain/strings.mr';
-import type { PhotoSize, ResponseMode } from '../../domain/types';
-import { useSettings } from '../../hooks/useSettings';
+import type { PhotoSize, ResponseMode, UiLang } from '../../domain/types';
+import { useSettings, useUiLang } from '../../hooks/useSettings';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { clearAnswerRecording, listAnswerBacks, saveAnswerRecording } from '../../storage/answerBacks';
 import { listItems, resetDemoData } from '../../storage/items';
@@ -38,24 +38,31 @@ type SettingsProps = {
 
 const modes: ResponseMode[] = ['partner', 'touch', 'voice-caregiver-confirm'];
 
-const modeTitle: Record<ResponseMode, string> = {
-  voice: mr['mode.voice'],
-  'voice-caregiver-confirm': mr['mode.voice-care'],
-  touch: mr['mode.touch'],
-  caregiver: mr['mode.caregiver'],
-  partner: mr['mode.partner'],
-};
+function modeTitles(lang: UiLang): Record<ResponseMode, string> {
+  return {
+    voice: t('mode.voice', lang),
+    'voice-caregiver-confirm': t('mode.voice-care', lang),
+    touch: t('mode.touch', lang),
+    caregiver: t('mode.caregiver', lang),
+    partner: t('mode.partner', lang),
+  };
+}
 
-const modeExplain: Record<ResponseMode, string> = {
-  voice: mr['mode.explain.voice'],
-  'voice-caregiver-confirm': `${mr['mode.explain.voice-care']} ${mr['mode.experimental']}`,
-  touch: mr['mode.explain.touch'],
-  caregiver: mr['mode.explain.caregiver'],
-  partner: mr['mode.explain.partner'],
-};
+function modeExplains(lang: UiLang): Record<ResponseMode, string> {
+  return {
+    voice: t('mode.explain.voice', lang),
+    'voice-caregiver-confirm': `${t('mode.explain.voice-care', lang)} ${t('mode.experimental', lang)}`,
+    touch: t('mode.explain.touch', lang),
+    caregiver: t('mode.explain.caregiver', lang),
+    partner: t('mode.explain.partner', lang),
+  };
+}
 
 export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps) {
   const settings = useSettings();
+  const uiLang: UiLang = useUiLang();
+  const modeTitle = modeTitles(uiLang);
+  const modeExplain = modeExplains(uiLang);
   const answerBacks = useLiveQuery(() => listAnswerBacks(), []) ?? [];
   const library = useLiveQuery(() => listItems(), []) ?? [];
   const [draft, setDraft] = useState<string | null>(null);
@@ -71,7 +78,7 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
   async function saveName() {
     const personName = name.trim();
     if (!personName) {
-      setError(mr['editor.name-required']);
+      setError(t('editor.name-required', uiLang));
       return;
     }
     const line = resultLine.trim() || defaultResultLine(personName);
@@ -82,7 +89,7 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
       setDraft(null);
       setLineDraft(null);
     } catch {
-      setError(mr['err.storage']);
+      setError(t('err.storage', uiLang));
     }
   }
 
@@ -91,7 +98,7 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
     try {
       await resetDemoData();
     } catch {
-      setError(mr['err.storage']);
+      setError(t('err.storage', uiLang));
     }
   }
 
@@ -99,33 +106,33 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
     try {
       await updateSettings(next);
     } catch {
-      setError(mr['err.storage']);
+      setError(t('err.storage', uiLang));
     }
   }
 
   return (
-    <AppShell personName={settings.personName} announcement={mr['nav.settings']}>
-      <ScreenBackBar title={mr['nav.settings']} onBack={onBack} />
+    <AppShell personName={settings.personName} announcement={t('nav.settings', uiLang)} uiLang={uiLang}>
+      <ScreenBackBar title={t('nav.settings', uiLang)} onBack={onBack} uiLang={uiLang} />
       <div className="flex flex-col gap-6 pb-6">
         {error ? (
-          <ErrorBanner message={error} nextStep={mr['editor.save']} />
+          <ErrorBanner message={error} nextStep={t('editor.save', uiLang)} />
         ) : null}
         <section className="support-card settings-group">
           <TextField value={name} onChange={setDraft} className="flex flex-col gap-2">
-            <Label className="text-body-lg font-[700]">{mr['settings.person']}</Label>
+            <Label className="text-body-lg font-[700]">{t('settings.person', uiLang)}</Label>
             <Input className="field-input" />
           </TextField>
           <TextField value={resultLine} onChange={setLineDraft} className="flex flex-col gap-2">
-            <Label className="text-body-lg font-[700]">{mr['settings.result-label']}</Label>
-            <span className="text-caption text-ink-muted">{mr['settings.result-hint']}</span>
+            <Label className="text-body-lg font-[700]">{t('settings.result-label', uiLang)}</Label>
+            <span className="text-caption text-ink-muted">{t('settings.result-hint', uiLang)}</span>
             <Input className="field-input" />
           </TextField>
-          <BigButton onPress={() => void saveName()}>{mr['editor.save']}</BigButton>
+          <BigButton onPress={() => void saveName()}>{t('editor.save', uiLang)}</BigButton>
         </section>
         <section className="support-card settings-group">
-          <h3 className="text-heading">{mr['settings.mode']}</h3>
+          <h3 className="text-heading">{t('settings.mode', uiLang)}</h3>
           <RadioGroup
-            aria-label={mr['settings.mode']}
+            aria-label={t('settings.mode', uiLang)}
             value={settings.responseMode}
             onChange={(value) => {
               setSessionTouch(false);
@@ -144,9 +151,9 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
               </Radio>
             ))}
           </RadioGroup>
-          <h3 className="text-heading">{mr['layout.heading']}</h3>
+          <h3 className="text-heading">{t('layout.heading', uiLang)}</h3>
           <RadioGroup
-            aria-label={mr['layout.heading']}
+            aria-label={t('layout.heading', uiLang)}
             value={settings.priorityLayout}
             onChange={(value) => {
               void patch({ priorityLayout: value === 'needs' ? 'needs' : 'preferences' });
@@ -154,14 +161,14 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
             className="flex flex-col gap-3"
           >
             <Radio value="preferences" className="option-radio option-radio-stack">
-              <span className="text-body-lg font-[700]">{mr['layout.preferences']}</span>
+              <span className="text-body-lg font-[700]">{t('layout.preferences', uiLang)}</span>
             </Radio>
             <Radio value="needs" className="option-radio option-radio-stack">
-              <span className="text-body-lg font-[700]">{mr['layout.needs']}</span>
+              <span className="text-body-lg font-[700]">{t('layout.needs', uiLang)}</span>
             </Radio>
           </RadioGroup>
-          <h3 className="text-heading">{mr['favorites.heading']}</h3>
-          <p className="text-caption text-ink-muted">{mr['favorites.hint']}</p>
+          <h3 className="text-heading">{t('favorites.heading', uiLang)}</h3>
+          <p className="text-caption text-ink-muted">{t('favorites.hint', uiLang)}</p>
           <div className="flex flex-col gap-2">
             {library.filter((item) => !item.archived && isListedItem(item)).map((item) => {
               const pinned = settings.favoriteIds.includes(item.id);
@@ -178,15 +185,15 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
                     void patch({ favoriteIds: next });
                   }}
                 >
-                  {item.labelMr}
+                  {displayItemLabel(item, uiLang)}
                 </button>
               );
             })}
           </div>
           {settings.responseMode.startsWith('voice') && <>
-          <h3 className="text-heading">{mr['settings.micPreset']}</h3>
+          <h3 className="text-heading">{t('settings.micPreset', uiLang)}</h3>
           <RadioGroup
-            aria-label={mr['settings.micPreset']}
+            aria-label={t('settings.micPreset', uiLang)}
             value={settings.micPreset}
             onChange={(value) => {
               void patch({ micPreset: value === 'close_mic' ? 'close_mic' : 'quiet_room' });
@@ -194,24 +201,24 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
             className="flex flex-col gap-3"
           >
             <Radio value="quiet_room" className="option-radio option-radio-stack">
-              <span className="text-body-lg font-[700]">{mr['micPreset.quiet_room']}</span>
-              <span className="text-caption text-ink-muted">{mr['micPreset.quiet_room.hint']}</span>
+              <span className="text-body-lg font-[700]">{t('micPreset.quiet_room', uiLang)}</span>
+              <span className="text-caption text-ink-muted">{t('micPreset.quiet_room.hint', uiLang)}</span>
             </Radio>
             <Radio value="close_mic" className="option-radio option-radio-stack">
-              <span className="text-body-lg font-[700]">{mr['micPreset.close_mic']}</span>
-              <span className="text-caption text-ink-muted">{mr['micPreset.close_mic.hint']}</span>
+              <span className="text-body-lg font-[700]">{t('micPreset.close_mic', uiLang)}</span>
+              <span className="text-caption text-ink-muted">{t('micPreset.close_mic.hint', uiLang)}</span>
             </Radio>
           </RadioGroup>
           <Switch isSelected={settings.callBellVoiceHoldEnabled}
             onChange={(selected) => void patch({ callBellVoiceHoldEnabled: selected })} className="switch-row">
             <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
             <span className="flex flex-col">
-              <span>{mr['settings.callbell.voiceHold']}</span>
-              <span className="text-caption text-ink-muted">{mr['settings.callbell.voiceHoldHint']}</span>
+              <span>{t('settings.callbell.voiceHold', uiLang)}</span>
+              <span className="text-caption text-ink-muted">{t('settings.callbell.voiceHoldHint', uiLang)}</span>
             </span>
           </Switch>
           <Slider
-            aria-label={mr['settings.listen']}
+            aria-label={t('settings.listen', uiLang)}
             minValue={2000}
             maxValue={8000}
             step={500}
@@ -220,9 +227,9 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
             className="flex flex-col gap-2"
           >
             <div className="flex items-baseline justify-between gap-3">
-              <Label className="text-body-lg font-[700]">{mr['settings.listen']}</Label>
+              <Label className="text-body-lg font-[700]">{t('settings.listen', uiLang)}</Label>
               <SliderOutput className="text-body">
-                {({ state }) => `${secondsLabel(state.values[0]!)} ${mr['settings.seconds']}`}
+                {({ state }) => `${secondsLabel(state.values[0]!)} ${t('settings.seconds', uiLang)}`}
               </SliderOutput>
             </div>
             <SliderTrack className="slider-track">
@@ -237,7 +244,7 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
             <span className="switch-track" aria-hidden="true">
               <span className="switch-thumb" />
             </span>
-            <span>{mr['settings.noise']}</span>
+            <span>{t('settings.noise', uiLang)}</span>
           </Switch>
           <Switch
             isSelected={settings.audioDebug}
@@ -247,7 +254,7 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
             <span className="switch-track" aria-hidden="true">
               <span className="switch-thumb" />
             </span>
-            <span>{mr['debug.title']}</span>
+            <span>{t('debug.title', uiLang)}</span>
           </Switch>
           <Switch
             isSelected={settings.yamnetEnabled}
@@ -257,7 +264,7 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
             <span className="switch-track" aria-hidden="true">
               <span className="switch-thumb" />
             </span>
-            <span>{mr['settings.yamnet']}</span>
+            <span>{t('settings.yamnet', uiLang)}</span>
           </Switch>
           <Switch
             isSelected={settings.personalCheckEnabled}
@@ -267,13 +274,13 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
             <span className="switch-track" aria-hidden="true">
               <span className="switch-thumb" />
             </span>
-            <span>{mr['settings.personal']}</span>
+            <span>{t('settings.personal', uiLang)}</span>
           </Switch>
           </>}
         </section>
         <section className="support-card settings-group">
           <RadioGroup
-            aria-label={mr['settings.photos']}
+            aria-label={t('settings.photos', uiLang)}
             value={settings.photosEnabled ? settings.photoSize : 'off'}
             onChange={(value) => {
               const photoSize = value as PhotoSize;
@@ -285,13 +292,13 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
             }}
             className="flex flex-col gap-3"
           >
-            <Label className="text-body-lg font-[700]">{mr['settings.photos']}</Label>
-            <span className="text-caption text-ink-muted">{mr['settings.photos.hint']}</span>
+            <Label className="text-body-lg font-[700]">{t('settings.photos', uiLang)}</Label>
+            <span className="text-caption text-ink-muted">{t('settings.photos.hint', uiLang)}</span>
             {(
               [
-                ['off', mr['settings.photos.off']],
-                ['medium', mr['settings.photos.medium']],
-                ['large', mr['settings.photos.large']],
+                ['off', t('settings.photos.off', uiLang)],
+                ['medium', t('settings.photos.medium', uiLang)],
+                ['large', t('settings.photos.large', uiLang)],
               ] as const
             ).map(([value, label]) => (
               <Radio key={value} value={value} className="option-radio">
@@ -309,15 +316,16 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
             <span className="switch-track" aria-hidden="true">
               <span className="switch-thumb" />
             </span>
-            <span>{mr['badDay.toggle']}</span>
+            <span>{t('badDay.toggle', uiLang)}</span>
           </Switch>
         </section>
         <section className="support-card flex flex-col gap-4">
-          <h3 className="text-body-lg font-[700]">{mr['settings.answerBack']}</h3>
+          <h3 className="text-body-lg font-[700]">{t('settings.answerBack', uiLang)}</h3>
           {answerBacks.map((clip) => (
             <div key={clip.id} className="settings-recording flex flex-col gap-2">
-              <p className="text-body font-[700]">{clip.label}</p>
+              <p className="text-body font-[700]">{t(`answer.${clip.id}`, uiLang)}</p>
               <VoiceRecorder
+                uiLang={uiLang}
                 recording={clip.recording}
                 recordingMime={clip.recordingMime}
                 onChange={(result) => {
@@ -330,8 +338,9 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
           ))}
         </section>
         <section className="support-card flex flex-col gap-3">
-          <h3 className="text-body-lg font-[700]">{mr['prompt.record']}</h3>
+          <h3 className="text-body-lg font-[700]">{t('prompt.record', uiLang)}</h3>
           <VoiceRecorder
+            uiLang={uiLang}
             recording={settings.promptRecording}
             recordingMime={settings.promptRecordingMime}
             onChange={(result) =>
@@ -344,27 +353,27 @@ export function SettingsScreen({ onBack, onCalibrate, onEnroll }: SettingsProps)
           />
           {settings.responseMode.startsWith('voice') && <>
           <BigButton variant="secondary" onPress={onCalibrate}>
-            {mr['settings.recalibrate']}
+            {t('settings.recalibrate', uiLang)}
           </BigButton>
           <BigButton variant="secondary" onPress={onEnroll}>
-            {mr['settings.enroll']}
+            {t('settings.enroll', uiLang)}
           </BigButton>
           </>}
         </section>
-        <DataCare />
+        <DataCare uiLang={uiLang} />
         <BigButton variant="secondary" onPress={() => setConfirming(true)}>
-          {mr['settings.reset-demo']}
+          {t('settings.reset-demo', uiLang)}
         </BigButton>
         <footer className="text-center text-caption text-ink-muted">
-          <p>{mr['settings.colophon']}</p>
+          <p>{t('settings.colophon', uiLang)}</p>
         </footer>
       </div>
       <ConfirmDialog
         isOpen={confirming}
-        title={mr['settings.reset-title']}
-        body={mr['settings.reset-body']}
-        confirmLabel={mr['settings.reset-demo']}
-        cancelLabel={mr['editor.cancel']}
+        title={t('settings.reset-title', uiLang)}
+        body={t('settings.reset-body', uiLang)}
+        confirmLabel={t('settings.reset-demo', uiLang)}
+        cancelLabel={t('editor.cancel', uiLang)}
         onConfirm={() => {
           void refill();
         }}

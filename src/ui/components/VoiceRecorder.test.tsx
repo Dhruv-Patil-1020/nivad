@@ -13,7 +13,7 @@ describe('VoiceRecorder', () => {
   it('maps an unexpected Error("boom") to Marathi UI text without leaking English', async () => {
     vi.spyOn(FamilyRecorder.prototype, 'start').mockRejectedValueOnce(new Error('boom'));
     const user = userEvent.setup();
-    render(<VoiceRecorder onChange={() => undefined} />);
+    render(<VoiceRecorder uiLang="mr" onChange={() => undefined} />);
     await user.click(screen.getByRole('button', { name: mr['editor.record'] }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(mr['err.mic-busy']);

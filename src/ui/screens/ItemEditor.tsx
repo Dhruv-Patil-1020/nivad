@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft } from 'lucide-react';
-import { mr } from '../../domain/strings.mr';
-import type { CategoryId } from '../../domain/types';
-import { useSettings } from '../../hooks/useSettings';
+import { t } from '../../domain/i18n';
+import type { CategoryId, UiLang } from '../../domain/types';
+import { useSettings, useUiLang } from '../../hooks/useSettings';
 import { addItem, deleteItem, getItem, updateItem } from '../../storage/items';
 import { AppShell } from '../components/AppShell';
 import { BigButton } from '../components/BigButton';
@@ -20,6 +20,7 @@ type ItemEditorProps = {
 
 export function ItemEditor({ itemId, initialCategoryId = null, onCancel, onSaved }: ItemEditorProps) {
   const settings = useSettings();
+  const uiLang: UiLang = useUiLang();
   const record = useLiveQuery(async () => {
     if (!itemId) return null;
     return (await getItem(itemId)) ?? null;
@@ -38,7 +39,7 @@ export function ItemEditor({ itemId, initialCategoryId = null, onCancel, onSaved
       }
       onSaved();
     } catch {
-      setError(mr['err.storage']);
+      setError(t('err.storage', uiLang));
     }
   }
 
@@ -49,18 +50,18 @@ export function ItemEditor({ itemId, initialCategoryId = null, onCancel, onSaved
       await deleteItem(itemId);
       onSaved();
     } catch {
-      setError(mr['err.storage']);
+      setError(t('err.storage', uiLang));
     }
   }
 
-  const title = isNew ? mr['else.add'] : mr['inventory.edit'];
+  const title = isNew ? t('else.add', uiLang) : t('inventory.edit', uiLang);
 
   if (!isNew && record === undefined) {
     return (
-      <AppShell personName={settings.personName} announcement={title}>
+      <AppShell personName={settings.personName} announcement={title} uiLang={uiLang}>
         <div className="py-6">
           <BigButton variant="secondary" icon={ArrowLeft} onPress={onCancel}>
-            {mr['nav.back']}
+            {t('nav.back', uiLang)}
           </BigButton>
         </div>
       </AppShell>
@@ -69,11 +70,11 @@ export function ItemEditor({ itemId, initialCategoryId = null, onCancel, onSaved
 
   if (!isNew && record === null) {
     return (
-      <AppShell personName={settings.personName} announcement={mr['editor.missing']}>
+      <AppShell personName={settings.personName} announcement={t('editor.missing', uiLang)} uiLang={uiLang}>
         <div className="flex flex-col items-start gap-4 py-6">
-          <p className="text-body">{mr['editor.missing']}</p>
+          <p className="text-body">{t('editor.missing', uiLang)}</p>
           <BigButton variant="secondary" icon={ArrowLeft} onPress={onCancel}>
-            {mr['nav.back']}
+            {t('nav.back', uiLang)}
           </BigButton>
         </div>
       </AppShell>
@@ -81,20 +82,21 @@ export function ItemEditor({ itemId, initialCategoryId = null, onCancel, onSaved
   }
 
   return (
-    <AppShell personName={settings.personName} announcement={title}>
+    <AppShell personName={settings.personName} announcement={title} uiLang={uiLang}>
       <div className="py-6">
         <BigButton variant="ghost" size="caregiver-sm" icon={ArrowLeft} onPress={onCancel}>
-          {mr['nav.back']}
+          {t('nav.back', uiLang)}
         </BigButton>
         <h2 className="mt-4 text-heading font-[700]">{title}</h2>
         {error ? (
           <div className="mt-4">
-            <ErrorBanner message={error} nextStep={mr['editor.save']} />
+            <ErrorBanner message={error} nextStep={t('editor.save', uiLang)} />
           </div>
         ) : null}
         <div className="mt-6">
           <ItemForm
             key={record?.id ?? initialCategoryId ?? 'new'}
+            uiLang={uiLang}
             initial={
               record
                 ? {
@@ -122,10 +124,10 @@ export function ItemEditor({ itemId, initialCategoryId = null, onCancel, onSaved
       </div>
       <ConfirmDialog
         isOpen={confirming}
-        title={mr['editor.delete-title']}
-        body={mr['editor.delete-body']}
-        confirmLabel={mr['editor.delete']}
-        cancelLabel={mr['editor.cancel']}
+        title={t('editor.delete-title', uiLang)}
+        body={t('editor.delete-body', uiLang)}
+        confirmLabel={t('editor.delete', uiLang)}
+        cancelLabel={t('editor.cancel', uiLang)}
         danger
         onConfirm={() => {
           void remove();

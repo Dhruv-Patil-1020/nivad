@@ -1,5 +1,5 @@
-import { mr } from '../strings.mr';
-import type { ResponseMode } from '../types';
+import { optionLabel, t } from '../i18n';
+import type { ResponseMode, UiLang } from '../types';
 import type { FlowContext, FlowState, MicErrorReason, Option } from './events';
 import { pageOptions } from './options';
 
@@ -48,8 +48,8 @@ export function flowStateName(state: FlowState): string {
   return state.kind;
 }
 
-export function readbackLine(label: string): string {
-  return `${label}… ${mr['confirm.right']}`;
+export function readbackLine(label: string, lang: UiLang = 'mr'): string {
+  return `${label}… ${t('confirm.right', lang)}`;
 }
 
 export function currentOption(state: FlowState, ctx: FlowContext): Option | null {
@@ -79,30 +79,30 @@ export function progress(state: FlowState, ctx: FlowContext): { index: number; t
   return null;
 }
 
-export function levelLabel(state: FlowState, ctx: FlowContext): string {
+export function levelLabel(state: FlowState, ctx: FlowContext, lang: UiLang = 'mr'): string {
   if (state.kind === 'categoryExhausted' || (state.kind === 'scan' && state.level === 'item')) {
-    return ctx.categories[state.categoryIndex]?.option.labelMr ?? mr['prompt.what'];
+    const opt = ctx.categories[state.categoryIndex]?.option;
+    return opt ? optionLabel(opt, lang) : t('prompt.what', lang);
   }
   if (state.kind === 'possible' || state.kind === 'readback' || state.kind === 'confirm') {
-    return ctx.categories[state.categoryIndex]?.option.labelMr ?? state.option.labelMr;
+    const opt = ctx.categories[state.categoryIndex]?.option;
+    return opt ? optionLabel(opt, lang) : optionLabel(state.option, lang);
   }
   if (state.kind === 'result') {
-    return (
-      ctx.categories.find((category) => category.option.categoryId === state.categoryId)?.option.labelMr ??
-      state.option.labelMr
-    );
+    const opt = ctx.categories.find((category) => category.option.categoryId === state.categoryId)?.option;
+    return opt ? optionLabel(opt, lang) : optionLabel(state.option, lang);
   }
-  return mr['prompt.what'];
+  return t('prompt.what', lang);
 }
 
-export function confirmHint(_heardHa: boolean, _mode: ResponseMode): string {
-  return mr['confirm.family'];
+export function confirmHint(_heardHa: boolean, _mode: ResponseMode, lang: UiLang = 'mr'): string {
+  return t('confirm.family', lang);
 }
 
-export function errorSentence(reason: MicErrorReason): string {
-  if (reason === 'denied') return mr['err.mic-denied'];
-  if (reason === 'missing') return mr['err.mic-missing'];
-  return mr['err.mic-busy'];
+export function errorSentence(reason: MicErrorReason, lang: UiLang = 'mr'): string {
+  if (reason === 'denied') return t('err.mic-denied', lang);
+  if (reason === 'missing') return t('err.mic-missing', lang);
+  return t('err.mic-busy', lang);
 }
 
 export function controlsFor(state: FlowState, ctx?: { badDayMode?: boolean }): ControlFlags {
@@ -169,38 +169,40 @@ export function announcementFor(
   state: FlowState,
   ctx: FlowContext,
   resultLine: string,
+  lang: UiLang = 'mr',
 ): { text: string; politeness: 'polite' | 'assertive' } {
   switch (state.kind) {
     case 'prompt':
-      return { text: ctx.promptLabel, politeness: 'polite' };
+      return { text: lang === 'en' ? (ctx.promptLabelEn ?? t('prompt.what', 'en')) : ctx.promptLabel, politeness: 'polite' };
     case 'scan': {
-      const label = currentOption(state, ctx)?.labelMr ?? '';
-      const text = state.notice ? `${mr['ok.next']} ${label}` : label;
+      const current = currentOption(state, ctx);
+      const label = current ? optionLabel(current, lang) : '';
+      const text = state.notice ? `${t('ok.next', lang)} ${label}` : label;
       return { text, politeness: 'polite' };
     }
     case 'possible':
-      return { text: `${mr.this} ${state.option.labelMr}`, politeness: 'polite' };
+      return { text: `${t('this', lang)} ${optionLabel(state.option, lang)}`, politeness: 'polite' };
     case 'readback':
-      return { text: readbackLine(state.option.labelMr), politeness: 'polite' };
+      return { text: readbackLine(optionLabel(state.option, lang), lang), politeness: 'polite' };
     case 'confirm':
       return {
-        text: `${readbackLine(state.option.labelMr)} ${confirmHint(state.heardHa, ctx.responseMode)}`,
+        text: `${readbackLine(optionLabel(state.option, lang), lang)} ${confirmHint(state.heardHa, ctx.responseMode, lang)}`,
         politeness: 'assertive',
       };
     case 'result':
-      return { text: `${state.option.labelMr}. ${resultLine}`, politeness: 'assertive' };
+      return { text: `${optionLabel(state.option, lang)}. ${resultLine}`, politeness: 'assertive' };
     case 'somethingElse':
-      return { text: mr['cat.else'], politeness: 'polite' };
+      return { text: t('cat.else', lang), politeness: 'polite' };
     case 'categoryExhausted':
-      return { text: mr['exhausted.heading'], politeness: 'polite' };
+      return { text: t('exhausted.heading', lang), politeness: 'polite' };
     case 'paused':
-      return { text: state.reason === 'silent' ? mr['paused.silent'] : mr['paused.ask'], politeness: 'polite' };
+      return { text: state.reason === 'silent' ? t('paused.silent', lang) : t('paused.ask', lang), politeness: 'polite' };
     case 'callBell':
-      return { text: mr['cat.urgent'], politeness: 'assertive' };
+      return { text: t('cat.urgent', lang), politeness: 'assertive' };
     case 'error':
-      return { text: errorSentence(state.reason), politeness: 'assertive' };
+      return { text: errorSentence(state.reason, lang), politeness: 'assertive' };
     case 'stopped':
-      return { text: mr.stop, politeness: 'assertive' };
+      return { text: t('stop', lang), politeness: 'assertive' };
     default:
       return { text: '', politeness: 'polite' };
   }
