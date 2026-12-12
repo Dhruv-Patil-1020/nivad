@@ -23,7 +23,11 @@ Nivad reads choices aloud in Marathi. Aaba can signal once for **My needs**, the
 
 A second elder tried Nivad offline at home. **He kept speaking after his choice.** Nivad waited for the caregiver.
 
-<!-- DRAG AND DROP nivad-elder2-podium-16x9.mp4 HERE IN GITHUB WEB EDITOR -->
+
+
+https://github.com/user-attachments/assets/6dea0174-83d5-4943-9660-72ba802efd16
+
+
 
 | Time | What happened |
 | --- | --- |
@@ -83,8 +87,12 @@ For a mic-free demo, choose **Partner assisted**. Tap **Next** to hear each opti
 **Dr. Sonal Chitnis** advised us on everyday choices, pacing, the two-cycle pause and caregiver confirmation.
 
 **Dr. Lokesh Nehete** independently reviewed the live app. His comments describe his clinical perspective. We haven’t measured changes in frustration or caregiver stress.
+<details>
+<summary>▶ Watch Dr. Nehete’s video feedback (1:02)</summary>
 
-**[▶ Dr. Nehete’s video feedback (1:02)](docs/evidence/dr-lokesh-nehete-feedback.mp4)** · [Download original MP4 (12.4 MB)](https://raw.githubusercontent.com/Dhruv-Patil-1020/nivad/main/docs/evidence/dr-lokesh-nehete-feedback.mp4)
+https://github.com/user-attachments/assets/14b6917f-dfc6-48f6-a875-ad6ac17c9eb8
+
+</details>
 
 <details>
 <summary>Read Dr. Nehete’s original Marathi review and English translation</summary>
