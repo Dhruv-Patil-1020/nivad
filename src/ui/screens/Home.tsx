@@ -113,7 +113,7 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
   const offerVoiceAgain = loaded && touchThisSession && !override.mode && isVoiceMode(settings.responseMode);
 
   function begin(categoryId?: CategoryId) {
-    unlockAudio();
+    unlockAudio(activeMode);
     if (isVoiceMode(activeMode)) primeMic(settings.noiseSuppression, !override.testTiming);
     if (categoryId && onStartCategory) onStartCategory(categoryId);
     else onNavigate('communicate');
@@ -187,7 +187,7 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
           {modeCopy[activeMode]}
         </span>
         {settings.badDayMode && <p role="status">{t('ui.badDayActive', uiLang)}</p>}
-        <button className="start-session" onPointerDown={() => unlockAudio()} onClick={() => begin()} disabled={!loaded}>
+        <button className="start-session" onPointerDown={() => unlockAudio(activeMode)} onClick={() => begin()} disabled={!loaded}>
           <StartIcon size={24} aria-hidden />{startButtonText}
         </button>
         {offerVoiceAgain && <button onClick={() => { setSessionTouch(false); setTouchThisSession(false); }}>
@@ -196,7 +196,7 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
         {favorites.length >= 2 && (
           <section className="quick-picks" aria-label={t('home.favorites', uiLang)}>
             {favorites.map((item) => (
-              <button key={item.id} onClick={() => { unlockAudio(); onOpenFavorite?.(item.id); }}>
+              <button key={item.id} onClick={() => { unlockAudio(activeMode); onOpenFavorite?.(item.id); }}>
                 {displayItemLabel(item, uiLang)}
               </button>
             ))}
@@ -218,7 +218,7 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
               <button
                 key={category.id}
                 disabled={!loaded || (stories && todayQuery === undefined)}
-                onPointerDown={() => unlockAudio()}
+                onPointerDown={() => unlockAudio(activeMode)}
                 onClick={() => {
                   if (!stories) {
                     begin(category.id);
@@ -238,7 +238,7 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
           })}
         </div>
         {decision && decision.choices.length >= 2 && !settings.badDayMode && (
-          <button className="daily-question" disabled={!loaded} onPointerDown={() => unlockAudio()} onClick={() => begin('decision')}>
+          <button className="daily-question" disabled={!loaded} onPointerDown={() => unlockAudio(activeMode)} onClick={() => begin('decision')}>
             <span>
               <small>{t('decision.section', uiLang)}</small>
               {displayDecisionPrompt(decision.prompt, uiLang)}
@@ -264,7 +264,7 @@ export function Home({ onNavigate, onStartCategory, onOpenFavorite }: HomeProps)
               {t('badDay.toggle', uiLang)}
             </button>
             <button onClick={() => onNavigate('inventory')}>{t('nav.inventory', uiLang)}</button>
-            {today.length > 0 && !settings.badDayMode && <button onPointerDown={() => unlockAudio()} onClick={() => begin('today')}>{t('ui.startToday', uiLang)}</button>}
+            {today.length > 0 && !settings.badDayMode && <button onPointerDown={() => unlockAudio(activeMode)} onClick={() => begin('today')}>{t('ui.startToday', uiLang)}</button>}
             {voice && <button data-enrollment-count={enrolled} onClick={() => onNavigate('enrollment')}>
               {enrolled >= 5 ? `${t('enroll.home', uiLang)} · ${enrolled}` : t('enroll.need', uiLang)}
             </button>}

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { hasPendingMicTeardown, trackMicTeardown } from './micStream';
 import { ContiguousRing, PcmCapture, RateConverter } from './pcmCapture';
 
 describe('16 kHz capture helpers', () => {
@@ -63,5 +64,44 @@ describe('PcmCapture graph setup', () => {
 
     await expect(PcmCapture.start({} as MediaStream)).rejects.toThrow('source failed');
     expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('serializes PcmCapture.start behind pending teardown and makes stop() idempotent', async () => {
+    let opened = 0;
+    let finishPrevClose: () => void = () => undefined;
+    const closeSpy = vi.fn(() => Promise.resolve());
+    class FakeAudioContext {
+      sampleRate = 16_000;
+      destination = {};
+      constructor() {
+        opened += 1;
+      }
+      resume = () => Promise.resolve();
+      createMediaStreamSource = () => ({ connect: vi.fn(), disconnect: vi.fn() }) as unknown as MediaStreamAudioSourceNode;
+      createGain = () => ({ gain: { value: 0 }, connect: vi.fn(), disconnect: vi.fn() }) as unknown as GainNode;
+      createScriptProcessor = () =>
+        ({ onaudioprocess: null, connect: vi.fn(), disconnect: vi.fn() }) as unknown as ScriptProcessorNode;
+      close = closeSpy;
+    }
+    vi.stubGlobal('AudioContext', FakeAudioContext);
+
+    trackMicTeardown(
+      new Promise<void>((resolve) => {
+        finishPrevClose = resolve;
+      }),
+    );
+
+    const starting = PcmCapture.start({} as MediaStream);
+    await Promise.resolve();
+    expect(opened).toBe(0);
+
+    finishPrevClose();
+    const capture = await starting;
+    expect(opened).toBe(1);
+
+    await capture.stop();
+    await capture.stop();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+    expect(hasPendingMicTeardown()).toBe(false);
   });
 });

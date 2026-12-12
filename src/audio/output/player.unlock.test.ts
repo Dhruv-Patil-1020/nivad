@@ -12,10 +12,16 @@ class FakeSource {
 
 describe('tap unlock', () => {
   const previous = window.AudioContext;
+  const originalAudioSession = (navigator as unknown as { audioSession?: unknown }).audioSession;
   const htmlPlay = vi.fn(() => Promise.resolve());
 
   afterEach(() => {
     window.AudioContext = previous;
+    if (originalAudioSession === undefined) {
+      delete (navigator as unknown as { audioSession?: unknown }).audioSession;
+    } else {
+      Object.defineProperty(navigator, 'audioSession', { configurable: true, value: originalAudioSession });
+    }
     vi.unstubAllGlobals();
     htmlPlay.mockClear();
   });
@@ -98,5 +104,80 @@ describe('tap unlock', () => {
       name: 'AudioPlaybackError',
       message: 'NotAllowedError',
     });
+  });
+
+  it('re-primes cleanly after stop() while keeping HTML audio guarded', () => {
+    const { resume } = installContext('running');
+    const player = new AudioPlayer();
+
+    player.unlock('voice');
+    const ctx = (player as unknown as { context: { createBufferSource: ReturnType<typeof vi.fn> } }).context;
+    expect(resume).toHaveBeenCalledTimes(1);
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(1);
+    expect(htmlPlay).toHaveBeenCalledTimes(1);
+
+    // Same tap (e.g. pointerDown + click before stop()) resumes without duplicating silent taps.
+    player.unlock('voice');
+    expect(resume).toHaveBeenCalledTimes(2);
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(1);
+    expect(htmlPlay).toHaveBeenCalledTimes(1);
+
+    player.stop();
+    player.unlock('voice');
+    expect(resume).toHaveBeenCalledTimes(3);
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(2);
+    expect(htmlPlay).toHaveBeenCalledTimes(1);
+  });
+
+  it('sets navigator.audioSession.type safely for voice vs partner and tolerates errors', () => {
+    installContext('running');
+    const session = { type: 'auto' };
+    Object.defineProperty(navigator, 'audioSession', { configurable: true, value: session });
+
+    const player = new AudioPlayer();
+    player.unlock('voice-caregiver-confirm');
+    expect(session.type).toBe('play-and-record');
+
+    // Follow-up unlock() without an explicit mode keeps the active voice route.
+    player.stop();
+    player.unlock();
+    expect(session.type).toBe('play-and-record');
+
+    player.unlock('partner');
+    expect(session.type).toBe('playback');
+
+    // Throwing/read-only audioSession never throws out of unlock().
+    Object.defineProperty(navigator, 'audioSession', {
+      configurable: true,
+      value: {
+        set type(_value: string) {
+          throw new Error('unsupported');
+        },
+      },
+    });
+    expect(() => player.unlock('voice')).not.toThrow();
+  });
+
+  it('ensureRunning() resumes and taps a silent buffer, and stopIfOwner respects newer owners', () => {
+    const { resume } = installContext('running');
+    const player = new AudioPlayer();
+    const stopSpy = vi.spyOn(player, 'stop');
+
+    // Safe no-op before context exists.
+    expect(() => player.ensureRunning()).not.toThrow();
+
+    player.unlock('voice');
+    const ctx = (player as unknown as { context: { createBufferSource: ReturnType<typeof vi.fn> } }).context;
+    player.ensureRunning();
+    expect(resume).toHaveBeenCalledTimes(2);
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(2);
+
+    const firstOwner = player.claimOwner();
+    const secondOwner = player.claimOwner();
+    player.stopIfOwner(firstOwner);
+    expect(stopSpy).not.toHaveBeenCalled();
+
+    player.stopIfOwner(secondOwner);
+    expect(stopSpy).toHaveBeenCalledTimes(1);
   });
 });

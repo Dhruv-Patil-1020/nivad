@@ -1,3 +1,6 @@
+import type { ResponseMode } from '../../domain/types';
+import { isVoiceMode } from '../input/micStream';
+
 export class AudioPlaybackError extends Error {
   readonly name = 'AudioPlaybackError';
 
@@ -31,6 +34,9 @@ function playbackError(error: unknown): AudioPlaybackError {
 export class AudioPlayer {
   private context: AudioContext | null = null;
   private primed = false;
+  private htmlPrimed = false;
+  private sessionType: 'play-and-record' | 'playback' | null = null;
+  private ownerId = 0;
   private gestureAudio: HTMLAudioElement | null = null;
   private readonly cache = new Map<string, AudioBuffer>();
   private readonly blobIds = new WeakMap<Blob, string>();
@@ -47,20 +53,45 @@ export class AudioPlayer {
     ended: new Set(),
   };
 
-  unlock(): void {
-    const Ctx =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (Ctx) {
-      if (!this.context) this.context = new Ctx();
+  unlock(mode?: ResponseMode): void {
+    if (mode !== undefined) {
+      this.sessionType = isVoiceMode(mode) ? 'play-and-record' : 'playback';
+    }
+    this.applyAudioSession();
+    const ctx = this.ensureContext();
+    if (ctx) {
       // Always call resume in this turn. The state can still say "running"
       // for a moment on Android Chrome, and a missed resume blocks item 0.
-      void this.context.resume().catch(() => undefined);
+      void ctx.resume().catch(() => undefined);
     }
-    if (this.primed) return;
-    this.primed = true;
-    if (this.context) this.tapSilentBuffer(this.context);
-    this.tapHtmlAudio();
+    if (!this.primed || (ctx && (ctx.state as string) === 'interrupted')) {
+      this.primed = true;
+      if (ctx) this.tapSilentBuffer(ctx);
+    }
+    if (!this.htmlPrimed) {
+      this.htmlPrimed = true;
+      this.tapHtmlAudio();
+    }
+  }
+
+  /** Re-nudge Web Audio after mic capture attaches on mobile/Bluetooth routes. */
+  ensureRunning(): void {
+    const ctx = this.context;
+    if (!ctx) return;
+    void ctx.resume().catch(() => undefined);
+    this.tapSilentBuffer(ctx);
+  }
+
+  /** Increment and return the active playback-owner id for unmount cancellation checks. */
+  claimOwner(): number {
+    this.ownerId += 1;
+    return this.ownerId;
+  }
+
+  /** Stop only when the caller still owns the singleton player. */
+  stopIfOwner(ownerId: number): void {
+    if (this.ownerId !== ownerId) return;
+    this.stop();
   }
 
   on(event: 'playing' | 'ended', listener: Listener): () => void {
@@ -242,6 +273,7 @@ export class AudioPlayer {
 
   stop(): void {
     this.playId += 1;
+    this.primed = false;
     const finish = this.finish;
     this.finish = null;
     const hadNode = Boolean(this.node) || Boolean(this.tone);
@@ -297,10 +329,30 @@ export class AudioPlayer {
     }
   }
 
-  private requireContext(): AudioContext {
-    this.unlock();
-    if (!this.context) throw new AudioPlaybackError('AudioContext unavailable');
+  private applyAudioSession(): void {
+    try {
+      if (typeof navigator !== 'undefined' && 'audioSession' in navigator) {
+        const audioSession = (navigator as unknown as { audioSession?: { type?: string } }).audioSession;
+        if (audioSession) audioSession.type = this.sessionType ?? 'playback';
+      }
+    } catch {
+      /* audioSession is unsupported or read-only */
+    }
+  }
+
+  private ensureContext(): AudioContext | null {
+    const Ctx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (Ctx && !this.context) this.context = new Ctx();
     return this.context;
+  }
+
+  private requireContext(): AudioContext {
+    this.applyAudioSession();
+    const ctx = this.ensureContext();
+    if (!ctx) throw new AudioPlaybackError('AudioContext unavailable');
+    return ctx;
   }
 
   private stopNode(emit: boolean): void {
@@ -368,6 +420,8 @@ export function sharedPlayer(): AudioPlayer {
   return shared;
 }
 
-export function unlockAudio(): void {
-  sharedPlayer().unlock();
+export function unlockAudio(mode?: ResponseMode): void {
+  const player = sharedPlayer();
+  player.claimOwner();
+  player.unlock(mode);
 }

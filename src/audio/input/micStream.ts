@@ -62,6 +62,7 @@ export function micErrorMessage(error: unknown): string {
 }
 
 export async function acquireMic(options: MicAcquireOptions): Promise<MediaStream> {
+  if (hasPendingMicTeardown()) await waitForMicTeardown();
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new MicStreamError('NotFound', 'missing', mr['err.mic-missing']);
   }
@@ -136,4 +137,65 @@ export function takePrimedMic(): Promise<MediaStream> | null {
   const pending = primed;
   primed = null;
   return pending;
+}
+
+const TEARDOWN_WAIT_CAP_MS = 400;
+let pendingTeardown: Promise<void> | null = null;
+const activeTeardowns = new Set<Promise<void>>();
+
+/** Register an in-flight stream/capture teardown so the next startup serializes behind it. */
+export function trackMicTeardown(work: Promise<unknown> | void | null | undefined): Promise<void> {
+  if (!work) return Promise.resolve();
+  const entry = Promise.resolve(work).then(
+    () => undefined,
+    () => undefined,
+  );
+  activeTeardowns.add(entry);
+  const combined = Promise.all(activeTeardowns).then(() => undefined);
+  pendingTeardown = combined;
+  void entry.finally(() => {
+    activeTeardowns.delete(entry);
+    if (activeTeardowns.size === 0 && pendingTeardown === combined) {
+      pendingTeardown = null;
+    }
+  });
+  return entry;
+}
+
+export function hasPendingMicTeardown(): boolean {
+  return pendingTeardown !== null;
+}
+
+/** Wait for active mic teardown to settle, strictly capped so a stuck close() never hangs startup. */
+export async function waitForMicTeardown(maxMs = TEARDOWN_WAIT_CAP_MS): Promise<void> {
+  let remaining = Math.max(0, maxMs);
+  while (pendingTeardown) {
+    const current = pendingTeardown;
+    if (remaining <= 0) return;
+    const started = Date.now();
+    let timedOut = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        current,
+        new Promise<void>((resolve) => {
+          timer = globalThis.setTimeout(() => {
+            timedOut = true;
+            resolve();
+          }, remaining);
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) globalThis.clearTimeout(timer);
+    }
+    if (timedOut) {
+      if (pendingTeardown === current) {
+        activeTeardowns.clear();
+        pendingTeardown = null;
+      }
+      return;
+    }
+    remaining -= Math.max(0, Date.now() - started);
+    if (remaining <= 0) return;
+  }
 }

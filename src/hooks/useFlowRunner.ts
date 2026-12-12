@@ -26,6 +26,9 @@ export type AudioPort = Pick<AudioPlayer, 'unlock' | 'play' | 'stop' | 'on'> & {
   playTone?(ms: number): Promise<void>;
   startChime?(): void;
   stopChime?(): void;
+  ensureRunning?(): void;
+  claimOwner?(): number;
+  stopIfOwner?(ownerId: number): void;
 };
 
 /** A long हा rings तातडीचं only when the caregiver opted in and that option is offered. */
@@ -53,6 +56,8 @@ const browserSpeech: SpeechPort = {
 export type MicPort = {
   arm(): void;
   disarm(): void;
+  stopNow?(): void;
+  awaitAttach?(): Promise<void>;
 };
 
 export const noopMic: MicPort = {
@@ -179,17 +184,32 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     waits.current = [];
   }, []);
 
-  const wait = useCallback((ms: number) => {
-    return new Promise<boolean>((resolve) => {
-      const box: WaitBox = { id: 0, resolve };
-      box.id = clockRef.current.setTimeout(() => {
-        waits.current = waits.current.filter((item) => item !== box);
-        resolve(true);
-      }, ms);
+  const startWait = useCallback((ms: number) => {
+    let box!: WaitBox;
+    let settled = false;
+    const promise = new Promise<boolean>((resolve) => {
+      box = {
+        id: 0,
+        resolve: (ok: boolean) => {
+          if (settled) return;
+          settled = true;
+          waits.current = waits.current.filter((item) => item !== box);
+          timers.current = timers.current.filter((id) => id !== box.id);
+          resolve(ok);
+        },
+      };
+      box.id = clockRef.current.setTimeout(() => box.resolve(true), ms);
       waits.current.push(box);
       timers.current.push(box.id);
     });
+    const cancelWait = () => {
+      clockRef.current.clearTimeout(box.id);
+      box.resolve(false);
+    };
+    return { promise, cancel: cancelWait };
   }, []);
+
+  const wait = useCallback((ms: number) => startWait(ms).promise, [startWait]);
 
   const writeLog = useCallback((selection: Effect & { type: 'log' }) => {
     const row = selection.selection;
@@ -431,6 +451,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     audioRef.current.stop();
     speechRef.current.cancel();
     micRef.current.disarm();
+    micRef.current.stopNow?.();
     setAudioState('idle');
     setCaption(null);
     const current = ctxRef.current;
@@ -458,6 +479,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
     audioRef.current.stop();
     speechRef.current.cancel();
     micRef.current.disarm();
+    micRef.current.stopNow?.();
     setAudioState('idle');
     setCaption(null);
     const current = stateRef.current;
@@ -473,6 +495,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
 
   useEffect(() => {
     let cancel = false;
+    const ownerId = audioRef.current.claimOwner?.();
     const search = searchRef.current;
     const snapshot = snapshotRef.current;
     const load = loadRef.current;
@@ -515,6 +538,29 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       setState(next);
       setReady(true);
       observeRef.current(next);
+      if (
+        isVoiceMode(built.responseMode) &&
+        !override.testTiming &&
+        micRef.current.awaitAttach
+      ) {
+        const gen = generation.current;
+        const aborted = () => cancel || generation.current !== gen || stateRef.current.kind === 'stopped';
+        const startedAt = clockRef.current.monotonicNow();
+        const cap = startWait(500);
+        await Promise.race([
+          micRef.current.awaitAttach().catch(() => undefined),
+          cap.promise,
+        ]);
+        cap.cancel();
+        if (aborted()) return;
+        const elapsed = Math.max(0, clockRef.current.monotonicNow() - startedAt);
+        const settleMs = Math.min(350, Math.max(0, 500 - elapsed));
+        if (settleMs > 0) {
+          const settle = startWait(settleMs);
+          const ok = await settle.promise;
+          if (!ok || aborted()) return;
+        }
+      }
       applyRef.current(next);
     })();
     return () => {
@@ -528,15 +574,20 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       // first clip's play() microtask. Stopping immediately cancels item 0.
       queueMicrotask(() => {
         if (generation.current !== epoch) return;
-        audioRef.current.stop();
+        if (ownerId !== undefined && audioRef.current.stopIfOwner) {
+          audioRef.current.stopIfOwner(ownerId);
+        } else {
+          audioRef.current.stop();
+        }
       });
     };
-  }, [clearTimers, options.reloadToken]);
+  }, [clearTimers, options.reloadToken, startWait]);
 
   /** Touch for this tab only. The saved response mode is not changed. */
   const switchToTouch = useCallback(() => {
     modeOverride.current = 'touch';
     setSessionTouch(true);
+    audioRef.current.unlock('touch');
     if (!ctxRef.current) return;
     const nextCtx = { ...ctxRef.current, responseMode: 'touch' as const };
     ctxRef.current = nextCtx;
@@ -618,6 +669,7 @@ export function useFlowRunner(options: FlowRunnerOptions = {}) {
       if ((current.kind !== 'scan' && current.kind !== 'prompt') || !ctxRef.current || !isVoiceMode(ctxRef.current.responseMode)) return;
       closeOpenRun();
       modeOverride.current = 'partner';
+      audioRef.current.unlock('partner');
       const context = { ...ctxRef.current, responseMode: 'partner' as const };
       ctxRef.current = context;
       setCtx(context);

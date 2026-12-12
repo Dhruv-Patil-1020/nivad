@@ -1,11 +1,13 @@
 import { holdSwitch } from './micOwner';
-import { releaseStream } from './micStream';
+import { releaseStream, trackMicTeardown } from './micStream';
 import type { PcmCapture } from './pcmCapture';
 
 export type MicSession = {
   cancelled: boolean;
   stream: MediaStream | null;
   capture: PcmCapture | null;
+  inFlight: Promise<void> | null;
+  onCancel: (() => void) | null;
   drop: () => void;
   cancel: () => void;
 };
@@ -16,14 +18,30 @@ export function openSwitchSession(): MicSession {
     cancelled: false,
     stream: null,
     capture: null,
+    inFlight: null,
+    onCancel: null,
     drop: () => undefined,
     cancel() {
+      if (this.cancelled) return;
       this.cancelled = true;
       const capture = this.capture;
       this.capture = null;
-      if (capture) void capture.stop();
-      releaseStream(this.stream);
+      const stream = this.stream;
       this.stream = null;
+      const inFlight = this.inFlight;
+      this.inFlight = null;
+      const onCancel = this.onCancel;
+      this.onCancel = null;
+      if (capture) trackMicTeardown(Promise.resolve(capture.stop()));
+      if (inFlight) trackMicTeardown(inFlight);
+      if (onCancel) {
+        try {
+          onCancel();
+        } catch {
+          // Teardown callbacks stay best-effort.
+        }
+      }
+      releaseStream(stream);
     },
   };
   session.drop = holdSwitch(() => session.cancel());

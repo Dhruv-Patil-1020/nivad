@@ -63,9 +63,9 @@ export function DirectGuess({ onBack, onGuess }: DirectGuessProps) {
               uiLang={uiLang}
               showPhoto={photosShown(settings)}
               onPress={() => {
-                unlockAudio();
                 const override = readRunOverride(window.location.search);
                 const mode = resolveResponseMode(override.mode, settings.responseMode);
+                unlockAudio(mode);
                 if (isVoiceMode(mode)) primeMic(settings.noiseSuppression, !override.testTiming);
                 onGuess(item.id);
               }}

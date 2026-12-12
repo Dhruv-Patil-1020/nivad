@@ -1,4 +1,5 @@
 import { rmsToDb } from './levelMeter';
+import { hasPendingMicTeardown, trackMicTeardown, waitForMicTeardown } from './micStream';
 
 export const PCM_RATE = 16_000;
 export const RING_SAMPLES = PCM_RATE * 3;
@@ -275,6 +276,7 @@ export class PcmCapture {
   private readonly chunks: Float32Array[] = [];
   private total = 0;
   private stopped = false;
+  private closePromise: Promise<void> | null = null;
   private node: AudioNode | null = null;
   backend: 'worklet' | 'script' = 'script';
 
@@ -288,6 +290,7 @@ export class PcmCapture {
   ) {}
 
   static async start(stream: MediaStream, onLevel?: (db: number, samples: Float32Array) => void): Promise<PcmCapture> {
+    if (hasPendingMicTeardown()) await waitForMicTeardown();
     const context = openContext();
     const graph: {
       source: MediaStreamAudioSourceNode | null;
@@ -344,7 +347,7 @@ export class PcmCapture {
         // The mute node was never connected.
       }
       if (graph.workletUrl) URL.revokeObjectURL(graph.workletUrl);
-      await context.close().catch(() => undefined);
+      await trackMicTeardown(context.close().catch(() => undefined));
       throw err;
     }
   }
@@ -381,7 +384,10 @@ export class PcmCapture {
     }
     this.chunks.length = 0;
     this.total = 0;
-    await this.context.close().catch(() => undefined);
+    if (!this.closePromise) {
+      this.closePromise = trackMicTeardown(this.context.close().catch(() => undefined));
+    }
+    await this.closePromise;
     return samples;
   }
 }

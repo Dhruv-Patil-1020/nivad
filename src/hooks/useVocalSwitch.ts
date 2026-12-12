@@ -17,7 +17,17 @@ import { LevelFramer } from '../audio/input/levelFramer';
 import { closeSwitchSession, openSwitchSession, type MicSession } from '../audio/input/micSession';
 import { filterAdmissionAllowed, framesFresh, MIC_STALE_MS, MIC_WATCH_MS, microphoneCaptureAllowed } from '../audio/input/micFreshness';
 import { currentMicOwner } from '../audio/input/micOwner';
-import { acquireMic, MicStreamError, readTrackReport, releaseStream, takePrimedMic, type MicTrackReport } from '../audio/input/micStream';
+import {
+  acquireMic,
+  hasPendingMicTeardown,
+  MicStreamError,
+  readTrackReport,
+  releaseStream,
+  takePrimedMic,
+  trackMicTeardown,
+  waitForMicTeardown,
+  type MicTrackReport,
+} from '../audio/input/micStream';
 import { extractLocalPeakSlice, PcmCapture, SLICE_SAMPLES } from '../audio/input/pcmCapture';
 import type { VocalTag } from '../domain/flow/vocalGate';
 import {
@@ -99,6 +109,7 @@ type VocalSwitchOptions = {
 
 export function useVocalSwitch(options: VocalSwitchOptions): {
   mic: MicPort;
+  stopNow: () => void;
   meter: MeterReading | null;
   heard: boolean;
   events: string[];
@@ -144,6 +155,9 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
   const armRef = useRef(false);
   const detectorRef = useRef<VocalDetector | null>(null);
   const sessionRef = useRef<MicSession | null>(null);
+  const teardownRef = useRef<(() => void) | null>(null);
+  const attachSettledRef = useRef(false);
+  const attachWaitersRef = useRef<Array<() => void>>([]);
   const liveCapture = useRef(false);
   const calibrateSink = useRef<((db: number) => void) | null>(null);
   const calibrateTimer = useRef(0);
@@ -186,6 +200,28 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
     detectorRef.current?.clearLockout();
   }, []);
 
+  const settleAttach = useCallback(() => {
+    if (attachSettledRef.current) return;
+    attachSettledRef.current = true;
+    const waiters = attachWaitersRef.current.splice(0);
+    for (const done of waiters) done();
+  }, []);
+
+  const stopNow = useCallback(() => {
+    armRef.current = false;
+    detectorRef.current?.disarm();
+    teardownRef.current?.();
+    const leftover = takePrimedMic();
+    if (leftover) {
+      trackMicTeardown(leftover.then((live) => releaseStream(live)).catch(() => undefined));
+    }
+    if (sessionRef.current) {
+      closeSwitchSession(sessionRef.current);
+      sessionRef.current = null;
+    }
+    settleAttach();
+  }, [settleAttach]);
+
   const mic = useMemo<MicPort>(
     () => ({
       arm() {
@@ -196,12 +232,20 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
         armRef.current = false;
         detectorRef.current?.disarm();
       },
+      stopNow,
+      awaitAttach() {
+        if (attachSettledRef.current) return Promise.resolve();
+        return new Promise<void>((resolve) => {
+          attachWaitersRef.current.push(resolve);
+        });
+      },
     }),
-    [],
+    [stopNow],
   );
 
   useEffect(() => {
     if (!options.enabled || options.suspended) return undefined;
+    attachSettledRef.current = false;
     const session = openSwitchSession();
     sessionRef.current = session;
     liveCapture.current = false;
@@ -276,7 +320,35 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
       setEvents((current) => [line, ...current].slice(0, 6));
     };
 
-    void (async () => {
+    let tornDown = false;
+    const teardown = () => {
+      if (tornDown) return;
+      tornDown = true;
+      if (teardownRef.current === teardown) teardownRef.current = null;
+      window.clearInterval(watch);
+      window.clearTimeout(heardTimer.id);
+      window.clearTimeout(tailTimer);
+      window.clearTimeout(calibrateTimer.current);
+      calibrateSink.current = null;
+      graph.stopMeter();
+      offPlaying();
+      offEnded();
+      offSpeechStart();
+      offSpeechEnd();
+      liveCapture.current = false;
+      closeSwitchSession(session);
+      if (sessionRef.current === session) sessionRef.current = null;
+      detectorRef.current = null;
+      const leftover = takePrimedMic();
+      if (leftover) {
+        trackMicTeardown(leftover.then((live) => releaseStream(live)).catch(() => undefined));
+      }
+      settleAttach();
+    };
+    teardownRef.current = teardown;
+
+    let trackedStartup: Promise<void>;
+    const startup = (async () => {
       try {
         const stored = await getSettings();
         if (session.cancelled) return;
@@ -538,6 +610,8 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
           for (const frame of framer.push(samples)) onFrame(frame);
         };
 
+        if (hasPendingMicTeardown()) await waitForMicTeardown();
+        if (session.cancelled) return;
         const primed = takePrimedMic();
         const stream = primed
           ? await primed
@@ -574,6 +648,8 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
           }
           box.capture = capture;
           liveCapture.current = true;
+          player.ensureRunning?.();
+          settleAttach();
         } catch {
           if (session.cancelled) {
             releaseStream(stream);
@@ -581,36 +657,30 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
             return;
           }
           graph.stopMeter = startLevelMeter(stream, onFrame);
+          session.onCancel = graph.stopMeter;
           setTrack(readTrackReport(stream, requested, 'meter'));
           liveCapture.current = true;
+          player.ensureRunning?.();
+          settleAttach();
         }
       } catch (error) {
         if (session.cancelled) return;
         setCaptureFailed(true);
         goStale();
+        settleAttach();
         onErrorRef.current(error instanceof MicStreamError ? error.reason : 'missing');
       }
     })();
+    trackedStartup = startup.finally(() => {
+      if (session.inFlight === trackedStartup) session.inFlight = null;
+      settleAttach();
+    });
+    session.inFlight = trackedStartup;
 
     return () => {
-      window.clearInterval(watch);
-      window.clearTimeout(heardTimer.id);
-      window.clearTimeout(tailTimer);
-      window.clearTimeout(calibrateTimer.current);
-      calibrateSink.current = null;
-      graph.stopMeter();
-      offPlaying();
-      offEnded();
-      offSpeechStart();
-      offSpeechEnd();
-      liveCapture.current = false;
-      closeSwitchSession(session);
-      if (sessionRef.current === session) sessionRef.current = null;
-      detectorRef.current = null;
-      const leftover = takePrimedMic();
-      if (leftover) void leftover.then((live) => releaseStream(live)).catch(() => undefined);
+      teardown();
     };
-  }, [options.cascade, options.echoCancellation, options.enabled, options.micEpoch, options.micPreset, options.noiseSuppression, options.suspended]);
+  }, [options.cascade, options.echoCancellation, options.enabled, options.micEpoch, options.micPreset, options.noiseSuppression, options.suspended, settleAttach]);
 
   const listenGate: ListenGate = {
     owned: currentMicOwner() === 'switch',
@@ -623,6 +693,7 @@ export function useVocalSwitch(options: VocalSwitchOptions): {
 
   return {
     mic,
+    stopNow,
     meter,
     heard,
     events,

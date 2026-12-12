@@ -448,6 +448,60 @@ describe('useVocalSwitch', () => {
     });
     expect(onSound).toHaveBeenCalledTimes(1);
   });
+
+  it('stopNow() tears down tracks and capture immediately before unmount, stays idempotent, and serializes restart', async () => {
+    const stopTrack = vi.fn();
+    let resolveCaptureStop: () => void = () => undefined;
+    const captureStop = vi.fn(
+      () =>
+        new Promise<Float32Array>((resolve) => {
+          resolveCaptureStop = () => resolve(new Float32Array());
+        }),
+    );
+    vi.mocked(acquireMic).mockImplementation(async () => {
+      const track = { readyState: 'live', muted: false, enabled: true, stop: stopTrack };
+      return { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    });
+    vi.mocked(PcmCapture.start).mockImplementationOnce(async (_stream, onLevel) => {
+      pcm.onPcm = (db, samples) => onLevel?.(db, samples);
+      return {
+        ring: () => new Float32Array(),
+        stop: captureStop,
+      } as unknown as Awaited<ReturnType<typeof PcmCapture.start>>;
+    });
+
+    const ensureRunningSpy = vi.spyOn(sharedPlayer(), 'ensureRunning');
+    const first = renderHook(() => useVocalSwitch(hookProps()));
+    await waitFor(() => expect(PcmCapture.start).toHaveBeenCalledTimes(1));
+    expect(ensureRunningSpy).toHaveBeenCalledTimes(1);
+
+    // Immediate teardown happens synchronously on stopNow() before React unmount.
+    act(() => {
+      first.result.current.stopNow();
+    });
+    expect(releaseStream).toHaveBeenCalledTimes(1);
+    expect(captureStop).toHaveBeenCalledTimes(1);
+    expect(currentMicOwner()).toBeNull();
+
+    // Unmount fallback after stopNow() is idempotent and does not double-stop capture.
+    first.unmount();
+    expect(releaseStream).toHaveBeenCalledTimes(1);
+    expect(captureStop).toHaveBeenCalledTimes(1);
+
+    // Back-to-back Start serializes behind the pending capture.stop() teardown.
+    const second = renderHook(() => useVocalSwitch(hookProps()));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(acquireMic).toHaveBeenCalledTimes(1);
+
+    resolveCaptureStop();
+    await waitFor(() => expect(acquireMic).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(PcmCapture.start).toHaveBeenCalledTimes(2));
+    second.unmount();
+    ensureRunningSpy.mockRestore();
+  });
 });
 
 describe('microphone freshness watchdog', () => {

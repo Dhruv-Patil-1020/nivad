@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mr } from '../../domain/strings.mr';
 import { claimExclusive, currentMicOwner, holdSwitch, releaseClaim } from './micOwner';
-import { acquireMic, mapMicError, micConstraints, primeMic, takePrimedMic } from './micStream';
+import {
+  acquireMic,
+  hasPendingMicTeardown,
+  mapMicError,
+  micConstraints,
+  primeMic,
+  takePrimedMic,
+  trackMicTeardown,
+  waitForMicTeardown,
+} from './micStream';
 
 describe('mic stream errors', () => {
   const originalDevices = navigator.mediaDevices;
@@ -9,6 +18,7 @@ describe('mic stream errors', () => {
   afterEach(() => {
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: originalDevices });
     void takePrimedMic();
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -90,5 +100,66 @@ describe('mic owner', () => {
     releaseClaim('recorder');
     drop();
     expect(currentMicOwner()).toBeNull();
+  });
+});
+
+describe('mic teardown serialization', () => {
+  const originalDevices = navigator.mediaDevices;
+
+  afterEach(() => {
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: originalDevices });
+    void takePrimedMic();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('serializes acquireMic and primeMic behind pending teardown', async () => {
+    const stream = { getTracks: () => [], getAudioTracks: () => [] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia },
+    });
+
+    let finishClose: () => void = () => undefined;
+    trackMicTeardown(
+      new Promise<void>((resolve) => {
+        finishClose = resolve;
+      }),
+    );
+    expect(hasPendingMicTeardown()).toBe(true);
+
+    primeMic(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(getUserMedia).not.toHaveBeenCalled();
+
+    finishClose();
+    await expect(takePrimedMic()).resolves.toBe(stream);
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(hasPendingMicTeardown()).toBe(false);
+  });
+
+  it('caps pending teardown wait at 400 ms so a stuck close() never hangs startup', async () => {
+    vi.useFakeTimers();
+    const stream = { getTracks: () => [], getAudioTracks: () => [] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia },
+    });
+
+    trackMicTeardown(new Promise<void>(() => undefined));
+    expect(hasPendingMicTeardown()).toBe(true);
+
+    const pending = acquireMic({ noiseSuppression: true });
+    await vi.advanceTimersByTimeAsync(399);
+    expect(getUserMedia).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(pending).resolves.toBe(stream);
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(hasPendingMicTeardown()).toBe(false);
+    await waitForMicTeardown(400);
   });
 });

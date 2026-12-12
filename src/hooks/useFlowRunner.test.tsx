@@ -428,4 +428,287 @@ describe('useFlowRunner', () => {
     expect(rows.every((row) => row.itemId === 'stick' && row.id.endsWith(':confirmed:stick:needs'))).toBe(true);
     second.unmount();
   });
+
+  it('calls mic.stopNow() synchronously inside runner.stop()', () => {
+    const audio = hangingAudio();
+    const mic: MicPort = {
+      arm: vi.fn(),
+      disarm: vi.fn(),
+      stopNow: vi.fn(),
+    };
+    const snapshot = {
+      items: [],
+      settings: { ...defaultSettings, responseMode: 'voice' as const },
+    };
+    const { result } = renderHook(() =>
+      useFlowRunner({
+        snapshot,
+        audio,
+        speech: quietSpeech,
+        clock: clock(),
+        manifest,
+        mic,
+        search: '?testTiming=1&mode=voice',
+      }),
+    );
+
+    vi.mocked(mic.disarm).mockClear();
+    expect(mic.stopNow).not.toHaveBeenCalled();
+    act(() => result.current.stop());
+    expect(mic.disarm).toHaveBeenCalledTimes(1);
+    expect(mic.stopNow).toHaveBeenCalledTimes(1);
+  });
+
+  it('prevents an unmounting runner microtask from stopping a newly started run on the shared player', async () => {
+    let ownerSeq = 0;
+    let activeOwner = 0;
+    const stop = vi.fn();
+    const sharedMock: AudioPort = {
+      unlock: vi.fn(),
+      play: vi.fn(() => new Promise<void>(() => undefined)),
+      stop,
+      on: () => () => undefined,
+      claimOwner: () => {
+        ownerSeq += 1;
+        activeOwner = ownerSeq;
+        return activeOwner;
+      },
+      stopIfOwner: (ownerId: number) => {
+        if (activeOwner === ownerId) stop();
+      },
+    };
+    const snapshot = {
+      items: [],
+      settings: { ...defaultSettings, responseMode: 'partner' as const },
+    };
+    const first = renderHook(() =>
+      useFlowRunner({
+        snapshot,
+        audio: sharedMock,
+        speech: quietSpeech,
+        clock: clock(),
+        manifest: { urlFor: () => '/audio/mr/prompt_what.mp3' },
+        search: '',
+      }),
+    );
+
+    await waitFor(() => expect(sharedMock.play).toHaveBeenCalledTimes(1));
+    stop.mockClear();
+
+    // Unmount first instance (queues stopIfOwner microtask), then immediately mount second instance before microtask flushes.
+    first.unmount();
+    const second = renderHook(() =>
+      useFlowRunner({
+        snapshot,
+        audio: sharedMock,
+        speech: quietSpeech,
+        clock: clock(),
+        manifest: { urlFor: () => '/audio/mr/prompt_what.mp3' },
+        search: '',
+      }),
+    );
+
+    await Promise.resolve();
+    await waitFor(() => expect(sharedMock.play).toHaveBeenCalledTimes(2));
+    // Only the second run's initial applyRef() cleared prior playback; the stale unmount microtask did NOT stop run 2.
+    expect(stop).toHaveBeenCalledTimes(1);
+    second.unmount();
+  });
+
+  it('waits a bounded 350ms route-settle window in voice mode (!testTiming) and cancels prompt_what cleanly on Stop', async () => {
+    vi.useFakeTimers();
+    let mono = 1_000;
+    const fakeClock: Clock = {
+      setTimeout: (callback, ms) => window.setTimeout(callback, ms) as unknown as number,
+      clearTimeout: (id) => window.clearTimeout(id),
+      now: () => 1_700_000_000_000,
+      monotonicNow: () => mono,
+    };
+    const advance = async (ms: number) => {
+      mono += ms;
+      await vi.advanceTimersByTimeAsync(ms);
+    };
+
+    let resolveAttach: () => void = () => undefined;
+    const mic: MicPort = {
+      arm: vi.fn(),
+      disarm: vi.fn(),
+      stopNow: vi.fn(() => resolveAttach()),
+      awaitAttach: () =>
+        new Promise<void>((resolve) => {
+          resolveAttach = resolve;
+        }),
+    };
+    const audio = hangingAudio();
+    const snapshot = {
+      items: [],
+      settings: { ...defaultSettings, responseMode: 'voice' as const },
+    };
+    const voiceManifest = { urlFor: () => '/audio/mr/prompt_what.mp3' };
+
+    // 1. Stop during the settle window cancels cleanly without ever playing prompt_what.
+    const cancelled = renderHook(() =>
+      useFlowRunner({
+        snapshot,
+        audio,
+        speech: quietSpeech,
+        clock: fakeClock,
+        manifest: voiceManifest,
+        mic,
+        search: '',
+      }),
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(cancelled.result.current.state.kind).toBe('prompt');
+    expect(audio.play).not.toHaveBeenCalled();
+
+    // Mic finishes attaching at 50 ms; settle window of 350 ms starts.
+    await act(async () => {
+      await advance(50);
+      resolveAttach();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(audio.play).not.toHaveBeenCalled();
+
+    // Press Stop mid-settle (after 100 ms of the 350 ms window).
+    await act(async () => {
+      await advance(100);
+      cancelled.result.current.stop();
+    });
+    expect(cancelled.result.current.state.kind).toBe('stopped');
+
+    await act(async () => {
+      await advance(1_000);
+    });
+    expect(audio.play).not.toHaveBeenCalled();
+    cancelled.unmount();
+
+    // 2. Normal settle window plays prompt_what right after 350 ms, and never hangs past 500 ms cap when attach stalls.
+    vi.mocked(audio.play).mockClear();
+    const stalledMic: MicPort = {
+      arm: vi.fn(),
+      disarm: vi.fn(),
+      stopNow: vi.fn(),
+      awaitAttach: () => new Promise<void>(() => undefined),
+    };
+    const normal = renderHook(() =>
+      useFlowRunner({
+        snapshot,
+        audio,
+        speech: quietSpeech,
+        clock: fakeClock,
+        manifest: voiceManifest,
+        mic: stalledMic,
+        search: '',
+      }),
+    );
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(audio.play).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await advance(499);
+    });
+    expect(audio.play).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await advance(1);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(audio.play).toHaveBeenCalledWith({ url: '/audio/mr/prompt_what.mp3' });
+    normal.unmount();
+
+    // 3. Fast attach resolves at 50 ms, waits 350 ms settle (400 ms total), then plays prompt_what.
+    vi.mocked(audio.play).mockClear();
+    let resolveFast: () => void = () => undefined;
+    const fastMic: MicPort = {
+      arm: vi.fn(),
+      disarm: vi.fn(),
+      stopNow: vi.fn(),
+      awaitAttach: () =>
+        new Promise<void>((resolve) => {
+          resolveFast = resolve;
+        }),
+    };
+    const fast = renderHook(() =>
+      useFlowRunner({
+        snapshot,
+        audio,
+        speech: quietSpeech,
+        clock: fakeClock,
+        manifest: voiceManifest,
+        mic: fastMic,
+        search: '',
+      }),
+    );
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await advance(50);
+      resolveFast();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(audio.play).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await advance(349);
+    });
+    expect(audio.play).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await advance(1);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(audio.play).toHaveBeenCalledWith({ url: '/audio/mr/prompt_what.mp3' });
+    fast.unmount();
+
+    // 4. testTiming=1 and partner mode have 0 ms delay even with awaitAttach present.
+    vi.mocked(audio.play).mockClear();
+    const immediateVoice = renderHook(() =>
+      useFlowRunner({
+        snapshot,
+        audio,
+        speech: quietSpeech,
+        clock: fakeClock,
+        manifest: voiceManifest,
+        mic: stalledMic,
+        search: '?testTiming=1&mode=voice',
+      }),
+    );
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(audio.play).toHaveBeenCalledWith({ url: '/audio/mr/prompt_what.mp3' });
+    immediateVoice.unmount();
+
+    vi.mocked(audio.play).mockClear();
+    const immediatePartner = renderHook(() =>
+      useFlowRunner({
+        snapshot: { items: [], settings: { ...defaultSettings, responseMode: 'partner' as const } },
+        audio,
+        speech: quietSpeech,
+        clock: fakeClock,
+        manifest: voiceManifest,
+        mic: stalledMic,
+        search: '',
+      }),
+    );
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(audio.play).toHaveBeenCalledWith({ url: '/audio/mr/prompt_what.mp3' });
+    immediatePartner.unmount();
+  });
 });
