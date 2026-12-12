@@ -1,10 +1,21 @@
 # Nivad · 30-second mentor proof cards
 
-[Open Nivad](https://dhruv-patil-1020.github.io/nivad/) · [Phone walkthrough](../README.md#-try-breaking-it-in-60-seconds) · [Test results](../README.md#verified-engineering-and-test-evidence)
+[Open Nivad](https://dhruv-patil-1020.github.io/nivad/) · [Phone walkthrough](../README.md#try-it-offline) · [Test results](../README.md#verification)
 
 **Practitioner perspective:** [Watch Dr. Lokesh Nehete’s feedback (1:02)](evidence/dr-lokesh-nehete-feedback.mp4) · [Read his Marathi comments and English translation](../README.md#field-testing-and-practitioner-input). This is an independent review of the live app, not a clinical trial.
 
 **Start here:** Choose English, enable **Settings → Voice inspector**, then select **Voice ('Ha')**. Each card gives one short check from the stated starting point. Prepare long scans and the offline cache first. The linked tests cover cases a phone demo cannot isolate.
+
+<details>
+<summary>JudgeInspector · how to read the voice inspector</summary>
+
+<img src="showcase/04-judge-inspector-en.png" width="260" alt="Voice inspector during scan.speaking with the mic preset, signal levels and classifier fields">
+
+1. During playback, check the scan state. A moving meter alone cannot select an option.
+2. During listening, compare the peak with the room floor and threshold. Check the classifier verdict for the burst.
+3. At read-back, repeat the cue. The caregiver should still have to tap **Yes — Correct**.
+
+</details>
 
 ## 1 · Deterministic scan and two-cycle fatigue pause
 
@@ -93,3 +104,26 @@
 ```sh
 npx playwright test tests/e2e/sw-manifest.spec.ts --project=default --workers=1
 ```
+
+## Reproduce the build and browser checks
+
+Use Node.js, npm and Chrome. Start from the repository root with port 4173 free. The browser suite builds and starts its own preview. It can regenerate tracked screenshots under `docs/screenshots/`, so use a clean checkout when comparing changes.
+
+```sh
+npm ci
+npm test
+node scripts/contrast-check.mjs
+npm run test:e2e:safe
+VITE_BASE=/nivad/ npm run build
+node scripts/check-pages-offline.mjs
+```
+
+### What to inspect on e16d7c4
+
+- **First install.** The [build check](../scripts/check-dist-invariants.mjs) counts 174 unique precache entries. Look for 70 Marathi MP3s, 24 WebP illustrations, [Radio SVG](../public/images/radio.svg), [rest illustration](../public/images/aaba-rest.png), YAMNet and audio WASM. Confirm `portraits=0` and `remote_fonts_cdn_icons=0`.
+- **Offline reopen.** The [Pages check](../scripts/check-pages-offline.mjs) runs locally under `/nivad/`. It checks all 174 URLs in Cache Storage, disables the ordinary HTTP cache for reload, then opens five offline URL variants in new tabs. On a phone, look for **Ready offline** in the Home footer before disconnecting. A normal reload should still play a Marathi prompt.
+- **Microphone startup.** Leave the browser permission prompt open before allowing access. Check that the scan waits for input to be ready. Deny access on a separate run and try **Use touch**. See [mic startup](../src/hooks/useVocalSwitch.test.tsx) and [permission denial](../tests/e2e/mic-denied.spec.ts).
+- **Noise recovery.** During lockout, switch to **Continue with partner**. Check that the microphone stops and that the caregiver can advance choices. See [room noise tests](../src/ui/screens/Communicate.hall.test.tsx).
+- **Display and audio.** Switch between Marathi and English. The labels change and the recorded prompts stay in Marathi. Check [language switching](../tests/e2e/lang.spec.ts), [Radio artwork](../src/ui/components/CategoryArt.test.tsx) and [small-screen accessibility](../tests/e2e/a11y.spec.ts).
+
+The README screenshots illustrate the interface. The listening, confirmation, story and History captures used a simulated microphone in Chrome. The home session is described separately.
