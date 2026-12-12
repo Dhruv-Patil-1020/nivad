@@ -1,8 +1,10 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CASCADE_VERDICTS } from '../../audio/input/cascadeGate';
 import { initialState, reduce } from '../../domain/flow/machine';
 import { buildFlowContext } from '../../domain/flow/options';
+import { mr } from '../../domain/strings.mr';
 import type { Item } from '../../domain/types';
 import { JudgeInspector } from '../components/JudgeInspector';
 import { BedsideFlow } from './BedsideFlow';
@@ -109,5 +111,31 @@ describe('MicDebug verdicts', () => {
       />,
     );
     expect(hidden.queryByTestId('judge-verdict')).toBeNull();
+  });
+
+  describe('error mapping', () => {
+    const originalDevices = navigator.mediaDevices;
+
+    afterEach(() => {
+      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: originalDevices });
+      vi.restoreAllMocks();
+    });
+
+    it('maps an unexpected Error("boom") to Marathi UI text', async () => {
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: {
+          getUserMedia: vi.fn(async () => {
+            throw new Error('boom');
+          }),
+        },
+      });
+      const user = userEvent.setup();
+      render(<MicDebug />);
+      await user.click(screen.getByRole('button', { name: mr['debug.start'] }));
+      const alert = await screen.findByRole('alert');
+      await waitFor(() => expect(alert).toHaveTextContent(mr['err.mic-busy']));
+      expect(alert.textContent).not.toContain('boom');
+    });
   });
 });

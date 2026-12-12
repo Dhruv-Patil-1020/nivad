@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
-import { TRACE_CAP, clearTraces, listTraces, saveTrace } from './traces';
+import { TRACE_CAP, clearTraces, exportTracesJson, listTraces, saveTrace } from './traces';
 import type { RunTrace } from '../domain/types';
 
 function row(n: number): RunTrace {
@@ -43,5 +43,30 @@ describe('trace ring', () => {
     await saveTrace({ ...row(1), outcome: 'confirmed', runId: '' });
     await saveTrace({ ...row(2), outcome: 'nope' as RunTrace['outcome'] });
     expect(await listTraces()).toEqual([]);
+  });
+
+  it('persists, reloads, and exports a default partner-mode RunTrace with non-zero latency', async () => {
+    const partnerTrace: RunTrace = {
+      id: 'partner-run-1',
+      runId: 'partner-run-1',
+      startedAt: 1000,
+      endedAt: 2450,
+      elapsedMs: 1450,
+      outcome: 'confirmed',
+      mode: 'partner',
+      filterStatus: 'disabled',
+      retries: 0,
+      ignoredConfirmSounds: 0,
+    };
+    await saveTrace(partnerTrace);
+    db.close();
+    await db.open();
+    const reloaded = await listTraces();
+    expect(reloaded).toEqual([partnerTrace]);
+    const exported = JSON.parse(await exportTracesJson()) as RunTrace[];
+    expect(exported).toHaveLength(1);
+    expect(exported[0]?.mode).toBe('partner');
+    expect(exported[0]?.elapsedMs).toBeGreaterThan(0);
+    expect(exported[0]).toEqual(partnerTrace);
   });
 });

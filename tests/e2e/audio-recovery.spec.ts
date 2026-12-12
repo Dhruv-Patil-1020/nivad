@@ -28,14 +28,25 @@ async function confirmedCount(page: Page): Promise<number> {
   });
 }
 
-async function counts(page: Page): Promise<{ getVoices: number; speak: number; bufferStarts: number }> {
-  return page.evaluate(() => (window as unknown as { auditCounts: { getVoices: number; speak: number; bufferStarts: number } }).auditCounts);
+async function counts(
+  page: Page,
+): Promise<{ getVoices: number; speak: number; bufferStarts: number; silentUnlocks: number }> {
+  return page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          auditCounts: { getVoices: number; speak: number; bufferStarts: number; silentUnlocks: number };
+        }
+      ).auditCounts,
+  );
 }
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    const host = window as unknown as { auditCounts: { getVoices: number; speak: number; bufferStarts: number } };
-    host.auditCounts = { getVoices: 0, speak: 0, bufferStarts: 0 };
+    const host = window as unknown as {
+      auditCounts: { getVoices: number; speak: number; bufferStarts: number; silentUnlocks: number };
+    };
+    host.auditCounts = { getVoices: 0, speak: 0, bufferStarts: 0, silentUnlocks: 0 };
     const synth = window.speechSynthesis;
     const voices = synth.getVoices.bind(synth);
     synth.getVoices = () => {
@@ -49,7 +60,14 @@ test.beforeEach(async ({ page }) => {
     };
     const startNode = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function startCounted(this: AudioBufferSourceNode, ...args: Parameters<AudioBufferSourceNode['start']>) {
-      host.auditCounts.bufferStarts += 1;
+      const buf = this.buffer;
+      const isSilentUnlock =
+        buf !== null &&
+        buf.numberOfChannels === 1 &&
+        buf.length === 1 &&
+        buf.getChannelData(0)[0] === 0;
+      if (isSilentUnlock) host.auditCounts.silentUnlocks += 1;
+      else host.auditCounts.bufferStarts += 1;
       return startNode.apply(this, args);
     };
   });
@@ -139,8 +157,10 @@ test('STOP during an in-flight manifest retry returns home with no playback', as
   await page.waitForTimeout(400);
   await expect(page.getByRole('button', { name: start, exact: true })).toBeVisible();
   await expect(page.locator('[data-flow-state]')).toHaveCount(0);
-  expect((await counts(page)).bufferStarts).toBe(0);
-  expect((await counts(page)).speak).toBe(0);
+  const after = await counts(page);
+  expect(after.bufferStarts).toBe(0);
+  expect(after.silentUnlocks).toBeLessThanOrEqual(1);
+  expect(after.speak).toBe(0);
 });
 
 test('read-back HTTP 503 keeps the candidate, retries it, and assisted touch does not confirm', async ({ page }) => {

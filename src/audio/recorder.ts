@@ -46,6 +46,12 @@ export function marathiForRecorderError(error: unknown): FamilyRecorderError {
   return new FamilyRecorderError('NotReadableError', mr['err.mic-busy']);
 }
 
+/** Map any caught recording error to a clean Marathi message for the UI. */
+export function recorderErrorMessage(error: unknown): string {
+  if (error instanceof FamilyRecorderError) return error.marathi;
+  return marathiForRecorderError(error).marathi;
+}
+
 export class FamilyRecorder {
   private media: MediaRecorder | null = null;
   private stream: MediaStream | null = null;

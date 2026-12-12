@@ -242,3 +242,49 @@ describe('TodayDrawer waits for getUserMedia before close', () => {
     expect(reacquireSpy).toHaveBeenCalledWith('ok');
   });
 });
+
+describe('TodayDrawer local-only recording and Marathi error mapping', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('never invokes SpeechRecognition or webkitSpeechRecognition when online', async () => {
+    const speechCtor = vi.fn();
+    vi.stubGlobal('SpeechRecognition', speechCtor);
+    vi.stubGlobal('webkitSpeechRecognition', speechCtor);
+    const { recorder, finish } = deferredRecorder();
+    const user = userEvent.setup();
+    render(<TodayDrawer open onClose={() => undefined} recorder={recorder} />);
+    await user.click(await screen.findByRole('button', { name: mr['today.record'] }));
+    await waitFor(() => expect(recorder.start).toHaveBeenCalledWith(30_000));
+    finish();
+    const saveButton = await screen.findByRole('button', { name: mr['record.save'] });
+    expect(speechCtor).not.toHaveBeenCalled();
+    await user.click(saveButton);
+    expect(await screen.findByRole('button', { name: /ऐका आजची गोष्ट/ })).toBeVisible();
+    expect(speechCtor).not.toHaveBeenCalled();
+  });
+
+  it('maps an unexpected Error("boom") to Marathi UI text without leaking English', async () => {
+    const failingRecorder: DrawerRecorder = {
+      start: vi.fn(async () => {
+        throw new Error('boom');
+      }),
+      stop: vi.fn(async () => undefined),
+      cancel: vi.fn(async () => undefined),
+      whenStopped: vi.fn(async () => ({ blob: new Blob(), mime: '', durationMs: 0 })),
+    };
+    const user = userEvent.setup();
+    render(<TodayDrawer open onClose={() => undefined} recorder={failingRecorder} />);
+
+    await user.click(await screen.findByRole('button', { name: mr['today.record'] }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(mr['err.mic-busy']);
+    expect(alert.textContent).not.toContain('boom');
+
+    await user.click(screen.getByRole('button', { name: 'रेकॉर्ड करा पाणी' }));
+    const cardAlert = await screen.findByRole('alert');
+    expect(cardAlert).toHaveTextContent(mr['err.mic-busy']);
+    expect(cardAlert.textContent).not.toContain('boom');
+  });
+});

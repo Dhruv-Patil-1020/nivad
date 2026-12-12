@@ -49,7 +49,7 @@ describe('App navigation', () => {
     try {
       render(<App />);
       expect(await screen.findByText(/Live detection runs on the phone/)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /आबा हा/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /मुख्य आवाज हा/ })).toBeInTheDocument();
     } finally {
       window.location.hash = '';
     }

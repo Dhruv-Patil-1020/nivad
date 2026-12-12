@@ -3,7 +3,7 @@ import { computeFloor } from '../../audio/input/calibration';
 import { acousticEmbedding, topKCosineScore } from '../../audio/input/acousticEmbed';
 import { burstRejection, CascadeLatency, decideCascade, steadyVoicedTone } from '../../audio/input/cascadeGate';
 import { startLevelMeter, type LevelFrame } from '../../audio/input/levelMeter';
-import { acquireMic, releaseStream } from '../../audio/input/micStream';
+import { acquireMic, micErrorMessage, releaseStream } from '../../audio/input/micStream';
 import { extractPeakCenteredSlice, PcmCapture, SLICE_SAMPLES } from '../../audio/input/pcmCapture';
 import { classifySlice, ensureYamnet } from '../../audio/input/yamnetClassifier';
 import { mr } from '../../domain/strings.mr';
@@ -133,7 +133,7 @@ export function MicDebug() {
         note('pcm');
       }
     } catch (caught) {
-      const message = caught instanceof Error ? `${caught.name}: ${caught.message}` : 'mic';
+      const message = micErrorMessage(caught);
       setError(message);
       note(message);
       setListening(false);

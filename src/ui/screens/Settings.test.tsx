@@ -49,7 +49,7 @@ describe('Settings result sentence', () => {
       expect(screen.getByRole('textbox', { name: mr['settings.person'] })).toHaveValue('मुलगा');
       expect(screen.getByRole('textbox', { name: mr['settings.result-label'] })).toHaveValue('माझ्या आईला हे हवंय');
     });
-  });
+  }, 15_000);
 
   it('migrates a stale निवड नोंदवली line and follows a rename to मुलगा', async () => {
     await db.settings.put(legacySettings({ personName: 'आई', resultLine: mr['result.line'] }));

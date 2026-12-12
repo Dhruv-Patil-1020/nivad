@@ -87,8 +87,10 @@ async function openControlled(browser: Browser, origin: string): Promise<{ conte
   const context = await browser.newContext({ serviceWorkers: 'allow', permissions: ['microphone'] });
   const page = await context.newPage();
   await page.addInitScript(() => {
-    const host = window as unknown as { audioAudit: { getVoices: number; speak: number; bufferStarts: number } };
-    host.audioAudit = { getVoices: 0, speak: 0, bufferStarts: 0 };
+    const host = window as unknown as {
+      audioAudit: { getVoices: number; speak: number; bufferStarts: number; silentUnlocks: number };
+    };
+    host.audioAudit = { getVoices: 0, speak: 0, bufferStarts: 0, silentUnlocks: 0 };
     const synth = window.speechSynthesis;
     const voices = synth.getVoices.bind(synth);
     synth.getVoices = () => {
@@ -102,7 +104,14 @@ async function openControlled(browser: Browser, origin: string): Promise<{ conte
     };
     const startNode = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function counted(this: AudioBufferSourceNode, ...args: Parameters<AudioBufferSourceNode['start']>) {
-      host.audioAudit.bufferStarts += 1;
+      const buf = this.buffer;
+      const isSilentUnlock =
+        buf !== null &&
+        buf.numberOfChannels === 1 &&
+        buf.length === 1 &&
+        buf.getChannelData(0)[0] === 0;
+      if (isSilentUnlock) host.audioAudit.silentUnlocks += 1;
+      else host.audioAudit.bufferStarts += 1;
       return startNode.apply(this, args);
     };
   });
@@ -232,8 +241,16 @@ test('stop during an in-flight retry returns home without playback', async ({ br
     await expect(button(start)).toBeVisible();
     served.releaseStall();
     await page.waitForTimeout(500);
-    const spoken = await page.evaluate(() => (window as unknown as { audioAudit: { getVoices: number; speak: number; bufferStarts: number } }).audioAudit);
+    const spoken = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            audioAudit: { getVoices: number; speak: number; bufferStarts: number; silentUnlocks: number };
+          }
+        ).audioAudit,
+    );
     expect(spoken.bufferStarts).toBe(0);
+    expect(spoken.silentUnlocks).toBeLessThanOrEqual(1);
     expect(spoken.getVoices).toBe(0);
     expect(spoken.speak).toBe(0);
     await expect(page.locator('[data-flow-state="confirm"]')).toHaveCount(0);

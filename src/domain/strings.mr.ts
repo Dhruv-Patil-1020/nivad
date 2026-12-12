@@ -9,7 +9,7 @@ export const mr = {
   "ui.addToday": "आजच्या गोष्टी जोडा",
   "ui.cards": "गोष्टी",
   "ui.badDayActive": "कठीण दिवस मोड चालू",
-  "ui.badDayTiming": "४ गरजेच्या गोष्टी · ४.५ सेकंद",
+  "ui.badDayTiming": "३ गरजेच्या गोष्टी · ४.५ सेकंद",
   "ui.confirm": "हो — पक्कं करा",
   "ui.callBell": "तातडीचं — कोणीतरी लगेच या",
   "ui.familyVoice": "घरचा आवाज",

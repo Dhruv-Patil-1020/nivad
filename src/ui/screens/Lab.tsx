@@ -23,23 +23,23 @@ type Bucket = {
 };
 
 const BUCKETS: Bucket[] = [
-  { id: 'aaba_ha', mr: 'आबा हा', en: 'Aaba saying हा', target: 20, durationMs: 2500 },
+  { id: 'primary_ha', mr: 'मुख्य आवाज हा', en: 'Primary speaker saying हा', target: 20, durationMs: 2500 },
   { id: 'cough', mr: 'खोकला', en: 'Cough', target: 10, durationMs: 2500 },
   { id: 'throat_clear', mr: 'घसा साफ', en: 'Throat clear', target: 10, durationMs: 2500 },
   { id: 'tv_dialogue', mr: 'टीव्ही संवाद', en: 'TV dialogue · 4 × 30 s', target: 4, durationMs: 30_000 },
-  { id: 'other_ha_1', mr: 'दुसरा हा १', en: 'Another voice, often Mom', target: 20, durationMs: 2500 },
-  { id: 'other_ha_2', mr: 'दुसरा हा २', en: 'A second other voice', target: 20, durationMs: 2500 },
-  { id: 'mom_ha_tv', mr: 'आई हा, टीव्ही सुरू', en: 'Mom saying हा with TV on', target: 10, durationMs: 2500 },
+  { id: 'other_ha_1', mr: 'दुसरा हा १', en: 'Second speaker saying हा', target: 20, durationMs: 2500 },
+  { id: 'other_ha_2', mr: 'दुसरा हा २', en: 'Third speaker saying हा', target: 20, durationMs: 2500 },
+  { id: 'other_ha_tv', mr: 'दुसरा हा, टीव्ही सुरू', en: 'Other speaker saying हा with TV on', target: 10, durationMs: 2500 },
   { id: 'fan_quiet', mr: 'पंखेचा आवाज', en: 'Fan, quiet room · 2 × 30 s', target: 2, durationMs: 30_000 },
 ];
 
 const ROOMS = [
-  { id: 'aaba_room', mr: 'आबांची खोली', en: 'aaba_room' },
+  { id: 'room_1', mr: 'खोली १', en: 'room_1' },
   { id: 'living_room', mr: 'बैठक खोली', en: 'living_room' },
-  { id: 'mumbai_room', mr: 'मुंबई खोली', en: 'mumbai_room' },
+  { id: 'room_2', mr: 'खोली २', en: 'room_2' },
 ] as const;
 
-const SPEAKERS = ['aaba', 'mom', 'other_1'] as const;
+const SPEAKERS = ['speaker_1', 'speaker_2', 'other_1'] as const;
 
 type LabClip = {
   filename: string;
@@ -68,10 +68,10 @@ function secondsLabel(ms: number): string {
 }
 
 export function Lab({ onBack }: LabProps) {
-  const [bucketId, setBucketId] = useState(BUCKETS[0]?.id ?? 'aaba_ha');
-  const [roomPreset, setRoomPreset] = useState<(typeof ROOMS)[number]['id']>('aaba_room');
+  const [bucketId, setBucketId] = useState(BUCKETS[0]?.id ?? 'primary_ha');
+  const [roomPreset, setRoomPreset] = useState<(typeof ROOMS)[number]['id']>('room_1');
   const [customRoom, setCustomRoom] = useState('');
-  const [speaker, setSpeaker] = useState<string>('aaba');
+  const [speaker, setSpeaker] = useState<string>('speaker_1');
   const [clips, setClips] = useState<LabClip[]>([]);
   const [recording, setRecording] = useState(false);
   const [db, setDb] = useState(-80);
@@ -272,8 +272,7 @@ export function Lab({ onBack }: LabProps) {
         <h2 className="text-heading font-[700]">रेकॉर्डिंग · Recordings</h2>
         <p className="lab-privacy" role="note">
           <strong>थेट ओळख या फोनवर चालते.</strong>
-          Live detection runs on the phone. These test recordings stay on this phone until you share the ZIP with
-          Dhruv for testing.
+          Live detection runs on the phone. These test recordings stay on this phone until you export the ZIP for testing.
         </p>
 
         <div className="lab-section flex flex-col gap-2">
@@ -301,7 +300,7 @@ export function Lab({ onBack }: LabProps) {
               className="field-input"
               value={customRoom}
               onChange={(event) => setCustomRoom(event.target.value)}
-              placeholder="aaba_room"
+              placeholder="room_1"
             />
           </label>
           <p className="lab-help">वापर: {room}</p>

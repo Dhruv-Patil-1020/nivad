@@ -1,7 +1,7 @@
 import { Mic, Play, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Meter } from 'react-aria-components';
-import { FamilyRecorder, type RecordingResult } from '../../audio/recorder';
+import { FamilyRecorder, recorderErrorMessage, type RecordingResult } from '../../audio/recorder';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
 import { mr } from '../../domain/strings.mr';
 import { BigButton } from './BigButton';
@@ -78,7 +78,7 @@ export function VoiceRecorder({ recording, recordingMime, onChange }: VoiceRecor
       stopMeter();
       if (!mounted.current) return;
       setPhase('idle');
-      setError(caught instanceof Error ? caught.message : mr['err.mic-busy']);
+      setError(recorderErrorMessage(caught));
     }
   }
 

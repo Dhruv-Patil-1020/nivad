@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import { Button } from 'react-aria-components';
 import { currentMicOwner } from '../../audio/input/micOwner';
-import { FamilyRecorder } from '../../audio/recorder';
+import { FamilyRecorder, recorderErrorMessage } from '../../audio/recorder';
 import { recordingIsCurrent } from '../../domain/recordingBind';
 import { mr } from '../../domain/strings.mr';
 import type { TodayCard } from '../../domain/types';
@@ -41,60 +41,6 @@ type DraftTake = {
 
 const NEW_TAKE = 'new';
 
-type SpeechAlternative = { transcript?: string };
-type SpeechEvent = { results: ArrayLike<ArrayLike<SpeechAlternative>> };
-type MarathiRecognition = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((event: SpeechEvent) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-};
-
-function startMarathiListener(bucket: { text: string }): () => void {
-  if (typeof window === 'undefined' || navigator.onLine === false) return () => undefined;
-  const host = window as unknown as {
-    SpeechRecognition?: new () => MarathiRecognition;
-    webkitSpeechRecognition?: new () => MarathiRecognition;
-  };
-  const Ctor = host.SpeechRecognition ?? host.webkitSpeechRecognition;
-  if (!Ctor) return () => undefined;
-  let rec: MarathiRecognition;
-  try {
-    rec = new Ctor();
-  } catch {
-    return () => undefined;
-  }
-  rec.lang = 'mr-IN';
-  rec.continuous = true;
-  rec.interimResults = true;
-  rec.onresult = (event) => {
-    const parts: string[] = [];
-    for (let index = 0; index < event.results.length; index += 1) {
-      parts.push(event.results[index]?.[0]?.transcript ?? '');
-    }
-    bucket.text = parts.join(' ').replace(/\s+/g, ' ').trim();
-  };
-  rec.onerror = () => undefined;
-  rec.onend = () => undefined;
-  try {
-    rec.start();
-  } catch {
-    return () => undefined;
-  }
-  return () => {
-    try {
-      rec.stop();
-    } catch {
-      /* already stopped */
-    }
-  };
-}
-
 function storyLabel(count: number): string {
   return `आजची गोष्ट ${(count + 1).toLocaleString('mr-IN-u-nu-deva')}`;
 }
@@ -124,7 +70,6 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const cardsRef = useRef(cards);
   cardsRef.current = cards;
-  const stopSpeechRef = useRef<() => void>(() => undefined);
 
   useLayoutEffect(() => {
     const node = dialog.current;
@@ -151,8 +96,6 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
   }, [open]);
 
   const shutdownRecorder = useCallback(async () => {
-    stopSpeechRef.current();
-    stopSpeechRef.current = () => undefined;
     const live = recorderRef.current;
     if (!live) return;
     if (stopFlight.current) {
@@ -278,7 +221,7 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
       setPreview({ id: card.id, text: card.text, durationMs: result.durationMs, blob: result.blob, mime: result.mime || result.blob.type });
     } catch (caught) {
       if (!discardRef.current && mounted.current) {
-        setError(caught instanceof Error && caught.message ? caught.message : mr['err.mic-busy']);
+        setError(recorderErrorMessage(caught));
       }
     } finally {
       recordingRef.current = false;
@@ -299,9 +242,6 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
     setDraft(null);
     setPreview(null);
     setRecordingId(NEW_TAKE);
-    const heard = { text: '' };
-    const stopSpeech = startMarathiListener(heard);
-    stopSpeechRef.current = stopSpeech;
     try {
       if (closingRef.current) return;
       await live.start(30_000);
@@ -310,9 +250,6 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
         setRecordingAt(performance.now());
       }
       const result = await live.whenStopped();
-      stopSpeech();
-      stopSpeechRef.current = () => undefined;
-      await new Promise((resolve) => window.setTimeout(resolve, 200));
       if (discardRef.current || closingRef.current) return;
       if (!result.blob || result.blob.size <= 0) {
         if (mounted.current) setError(mr['record.empty']);
@@ -321,18 +258,16 @@ export function TodayDrawer({ open, onClose, recorder }: TodayDrawerProps) {
       if (!mounted.current) return;
       const todayCount = cardsRef.current.filter((card) => card.bucket === 'today').length;
       setDraft({
-        label: heard.text.trim() || storyLabel(todayCount),
+        label: storyLabel(todayCount),
         blob: result.blob,
         mime: result.mime || result.blob.type,
         durationMs: result.durationMs,
       });
     } catch (caught) {
-      stopSpeech();
       if (!discardRef.current && mounted.current) {
-        setError(caught instanceof Error && caught.message ? caught.message : mr['err.mic-busy']);
+        setError(recorderErrorMessage(caught));
       }
     } finally {
-      stopSpeechRef.current = () => undefined;
       recordingRef.current = false;
       if (mounted.current) {
         setRecordingId(null);

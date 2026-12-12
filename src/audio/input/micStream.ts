@@ -55,6 +55,12 @@ export function mapMicError(error: unknown): MicStreamError {
   return new MicStreamError('NotReadable', 'busy', mr['err.mic-busy']);
 }
 
+/** Map any caught microphone error to a clean Marathi message for the UI. */
+export function micErrorMessage(error: unknown): string {
+  if (error instanceof MicStreamError) return error.marathi;
+  return mapMicError(error).marathi;
+}
+
 export async function acquireMic(options: MicAcquireOptions): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new MicStreamError('NotFound', 'missing', mr['err.mic-missing']);

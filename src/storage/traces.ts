@@ -15,7 +15,7 @@ const outcomes = new Set<RunTrace['outcome']>([
   'error',
 ]);
 
-const modes = new Set<RunTrace['mode']>(['voice', 'voice-caregiver-confirm', 'touch', 'caregiver']);
+const modes = new Set<RunTrace['mode']>(['voice', 'voice-caregiver-confirm', 'touch', 'caregiver', 'partner']);
 const filters = new Set<RunTrace['filterStatus']>(['ready', 'disabled', 'unavailable']);
 
 /** Keep only the redacted fields. Extra stored keys are dropped on export. */
