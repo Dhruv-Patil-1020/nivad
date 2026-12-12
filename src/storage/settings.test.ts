@@ -20,7 +20,7 @@ describe('settings', () => {
   it('returns the shipped defaults before anything is saved', async () => {
     await expect(getSettings()).resolves.toMatchObject({
       id: 'settings',
-      personName: 'आबा',
+      personName: 'आजोबा',
       resultLine: 'निवड नोंदवली',
       responseMode: 'partner',
       listenMs: 3500,

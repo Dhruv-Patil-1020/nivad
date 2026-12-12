@@ -223,7 +223,7 @@ test('enrollment does not overflow at 320x640', async ({ page }) => {
   await page.getByRole('button', { name: 'आवाजाने निवड' }).click();
   await expect(page.getByRole('button', { name: 'आवाजाने निवड' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '५ हा नोंदवा' }).click();
-  await expect(page.getByRole('heading', { name: 'आबाचा हा नोंदवा' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'आजोबाचा हा नोंदवा' })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
 

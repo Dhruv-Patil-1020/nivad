@@ -1,9 +1,17 @@
 import { mr } from './strings.mr';
 
-/** आबा keeps the reviewed sentence. Any other name uses the open pattern the caregiver can still edit. */
+// Match the old default only when reading saved settings.
+const LEGACY_DEFAULT_NAME = /^\u0906बा$/u;
+const LEGACY_DEFAULT_LINE = /^\u0906बांनी हे निवडलं$/u;
+
+function isDefaultName(name: string): boolean {
+  return name === mr['person.default'] || LEGACY_DEFAULT_NAME.test(name);
+}
+
+/** The default name keeps the reviewed sentence. Other names use the editable pattern. */
 export function defaultResultLine(personName: string): string {
   const name = personName.trim();
-  if (name === '' || name === mr['person.default']) return mr['result.line'];
+  if (name === '' || isDefaultName(name)) return mr['result.line'];
   return `${name} · निवड नोंदवली`;
 }
 
@@ -20,11 +28,11 @@ export function resultLineForRename(
   const followsPrevious =
     stored === defaultResultLine(previousName) ||
     stored === `${previous} यांनी हे निवडलं` ||
-    (stored === mr['result.line'] && previous !== mr['person.default']);
+    (stored === mr['result.line'] && !isDefaultName(previous));
   return followsPrevious ? defaultResultLine(nextName) : currentLine;
 }
 
-/** Pre-editor rows kept आबांनी हे निवडलं beside another name. An explicit custom sentence stays. */
+/** Pre-editor rows could keep the old default sentence beside another name. An explicit custom sentence stays. */
 export function settledResultLine(
   personName: string,
   resultLine: string,
@@ -34,11 +42,11 @@ export function settledResultLine(
   const automatic = defaultResultLine(personName);
   if (customized === false) return { resultLine: automatic, resultLineCustomized: false };
   const stored = resultLine.trim();
-  if (stored === 'आबांनी हे निवडलं' || stored === `${personName.trim()} यांनी हे निवडलं`) {
+  if (LEGACY_DEFAULT_LINE.test(stored) || stored === `${personName.trim()} यांनी हे निवडलं`) {
     return { resultLine: automatic, resultLineCustomized: false };
   }
   if (stored === automatic) return { resultLine: automatic, resultLineCustomized: false };
-  if (stored === mr['result.line'] && personName.trim() !== mr['person.default']) {
+  if (stored === mr['result.line'] && !isDefaultName(personName.trim())) {
     return { resultLine: automatic, resultLineCustomized: false };
   }
   return { resultLine, resultLineCustomized: true };

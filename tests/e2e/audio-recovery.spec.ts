@@ -140,9 +140,11 @@ test('STOP during an in-flight manifest retry returns home with no playback', as
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
+  let heldRequests = 0;
   let phase: 'fail' | 'hold' = 'fail';
   await page.route('**/audio/mr/manifest.json', async (route) => {
     if (phase === 'fail') return route.fulfill({ status: 404, body: '' });
+    heldRequests += 1;
     await held;
     return route.continue();
   });
@@ -150,7 +152,9 @@ test('STOP during an in-flight manifest retry returns home with no playback', as
   await page.getByRole('button', { name: start, exact: true }).click();
   await expect(page.getByText(audioError, { exact: true })).toBeVisible();
   phase = 'hold';
+  const before = heldRequests;
   await page.getByRole('button', { name: retry, exact: true }).click();
+  await expect.poll(() => heldRequests).toBeGreaterThan(before);
   await page.getByRole('button', { name: stop, exact: true }).click();
   await expect(page.getByRole('button', { name: start, exact: true })).toBeVisible();
   release();

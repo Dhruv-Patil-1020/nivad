@@ -319,6 +319,11 @@ function loadManifest(dir) {
   return new Map(rows.filter((row) => row && row.filename).map((row) => [row.filename, row]));
 }
 
+const LAB_LABEL_ALIASES = new Map([
+  ['aaba_ha', 'primary_ha'],
+  ['mom_ha_tv', 'other_ha_tv'],
+]);
+
 function loadClips(dir) {
   const manifest = loadManifest(dir);
   const names = readdirSync(dir).filter((name) => name.toLowerCase().endsWith('.wav'));
@@ -327,9 +332,11 @@ function loadClips(dir) {
     const bytes = readFileSync(join(dir, filename));
     const wav = readWav(bytes);
     const samples = wav.samples;
+    const filenameLabel = filename.match(/^(.+?)_\d+(?:_\d{13})?\.wav$/i)?.[1];
+    const label = String(meta.label ?? filenameLabel ?? filename.split('_')[0]).trim();
     return {
       filename,
-      label: String(meta.label ?? filename.split('_')[0] ?? 'unknown'),
+      label: LAB_LABEL_ALIASES.get(label) ?? label,
       room: String(meta.room ?? ''),
       speaker: String(meta.speaker ?? ''),
       peakDb: Number.isFinite(Number(meta.peakDb)) ? Number(meta.peakDb) : peakDb(samples),
@@ -340,31 +347,31 @@ function loadClips(dir) {
   });
 }
 
-/** Leave-one-out accepts 5 to 20 different aaba_ha recordings. Fewer, more, or copies, is not a threshold. */
-function assertAabaEnrollment(clips) {
-  const enrollment = clips.filter((clip) => clip.label === 'aaba_ha');
+/** Leave-one-out accepts 5 to 20 different primary_ha recordings. Fewer, more, or copies, is not a threshold. */
+function assertPrimaryEnrollment(clips) {
+  const enrollment = clips.filter((clip) => clip.label === 'primary_ha');
   const n = enrollment.length;
   if (n < 5 || n > 20) {
-    throw new Error(`F0 needs 5 to 20 distinct aaba_ha takes before a leave-one-out threshold. Found ${n}.`);
+    throw new Error(`F0 needs 5 to 20 distinct primary_ha takes before a leave-one-out threshold. Found ${n}.`);
   }
   const names = new Set(enrollment.map((clip) => clip.filename));
   const hashes = new Set(enrollment.map((clip) => clip.contentHash));
   if (names.size !== n || hashes.size !== n || [...hashes].some((hash) => !hash)) {
-    throw new Error('F0 needs 5 to 20 distinct aaba_ha takes. Filenames or audio hashes are repeated.');
+    throw new Error('F0 needs 5 to 20 distinct primary_ha takes. Filenames or audio hashes are repeated.');
   }
 }
 
 function acousticTable(clips) {
-  assertAabaEnrollment(clips);
+  assertPrimaryEnrollment(clips);
   const vectors = clips.map((clip) => embed(clip.slice));
   const enrollment = clips
     .map((clip, index) => ({ index, vector: vectors[index] }))
-    .filter((item) => clips[item.index].label === 'aaba_ha');
+    .filter((item) => clips[item.index].label === 'primary_ha');
   const enrolled = enrollment.map((item) => item.vector);
   const genuine = looScores(enrolled);
   const threshold = percentile10(genuine) - LOO_MARGIN;
   const scoreAt = clips.map((clip, index) => {
-    if (clip.label === 'aaba_ha') {
+    if (clip.label === 'primary_ha') {
       const place = enrollment.findIndex((item) => item.index === index);
       return genuine[place] ?? 0;
     }
@@ -374,17 +381,17 @@ function acousticTable(clips) {
 }
 
 function yamnetTable(clips, rows) {
-  assertAabaEnrollment(clips);
+  assertPrimaryEnrollment(clips);
   const vectors = rows.map((row) => l2(Float64Array.from(row.scores ?? [])));
   const enrollment = clips
     .map((clip, index) => ({ index, vector: vectors[index] }))
-    .filter((item) => clips[item.index].label === 'aaba_ha' && item.vector);
+    .filter((item) => clips[item.index].label === 'primary_ha' && item.vector);
   const enrolled = enrollment.map((item) => item.vector);
   const genuine = looScores(enrolled);
   const threshold = percentile10(genuine) - LOO_MARGIN;
   const scoreAt = clips.map((clip, index) => {
     if (!vectors[index]) return '';
-    if (clip.label === 'aaba_ha') {
+    if (clip.label === 'primary_ha') {
       const place = enrollment.findIndex((item) => item.index === index);
       return genuine[place] ?? 0;
     }
@@ -398,36 +405,36 @@ function printGate(name, ok, detail) {
 }
 
 function summarize(rows, yamnetRan) {
-  const aaba = countWhere(rows, (label) => label === 'aaba_ha', (row) => row.yamnet_reject_hit === '0');
+  const primary = countWhere(rows, (label) => label === 'primary_ha', (row) => row.yamnet_reject_hit === '0');
   const cough = countWhere(rows, (label) => label === 'cough', (row) => row.yamnet_reject_hit === '1');
   const other = countWhere(
     rows,
     (label) => label === 'other_ha_1' || label === 'other_ha_2' || label === 'other_ha',
     (row) => Number(row.acoustic_cos_sim) < Number(row.acousticThreshold),
   );
-  const mom = countWhere(rows, (label) => label === 'mom_ha_tv', (row) => Number(row.acoustic_cos_sim) < Number(row.acousticThreshold));
-  const n = aaba.total;
+  const otherTv = countWhere(rows, (label) => label === 'other_ha_tv', (row) => Number(row.acoustic_cos_sim) < Number(row.acousticThreshold));
+  const n = primary.total;
   console.log('');
   console.log(`F0 summary (n=${n})`);
   if (!yamnetRan) {
     console.log('SKIPPED  YAMNet classes: pass --yamnet with tasks-audio and yamnet.tflite installed');
   } else {
-    const keepNeed = scaledNeed(aaba.total, 16, 20);
+    const keepNeed = scaledNeed(primary.total, 16, 20);
     const coughNeed = scaledNeed(cough.total, 9, 10);
-    const yamnetGo = gateMet(aaba.hit, aaba.total, 16, 20) && gateMet(cough.hit, cough.total, 9, 10);
+    const yamnetGo = gateMet(primary.hit, primary.total, 16, 20) && gateMet(cough.hit, cough.total, 9, 10);
     printGate(
       'YAMNet classes',
       yamnetGo,
-      `aaba_ha kept ${aaba.hit}/${aaba.total} (need >= ${keepNeed}/${aaba.total}), cough rejected ${cough.hit}/${cough.total} (need >= ${coughNeed}/${cough.total})`,
+      `primary_ha kept ${primary.hit}/${primary.total} (need >= ${keepNeed}/${primary.total}), cough rejected ${cough.hit}/${cough.total} (need >= ${coughNeed}/${cough.total})`,
     );
   }
   const otherNeed = scaledNeed(other.total, 16, 20);
-  const momNeed = scaledNeed(mom.total, 8, 10);
-  const personalGo = gateMet(other.hit, other.total, 16, 20) && gateMet(mom.hit, mom.total, 8, 10);
+  const otherTvNeed = scaledNeed(otherTv.total, 8, 10);
+  const personalGo = gateMet(other.hit, other.total, 16, 20) && gateMet(otherTv.hit, otherTv.total, 8, 10);
   printGate(
     'Personal Check (acoustic)',
     personalGo,
-    `other_ha rejected ${other.hit}/${other.total} (need >= ${otherNeed}/${other.total}), mom_ha_tv rejected ${mom.hit}/${mom.total} (need >= ${momNeed}/${mom.total})`,
+    `other_ha rejected ${other.hit}/${other.total} (need >= ${otherNeed}/${other.total}), other_ha_tv rejected ${otherTv.hit}/${otherTv.total} (need >= ${otherTvNeed}/${otherTv.total})`,
   );
   if (yamnetRan) {
     const otherVec = countWhere(
@@ -435,18 +442,18 @@ function summarize(rows, yamnetRan) {
       (label) => label === 'other_ha_1' || label === 'other_ha_2' || label === 'other_ha',
       (row) => row.yamnet_vec_cos_sim !== '' && Number(row.yamnet_vec_cos_sim) < Number(row.yamnetThreshold),
     );
-    const momVec = countWhere(
+    const otherTvVec = countWhere(
       rows,
-      (label) => label === 'mom_ha_tv',
+      (label) => label === 'other_ha_tv',
       (row) => row.yamnet_vec_cos_sim !== '' && Number(row.yamnet_vec_cos_sim) < Number(row.yamnetThreshold),
     );
     const otherVecNeed = scaledNeed(otherVec.total, 16, 20);
-    const momVecNeed = scaledNeed(momVec.total, 8, 10);
-    const vectorGo = gateMet(otherVec.hit, otherVec.total, 16, 20) && gateMet(momVec.hit, momVec.total, 8, 10);
+    const otherTvVecNeed = scaledNeed(otherTvVec.total, 8, 10);
+    const vectorGo = gateMet(otherVec.hit, otherVec.total, 16, 20) && gateMet(otherTvVec.hit, otherTvVec.total, 8, 10);
     printGate(
       'Personal Check (YAMNet vectors)',
       vectorGo,
-      `other_ha rejected ${otherVec.hit}/${otherVec.total} (need >= ${otherVecNeed}/${otherVec.total}), mom_ha_tv rejected ${momVec.hit}/${momVec.total} (need >= ${momVecNeed}/${momVec.total})`,
+      `other_ha rejected ${otherVec.hit}/${otherVec.total} (need >= ${otherVecNeed}/${otherVec.total}), other_ha_tv rejected ${otherTvVec.hit}/${otherTvVec.total} (need >= ${otherTvVecNeed}/${otherTvVec.total})`,
     );
   }
 }
@@ -468,7 +475,7 @@ async function evaluate(dir, wantYamnet) {
   const oddRate = clips.filter((clip) => clip.sourceRate !== SAMPLE_RATE);
   if (oddRate.length > 0) console.log(`Resampled ${oddRate.length} clip(s) to ${SAMPLE_RATE} Hz before slicing.`);
   const acoustic = acousticTable(clips);
-  console.log(`Acoustic leave-one-out threshold ${acoustic.threshold.toFixed(4)} (10th percentile minus ${LOO_MARGIN}), enrollment ${clips.filter((clip) => clip.label === 'aaba_ha').length}`);
+  console.log(`Acoustic leave-one-out threshold ${acoustic.threshold.toFixed(4)} (10th percentile minus ${LOO_MARGIN}), enrollment ${clips.filter((clip) => clip.label === 'primary_ha').length}`);
   let yamnet = null;
   let yamnetNote = '';
   if (wantYamnet) {
