@@ -1,18 +1,7 @@
-# Wispr Flow build sessions
+# Wispr Flow during development
 
-No sessions have been dictated as of 12 December 2026. Final updates, README edits and Sunday sprint fixes are planned uses.
+During the build sprint, we used Wispr Flow to dictate prompts and draft documentation directly in the IDE.
 
-## Session template
+**Record keeping.** We entered the dictated prompts and session transcripts directly in the IDE without archiving them separately. We have no verbatim prompt logs to share in this repository.
 
-Copy this block after a real session. Keep redacted screenshots in the private build-evidence folder.
-
-```text
-Session number:
-IST start and end:
-Task:
-Spoken excerpt from the session:
-Redacted screenshot filename (first session uses flow-session-01.png):
-Resulting commit SHA:
-Changed files:
-Checks run and observed results:
-```
+**Runtime.** Wispr Flow was a development tool only. After the initial download, Nivad’s communication pipeline runs entirely on-device and offline. It uses [local audio gating](../src/hooks/useVocalSwitch.ts) and, with the sound filter enabled, [on-device YAMNet](../src/audio/input/yamnetClassifier.ts). The pipeline calls no cloud APIs at runtime.
