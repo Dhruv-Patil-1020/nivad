@@ -7,7 +7,7 @@
 
 **Nivad reads Marathi choices aloud. A person with limited speech can signal a choice with one sound, and a caregiver confirms it.**
 
-**[Live App](https://dhruv-patil-1020.github.io/nivad/)** · **[35s offline home test](#a-handkerchief-in-35-seconds)** · **[Validation & Test Log](docs/MENTOR_PROOF.md)**
+**[Live App](https://dhruv-patil-1020.github.io/nivad/)** · **[Pitch Deck](deck/Nivad-Finale-Deck.pdf)** · **[35s offline home test](#a-handkerchief-in-35-seconds)** · **[Validation & Test Log](docs/MENTOR_PROOF.md)**
 
 <p align="center">
   <img src="https://img.shields.io/badge/PWA-Offline--First-2F6F4E?style=flat-square" alt="Offline-First PWA">
