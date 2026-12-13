@@ -1,3 +1,5 @@
+<div align="center">
+
 <h1 align="center">
   <img src="public/logo.svg" alt="" width="108" height="96"><br>
   Nivad (निवड)
@@ -14,6 +16,8 @@
 </p>
 
 [Try it offline](#try-it-offline) · [Why Nivad](#problem-and-evidence) · [Run locally](#run-locally) · [Engineering](#engineering) · [Tests](#verification) · [Limits and privacy](#limits-and-privacy) · [Field testing](#field-testing-and-practitioner-input)
+
+</div>
 
 ## Try it offline
 
